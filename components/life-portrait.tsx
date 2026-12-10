@@ -47,8 +47,8 @@ export function LifePortrait({ seed }: { seed: number }) {
   return <span aria-hidden="true" className="life-portrait" style={style}><i/></span>;
 }
 
-export function LifeScene({ stage, seed, companion }: { stage: "child" | "teen" | "adult"; seed: number; companion?: number }) {
-  return <div className="life-scene" data-stage={stage} aria-hidden="true">
+export function LifeScene({ seed, companion }: { seed: number; companion?: number }) {
+  return <div className="life-scene" aria-hidden="true">
     <i className="scene-sun"/><i className="scene-cloud"/>
     <div className="scene-skyline"><i/><i/><i/><i/><i/><i/><i/></div>
     <div className="scene-ground"/>

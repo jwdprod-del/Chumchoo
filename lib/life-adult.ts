@@ -1,12 +1,11 @@
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
-import type { Life } from "./life-game";
+import { startAtAdultAge, startingAge, type Life } from "./life-game";
 import { adultEvents, pets } from "./life-weekly-events";
 import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
 import { advanceSocial, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
 export const weeksPerMonth = 4;
 const monthsPerYear = 12;
-const firstAdultAge = 18;
 const overdraftLimit = -350;
 
 export type Employment = { status: "working" | "looking"; weeksWithoutWork: number };
@@ -40,7 +39,7 @@ export type AdultLife = {
 
 export function adultState(life: Life): AdultLife {
   return life.adult ?? {
-    week: (life.age - firstAdultAge) * monthsPerYear * weeksPerMonth,
+    week: (Math.max(life.age, startingAge) - startingAge) * monthsPerYear * weeksPerMonth,
     opening: life.cash, spend: [], wages: 0, benefits: 0,
     work: { status: "working", weeksWithoutWork: 0 },
     stress: 0, health: "stable", recent: [],
@@ -95,7 +94,8 @@ export function choiceBlocked(life: Life, choice: WeeklyChoice) {
 
 const score = (value: number) => Math.min(100, Math.max(0, value));
 
-export function takeWeek(life: Life, option: number): Life {
+export function takeWeek(savedLife: Life, option: number): Life {
+  const life = startAtAdultAge(savedLife);
   const state = adultState(life);
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);
@@ -177,7 +177,7 @@ export function takeWeek(life: Life, option: number): Life {
     adult.partnerWages = 0;
     adult.sharedCosts = 0;
   }
-  const age = firstAdultAge + Math.floor(adult.week / (weeksPerMonth * monthsPerYear));
+  const age = startingAge + Math.floor(adult.week / (weeksPerMonth * monthsPerYear));
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Ta pension simulée commencera le mois prochain.";
   return {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0)),

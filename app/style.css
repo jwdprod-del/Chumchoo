@@ -161,12 +161,10 @@ dialog::backdrop { background: #24213b77; }
 }
 .life-portrait i { width: var(--pixel); height: var(--pixel); position: absolute; top: var(--pixel); left: var(--pixel); box-shadow: var(--portrait-pixels); }
 .life-scene {
-  --sky: #a6def6; --sun: #ffe491; --building: #7d8ad2; --ground: #55794d; --grass: #9ada72;
+  --sky: #f0adad; --sun: #fff0a7; --building: #615995; --ground: #5b536d; --grass: #a48bc8;
   position: relative; isolation: isolate; overflow: hidden; min-height: 156px; border: 3px solid #302751;
   border-radius: .9rem; background: linear-gradient(180deg, var(--sky), #fbdbeb);
 }
-.life-scene[data-stage="teen"] { --sky: #d3cbff; --sun: #ffd37f; --building: #786bb9; --ground: #6a629f; --grass: #c4abf5; }
-.life-scene[data-stage="adult"] { --sky: #f0adad; --sun: #fff0a7; --building: #615995; --ground: #5b536d; --grass: #a48bc8; }
 .game-start .life-scene { min-height: 212px; }
 .game-turn .life-scene { margin-bottom: .95rem; }
 .scene-sun { position: absolute; top: 16px; right: 12%; width: 43px; height: 43px; background: var(--sun); clip-path: polygon(20% 0, 80% 0, 80% 12%, 92% 12%, 92% 24%, 100% 24%, 100% 76%, 92% 76%, 92% 88%, 80% 88%, 80% 100%, 20% 100%, 20% 88%, 8% 88%, 8% 76%, 0 76%, 0 24%, 8% 24%, 8% 12%, 20% 12%); }
@@ -175,8 +173,7 @@ dialog::backdrop { background: #24213b77; }
 .scene-skyline i { height: 43px; flex: 1; background: repeating-linear-gradient(90deg, transparent 0 5px, #fff4ad 5px 9px, transparent 9px 16px) center 9px / 100% 5px no-repeat, var(--building); }
 .scene-skyline i:nth-child(2n) { height: 67px; opacity: .8; }
 .scene-skyline i:nth-child(3n) { height: 32px; }
-.life-scene[data-stage="adult"] .scene-skyline i:nth-child(odd) { height: 75px; }
-.life-scene[data-stage="child"] .scene-skyline i:nth-child(odd) { background: #7ebd8a; clip-path: polygon(0 100%, 0 42%, 15% 42%, 15% 20%, 30% 20%, 30% 0, 70% 0, 70% 20%, 85% 20%, 85% 42%, 100% 42%, 100% 100%); }
+.scene-skyline i:nth-child(odd) { height: 75px; }
 .scene-ground { position: absolute; inset: auto 0 0; height: 29px; background: repeating-linear-gradient(90deg, transparent 0 15px, #ffffff25 15px 20px, transparent 20px 37px), var(--ground); border-top: 6px solid var(--grass); }
 .scene-cast { position: absolute; inset: auto auto 15px 50%; display: flex; align-items: end; gap: .75rem; transform: translateX(-50%); }
 .scene-cast .life-portrait:first-child { --pixel: 5px; }
