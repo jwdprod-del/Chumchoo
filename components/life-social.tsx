@@ -1,0 +1,70 @@
+import { affinity, coupleLabels, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
+import { LifePortrait } from "./life-portrait";
+import { euros } from "./use-local";
+
+function ProfileFacts({ profile, playerSeed }: { profile: Person; playerSeed?: number }) {
+  const { group, sign, temperament, traits } = persona(profile.seed);
+  return <dl className="social-facts">
+    <div><dt>Genre</dt><dd>{group.gender}</dd></div>
+    <div><dt>Signe astrologique</dt><dd>{sign}</dd></div>
+    <div><dt>Tempérament</dt><dd>{temperament}</dd></div>
+    <div><dt>Traits associés</dt><dd>{traits.join(", ")}</dd></div>
+    {playerSeed !== undefined && <div><dt>Affinité astro avec toi</dt><dd>{affinity(playerSeed, profile.seed)}</dd></div>}
+  </dl>;
+}
+
+export function SelfProfile({ person }: { person: Person }) {
+  const { sign, temperament, traits } = persona(person.seed);
+  return <div className="social-self">
+    <p><strong>{sign}</strong> · {temperament}</p>
+    <p className="hint">Traits associés au signe · {traits.join(", ")}</p>
+  </div>;
+}
+
+export function EncounterProfile({ person, playerSeed }: { person: Person; playerSeed: number }) {
+  return <details className="social-encounter">
+    <summary><LifePortrait seed={person.seed}/><span>Fiche de {person.name}<small>{persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
+    <ProfileFacts profile={person} playerSeed={playerSeed}/>
+    <p className="hint">L’affinité astrologique est un clin d’œil du jeu. L’évolution du lien dépend de vos interactions.</p>
+  </details>;
+}
+
+function PersonSlot({ bond, title, playerSeed, week, partner }: {
+  bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; partner?: Partner;
+}) {
+  const { person, strength, since } = bond;
+  const duration = Math.max(1, week - since);
+  return <details className="social-slot">
+    <summary><LifePortrait seed={person.seed}/><span><strong>{person.name}</strong><small>{title} · {strength}/100</small></span></summary>
+    <div className="social-slot-body">
+      <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
+      <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
+      <ProfileFacts profile={person} playerSeed={playerSeed}/>
+      {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
+    </div>
+  </details>;
+}
+
+function EmptySlot({ label }: { label: string }) {
+  return <div className="social-slot social-empty"><span aria-hidden="true">＋</span><p>{label}</p></div>;
+}
+
+export function SocialPanel({ playerSeed, week, stored }: { playerSeed: number; week: number; stored?: SocialState }) {
+  const { partner, friends, history } = socialState(stored);
+  return <section className="social-panel" aria-label="Vie sociale">
+    <h3>Vie sociale</h3>
+    <div className="social-slots">
+      {partner ? <PersonSlot bond={partner} partner={partner} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed}/>
+        : <EmptySlot label="Sans partenaire"/>}
+      {Array.from({ length: 3 }, (_, index) => {
+        const friend = friends[index];
+        return friend ? <PersonSlot key={friend.person.seed} bond={friend} title="Amitié" week={week} playerSeed={playerSeed}/>
+          : <EmptySlot key={"friend-" + index} label="Amitié à venir"/>;
+      })}
+    </div>
+    {history.length > 0 && <details className="social-history">
+      <summary>Historique des relations</summary>
+      <ul>{history.map(({ name, outcome, week: ended }) => <li key={name + ended}>{name} · {outcome}</li>)}</ul>
+    </details>}
+  </section>;
+}

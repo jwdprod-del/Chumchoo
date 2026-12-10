@@ -1,0 +1,28 @@
+import type { Life } from "./life-game";
+import type { Person, SocialState } from "./life-social";
+import type { AdultLife, Employment, Pet, Trip } from "./life-adult";
+
+export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
+type Effects = {
+  cost?: number; income?: number; label?: string; note?: string;
+  work?: Employment; job?: string; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
+  social?: SocialState;
+  well?: number; stress?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];
+};
+export type WeeklyChoice = {
+  label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
+  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext) => Effects;
+};
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person };
+
+export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
+  return { id, title, story, options };
+}
+
+export function decide(label: string, note: string, effects: Partial<WeeklyChoice> = {}): WeeklyChoice {
+  return { label, note, ...effects };
+}
+
+export function pay(label: string, cost: number, note: string, effects: Partial<WeeklyChoice> = {}): WeeklyChoice {
+  return decide(label, note, { cost, expense: label, ...effects });
+}

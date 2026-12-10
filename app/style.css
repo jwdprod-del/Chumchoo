@@ -202,3 +202,32 @@ dialog::backdrop { background: #24213b77; }
 .month-continue { margin: 0 1.15rem 1rem; }
 @keyframes month-entry { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .month-entries div { animation: none; } }
+
+.social-self { margin-top: .75rem; }
+.social-self p { margin: 0; }
+.social-panel { margin: 1.1rem 0; }
+.social-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.social-slot { border: 1px solid #d5c6e8; border-radius: .65rem; background: #fffafc; min-width: 0; }
+.social-slot[open] { grid-column: 1 / -1; }
+.social-slot summary, .social-encounter summary, .social-empty {
+  display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: .5rem;
+}
+.social-slot summary, .social-encounter summary { cursor: pointer; list-style: none; }
+.social-slot summary::-webkit-details-marker, .social-encounter summary::-webkit-details-marker { display: none; }
+.social-slot summary > span:last-child, .social-encounter summary > span:last-child { min-width: 0; }
+.social-slot summary small, .social-encounter summary small { display: block; font-size: .73rem; line-height: 1.3; }
+.social-slot .life-portrait, .social-encounter .life-portrait { --pixel: 2px; border-radius: .42rem; }
+.social-slot-body { padding: 0 .55rem .55rem; }
+.social-slot-body meter { width: 100%; }
+.social-empty { border-style: dashed; background: #f5efff; color: #55496e; font-size: .78rem; }
+.social-empty p { margin: 0; }
+.social-encounter { margin-bottom: .85rem; border: 1px solid #cbb8eb; border-radius: .65rem; background: #f5efff; }
+.social-encounter > .social-facts, .social-encounter > p { margin-inline: .65rem; }
+.social-encounter > p { margin-bottom: .65rem; }
+.social-facts { margin: .4rem 0; font-size: .84rem; }
+.social-facts div { display: flex; flex-wrap: wrap; gap: 0 .45rem; border-bottom: 1px solid #ddd2eb; padding: .22rem 0; }
+.social-facts dt { font-weight: 730; }
+.social-facts dd { margin: 0; }
+.social-history { margin-top: .6rem; }
+.social-history ul { font-size: .85rem; padding-left: 1.2rem; }
+@media (max-width: 370px) { .social-slots { grid-template-columns: minmax(0, 1fr); } }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { chapter, currentEvent, eventText, firstAge, isAdult, lastAge, startLife, takeTurn, type Life } from "../lib/life-game";
 import { adultState, calendar, choiceBlocked, situation, takeWeek } from "../lib/life-adult";
+import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
 import { LifePortrait, LifeScene } from "./life-portrait";
@@ -78,12 +79,13 @@ export function LifeGame() {
   return <div className="game-grid">
     <aside className="card game-profile">
       <div className="game-identity"><LifePortrait seed={life.seed}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
+      <SelfProfile person={life}/>
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
         {adult && <>
           <div><dt>Situation</dt><dd>{adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
           {adult.work.status === "working" && <div><dt>Salaire net simulé</dt><dd>{money(life.pay)} / mois</dd></div>}
-          <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits)}</dd></div>
+          <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0))}</dd></div>
           <div><dt>Loyer</dt><dd>{money(life.rent)} / mois</dd></div>
           <div><dt>Autres charges de base</dt><dd>{money(life.bills)} / mois</dd></div>
           {adult.pet && <div><dt>Animal</dt><dd>{adult.pet.kind} · santé {adult.pet.health}/100</dd></div>}
@@ -94,6 +96,7 @@ export function LifeGame() {
         <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
+      <SocialPanel playerSeed={life.seed} week={adult?.week ?? 0} stored={adult?.social}/>
       {statement && <button className="button outline" onClick={() => setReplayStatement(true)}>Revoir le dernier bilan</button>}
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
       {error && <p role="status">La sauvegarde locale est indisponible sur ce navigateur.</p>}
@@ -106,6 +109,7 @@ export function LifeGame() {
         <progress value={when ? when.weekInMonth : life.age - firstAge} max={when ? 4 : 18 - firstAge} aria-label={when ? "Semaine dans le mois" : "Avancement vers la vie active"}/>
         {event ? <>
           <p>{eventText(event.story, life)}</p>
+          {"person" in event && event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed}/>}
           <div className="game-choices">
             {event.options.map((choice, index) => {
               const blocked = adult && choiceBlocked(life, choice);

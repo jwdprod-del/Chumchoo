@@ -1,0 +1,120 @@
+const signs = [
+  ["Bélier", "Feu", "spontané", "audacieux"],
+  ["Taureau", "Terre", "patient", "persévérant"],
+  ["Gémeaux", "Air", "curieux", "sociable"],
+  ["Cancer", "Eau", "attentif", "protecteur"],
+  ["Lion", "Feu", "chaleureux", "expressif"],
+  ["Vierge", "Terre", "organisé", "observateur"],
+  ["Balance", "Air", "diplomate", "coopératif"],
+  ["Scorpion", "Eau", "déterminé", "intense"],
+  ["Sagittaire", "Feu", "enthousiaste", "indépendant"],
+  ["Capricorne", "Terre", "pragmatique", "constant"],
+  ["Verseau", "Air", "inventif", "autonome"],
+  ["Poissons", "Eau", "imaginatif", "empathique"],
+] as const;
+
+const profiles = [
+  { gender: "Femme", names: ["Lina", "Inès", "Maya", "Sarah", "Nora", "Éva", "Aïcha"] },
+  { gender: "Homme", names: ["Adam", "Gabriel", "Nassim", "Samuel", "Éliott", "Rayan", "Alexis"] },
+  { gender: "Femme trans", names: ["Camille", "Sofia", "Jade", "Anaïs", "Leïla", "Nina", "Louise"] },
+  { gender: "Homme trans", names: ["Sacha", "Noé", "Louis", "Jules", "Yanis", "Robin", "Léo"] },
+  { gender: "Personne non binaire", names: ["Lou", "Charlie", "Alex", "Maël", "Ariel", "Andrea", "Morgan"] },
+];
+
+const temperaments = ["Calme", "Enthousiaste", "Réfléchi", "Réservé", "Aventurier", "Chaleureux", "Énergique"];
+
+export type Person = { seed: number; name: string };
+export function hash(value: number) {
+  value = Math.imul(value ^ (value >>> 16), 0x21f0aaad);
+  value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
+  return (value ^ (value >>> 15)) >>> 0;
+}
+
+export function persona(seed: number) {
+  const group = profiles[hash(seed ^ 2191) % profiles.length];
+  const [sign, element, ...traits] = signs[hash(seed ^ 4123) % signs.length];
+  return { group, sign, element, traits, temperament: temperaments[hash(seed ^ 5981) % temperaments.length] };
+}
+
+export function affinity(left: number, right: number) {
+  const a = persona(left).element;
+  const b = persona(right).element;
+  if (a === b) return "Même élément · points communs";
+  const elements = [a, b].sort().join("/");
+  if (elements === "Air/Feu" || elements === "Eau/Terre") return "Éléments complémentaires";
+  return "Éléments différents · façons de réagir variées";
+}
+
+export function createPerson(seed: number, existingNames: string[]): Person {
+  const group = persona(seed).group;
+  const available = group.names.filter(name => !existingNames.includes(name));
+  const names = available.length ? available : group.names;
+  return { seed, name: names[hash(seed ^ 1187) % names.length] };
+}
+
+export function partnerSalary(person: Person) { return 1160 + (hash(person.seed ^ 44031) % 42) * 25; }
+
+export type CoupleStatus = "dating" | "together" | "pacs" | "married" | "separated";
+type Bond = { person: Person; strength: number; since: number; lastTime: number };
+export type Partner = Bond & { status: CoupleStatus };
+export type SocialState = {
+  partner?: Partner;
+  friends: Bond[];
+  history: { name: string; outcome: string; week: number }[];
+};
+
+export const coupleLabels: Record<CoupleStatus, string> = {
+  dating: "En couple", together: "En concubinage", pacs: "Pacs", married: "Mariage", separated: "Séparation · mariage en cours",
+};
+
+export function socialState(stored?: SocialState): SocialState {
+  return stored ?? { friends: [], history: [] };
+}
+
+export function sharesHousehold(partner?: Partner) {
+  return Boolean(partner && partner.status !== "dating" && partner.status !== "separated");
+}
+
+export function beginBond(person: Person, week: number): Bond {
+  return { person, strength: 55, since: week, lastTime: week };
+}
+
+export function spendTime<T extends Bond>(bond: T, week: number, change: number): T {
+  return { ...bond, lastTime: week, strength: Math.max(0, Math.min(100, bond.strength + change)) };
+}
+
+export function endPartner(state: SocialState, outcome: string, week: number): SocialState {
+  if (!state.partner) return state;
+  return {
+    ...state, partner: undefined,
+    history: [{ name: state.partner.person.name, outcome, week }, ...state.history].slice(0, 12),
+  };
+}
+
+export function advanceSocial(state: SocialState, week: number) {
+  function decay<T extends Bond>(bond: T, delay: number, amount: number): T {
+    const elapsed = week - bond.lastTime;
+    return elapsed >= delay && elapsed % 2 === delay % 2
+      ? { ...bond, strength: Math.max(0, bond.strength - amount) } : bond;
+  }
+  let next = { ...state, friends: [] as SocialState["friends"] };
+  const notices: string[] = [];
+  for (const friend of state.friends.map(bond => decay(bond, 8, 6))) {
+    if (friend.strength <= 5) {
+      next.history = [{ name: friend.person.name, outcome: "Amitié perdue de vue", week }, ...next.history].slice(0, 12);
+      notices.push("Tu as perdu le contact avec " + friend.person.name + ".");
+    } else {
+      next.friends.push(friend);
+    }
+  }
+  if (next.partner && next.partner.status !== "separated") {
+    const partner = decay(next.partner, 5, 9);
+    next.partner = partner;
+    if (partner.strength <= 10) {
+      const married = partner.status === "married";
+      next = married ? { ...next, partner: { ...partner, status: "separated" } } : endPartner(next, "Rupture", week);
+      notices.push(partner.person.name + " met fin à la vie de couple." + (married ? " Le divorce reste à régler." : ""));
+    }
+  }
+  return { next, notices };
+}

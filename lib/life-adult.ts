@@ -1,5 +1,7 @@
 import type { Life } from "./life-game";
-import { adultEvents, pets, type AdultContext, type WeeklyChoice } from "./life-weekly-events";
+import { adultEvents, pets } from "./life-weekly-events";
+import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
+import { advanceSocial, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
 export const weeksPerMonth = 4;
 const monthsPerYear = 12;
@@ -18,6 +20,9 @@ export type AdultLife = {
   spend: Entry[];
   wages: number;
   benefits: number;
+  partnerWages?: number;
+  sharedCosts?: number;
+  social?: SocialState;
   work: Employment;
   pet?: Pet;
   trip?: Trip;
@@ -97,6 +102,11 @@ export function takeWeek(life: Life, option: number): Life {
     weeksWithoutWork: employed ? 0 : previous.weeksWithoutWork + 1,
   };
   // Wages and assistance accrued this week are added to the balance at month-end.
+  const previousPartner = state.social?.partner;
+  const sharing = previousPartner && sharesHousehold(previousPartner);
+  const partnerWages = (state.partnerWages ?? 0) + (sharing ? partnerSalary(previousPartner.person) / weeksPerMonth : 0);
+  const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? (315 + Math.round(life.rent * 0.18)) / weeksPerMonth : 0);
+  const social = advanceSocial(effect?.social ?? socialState(state.social), state.week);
   const wages = state.wages + (employed ? life.pay / weeksPerMonth : 0);
   const benefits = state.benefits + (!employed && previous.weeksWithoutWork >= 1 && previous.weeksWithoutWork <= 24
     ? Math.round(life.pay * 0.55) / weeksPerMonth : 0);
@@ -107,13 +117,14 @@ export function takeWeek(life: Life, option: number): Life {
   const well = score(life.well + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0));
   const nextLife = { ...life, job: effect?.job ?? life.job, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
   const adult: AdultLife = {
-    ...state, week: state.week + 1, spend, work, wages, benefits, pet, trip, stress,
+    ...state, week: state.week + 1, spend, work, wages, benefits, partnerWages, sharedCosts, social: social.next, pet, trip, stress,
     health: effect?.health ?? state.health, ended: effect?.ended ?? state.ended,
     recent: [event.id, ...state.recent].slice(0, 7),
   };
-  let note = effect?.note ?? choice.note;
+  let note = [effect?.note ?? choice.note, ...social.notices].join(" ");
   if (when.weekInMonth === weeksPerMonth && !adult.ended) {
     const recurring = monthCharges(nextLife);
+    if (sharedCosts) recurring.push({ label: "Charges supplémentaires du foyer", amount: -sharedCosts });
     if (pet) recurring.push({ label: "Alimentation et entretien · " + pet.kind, amount: -pets[pet.kind][1] });
     if (trip && trip.due === when.month) {
       recurring.push({ label: "Vacances · transport", amount: -trip.transport }, { label: "Vacances · hébergement", amount: -trip.stay }, { label: "Vacances · repas et sorties", amount: -trip.other });
@@ -123,6 +134,7 @@ export function takeWeek(life: Life, option: number): Life {
     const income = [
       { label: "Paye du mois", amount: wages },
       { label: "Allocation chômage simulée", amount: benefits },
+      ...(partnerWages ? [{ label: "Salaire du conjoint", amount: partnerWages }] : []),
     ];
     cash += [...income, ...recurring].reduce((sum, entry) => sum + entry.amount, 0);
     if (cash < 0) {
@@ -135,6 +147,8 @@ export function takeWeek(life: Life, option: number): Life {
     adult.spend = [];
     adult.wages = 0;
     adult.benefits = 0;
+    adult.partnerWages = 0;
+    adult.sharedCosts = 0;
   }
   const age = firstAdultAge + Math.floor(adult.week / (weeksPerMonth * monthsPerYear));
   return {

@@ -1,29 +1,6 @@
-import type { Life } from "./life-game";
-import type { AdultLife, Employment, Pet, PetKind, Trip } from "./life-adult";
-
-export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
-type Effects = {
-  cost?: number; income?: number; label?: string; note?: string;
-  work?: Employment; job?: string; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
-  well?: number; stress?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];
-};
-export type WeeklyChoice = {
-  label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
-  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext) => Effects;
-};
-type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[] };
-
-function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
-  return { id, title, story, options };
-}
-
-function decide(label: string, note: string, effects: Partial<WeeklyChoice> = {}): WeeklyChoice {
-  return { label, note, ...effects };
-}
-
-function pay(label: string, cost: number, note: string, effects: Partial<WeeklyChoice> = {}): WeeklyChoice {
-  return decide(label, note, { cost, expense: label, ...effects });
-}
+import type { AdultLife, Pet, PetKind, Trip } from "./life-adult";
+import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
+import { socialEvent } from "./life-social-events";
 
 const pass = decide("Garder mon argent", "Tu reportes la dépense et gardes de la marge pour la fin du mois.");
 type Desire = [id: string, title: string, story: string, item: string, cost: number, cheaper: string, alternative: number];
@@ -203,6 +180,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     return mentalHealth({ ...state, health: "stable" });
   }
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
+  const relationship = socialEvent(context);
+  if (relationship) return relationship;
   const pool = [...everyday, ...incidents, drinks, housing];
   if (!trip && !(life.age === 29 && (month - 1) % 12 >= 10)) pool.push(holidays(month));
   if (!pet) pool.push(adoption);
