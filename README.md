@@ -25,6 +25,8 @@ La page `/jeu-de-vie` crée un personnage et mélange ses événements. Chaque p
 
 Names data from [Onomaverse](https://onomaverse.com/datasets), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le fichier du jeu adapte la version v2026.10 du jeu de données « Global Given-Name Frequency » en conservant les prénoms les plus fréquents et un échantillon de prénoms moins fréquents par pays. Des listes de prénoms traditionnels sont ajoutées à la main.
 
+L’avance rapide traverse les semaines tranquilles sans achat facultatif et s’arrête aux décisions importantes. Les nouvelles parties enregistrent leur départ pour rejouer avec le même personnage et comparer les parcours à 25 ans si ce repère a été atteint.
+
 ## Paramètres de la version publique
 
 Voir `.env.example`. La valeur de `NEXT_PUBLIC_SITE_URL` doit correspondre à l’origine du domaine public final et active les URL canoniques et le sitemap. Sans cette variable, la version de test demande aux moteurs de ne pas l’indexer. `CHUMCHOO_CONTACT_EMAIL` affiche l’adresse confirmée de Chumchoo.

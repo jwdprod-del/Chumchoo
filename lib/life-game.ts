@@ -1,3 +1,5 @@
+import { openingOf, type Checkpoint, type Opening, type Replay } from "./life-replay";
+import type { Project } from "./life-projects";
 import { firstOccupation } from "./life-career";
 import { birthDateFor, type BirthDate } from "./life-calendar";
 import { familyAtBirth, type Family } from "./life-family";
@@ -31,7 +33,11 @@ export type Life = {
   skills: number;
   ties: number;
   adult?: AdultLife;
-  journal: { age: number; week?: number; event: string; note: string; change: number }[];
+  project?: Project;
+  opening?: Opening;
+  at25?: Checkpoint;
+  replay?: Replay;
+  journal: { age: number; week?: number; event: string; note: string; change: number; choice?: string; pivotal?: boolean }[];
 };
 
 function random(seed: number) {
@@ -64,13 +70,14 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const companion = companions[draw(companions.length)];
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   const occupation = firstOccupation(seed, previous?.jobId);
-  return {
+  const life: Life = {
     seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
     job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
     age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth(seed), cash: 80 + 20 * draw(5),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],
   };
+  return { ...life, opening: openingOf(life) };
 }
 
 export function startAtAdultAge(life: Life): Life {

@@ -273,3 +273,16 @@ dialog::backdrop { background: #24213b77; }
 
 .game-birthday { margin: .7rem 0 1rem; padding: .65rem .85rem; border-inline-start: .25rem solid #8060c9; border-radius: .45rem; background: #f0e5fc; }
 .game-birthday p { margin: .15rem 0 0; font-size: .88rem; }
+
+.life-fast-forward { margin: .85rem 0; }
+.life-fast-forward .hint { margin-top: .25rem; }
+.life-project h3, .life-comparison h3 { margin-top: 0; }
+.life-project-steps { padding-left: 0; list-style: none; }
+.life-project-steps li { display: flex; gap: .5rem; }
+.life-project summary { cursor: pointer; font-weight: 730; }
+.life-project details .actions { margin-top: .6rem; }
+.life-comparison-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .6rem; }
+.life-comparison-columns article { background: #f5efff; border-radius: .6rem; padding: .65rem; }
+.life-comparison-columns h4 { margin: 0 0 .4rem; }
+.life-comparison-columns p { margin: .15rem 0; }
+.life-comparison-columns ul { padding-left: 1.15rem; }

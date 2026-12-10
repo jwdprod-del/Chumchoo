@@ -140,7 +140,10 @@ function laterLife(context: AdultContext) {
 
 const quirky = [
   event("alien", "Le martien de l’arrêt de bus", "Un martien demande comment composter son ticket. Son vaisseau étant en double file, il est pressé.",
-    decide("Lui expliquer le bus", "Le martien repart avec un plan du réseau et te salue avec trois mains.", { well: 5 }),
+    decide("Lui expliquer le bus", "Le martien repart avec un plan du réseau et te salue avec trois mains.", { well: 5,
+      resolve: ({ state }) => ({ followUps: state.followUps?.some(next => next.type === "alien-delivery") ? state.followUps
+        : [...(state.followUps ?? []), { type: "alien-delivery", due: state.week + 8 }] }),
+    }),
     pay("Lui offrir un café", 4, "Il goûte le café et demande si la cuillère est comprise dans le prix.", { well: 6 })),
   event("pigeon", "Un pigeon démissionnaire", "Un pigeon en cravate veut t’apprendre à négocier ton salaire. Son ancien poste était sur une statue.",
     decide("Écouter sa méthode", "Tu retiens son conseil le moins étrange : préparer ses arguments.", { skills: 3 }),
@@ -158,13 +161,20 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
     if (long.transport?.lease && long.transport.remaining === 0) return transportEvent(long.transport);
     if (long.clothes <= 22 && !recent.slice(0, 3).includes("wardrobe")) return wardrobe(context);
     if (trip?.name.includes("Norvège") && trip.due === month && week % 4 === 2) return event("yeti", "Perdus en Norvège", "Tu quittes le sentier et rencontres une grande silhouette poilue. C’est peut-être le Yéti. Il a surtout l’air de connaître le chemin.",
-      decide("Devenir ami avec le Yéti", "Vous échangez des nouvelles. Il promet de venir pour les soldes de bonnets.", { ties: 8, well: 7, resolve: () => ({ long: { yetiFriend: true } }) }),
+      decide("Devenir ami avec le Yéti", "Vous échangez des nouvelles. Il promet de venir pour les soldes de bonnets.", { ties: 8, well: 7, resolve: () => ({
+        long: { yetiFriend: true, yetiInvitationSeen: true },
+        followUps: long.yetiInvitationSeen ? state.followUps : [...(state.followUps ?? []), { type: "yeti-invite", due: week + 14 }],
+      }) }),
       decide("Rejoindre le refuge indiqué", "Le Yéti t’indique le chemin et disparaît dans le brouillard.", { well: 3 }));
     return;
   }
   const candidates = [...quirky, lifestyle(context), wardrobe(context)];
   if (long.yetiFriend) candidates.push(event("yeti-mail", "Une carte postale du Yéti", "Le Yéti te donne de ses nouvelles. Son dernier message contient surtout des empreintes de pieds.",
-    decide("Répondre au Yéti", "Tu lui racontes ta semaine. Il demande si la neige manque aussi en ville.", { ties: 5, well: 4 }),
+    decide("Répondre au Yéti", "Tu lui racontes ta semaine. Il demande si la neige manque aussi en ville.", { ties: 5, well: 4,
+      resolve: () => long.yetiInvitationSeen ? {} : {
+        long: { yetiInvitationSeen: true }, followUps: [...(state.followUps ?? []), { type: "yeti-invite", due: week + 14 }],
+      },
+    }),
     decide("Garder la carte en souvenir", "Tu la poses sur le frigo entre deux factures.", { well: 3 })));
   if (!long.transport || long.transport.remaining <= 0) candidates.push(transportEvent(long.transport));
   if (!long.home && !long.care && life.age < retirementAge) candidates.push(homeEvent(context));

@@ -1,0 +1,36 @@
+import type { Life } from "./life-game";
+import { chooseProject } from "./life-projects";
+
+export type Opening = Pick<Life, "seed" | "name" | "companion" | "friend" | "areaNames" | "landscape" | "city" | "countryCode"
+  | "job" | "jobId" | "age" | "birthDate" | "family" | "cash" | "pay" | "rent" | "bills" | "well" | "skills" | "ties">;
+export type Checkpoint = { age: number; week: number; cash: number; job: string; pay: number; decisions: string[] };
+export type Replay = { before: Checkpoint; after?: Checkpoint };
+
+export function openingOf(life: Opening): Opening {
+  const { seed, name, companion, friend, areaNames, landscape, city, countryCode, job, jobId, age,
+    birthDate, family, cash, pay, rent, bills, well, skills, ties } = life;
+  return { seed, name, companion, friend, areaNames, landscape, city, countryCode, job, jobId, age,
+    birthDate, family, cash, pay, rent, bills, well, skills, ties };
+}
+
+function checkpoint(life: Life): Checkpoint {
+  return {
+    age: life.age, week: life.adult?.week ?? 0, cash: life.cash, job: life.job, pay: life.pay,
+    decisions: life.journal.filter(entry => entry.choice && entry.pivotal)
+      .slice(0, 4).map(entry => entry.event + " · " + entry.choice),
+  };
+}
+
+export function replayLife(life: Life): Life | undefined {
+  if (!life.opening) return;
+  const replay: Life = { ...life.opening, opening: life.opening, journal: [],
+    replay: { before: life.at25 ?? checkpoint(life) } };
+  return life.project ? chooseProject(replay, life.project.kind) : replay;
+}
+
+export function advanceReplay(life: Life): Life {
+  const replay = life.replay;
+  const at25 = life.at25 ?? (life.age === 25 ? checkpoint(life) : undefined);
+  const after = replay && !replay.after && ((life.adult?.week ?? 0) >= replay.before.week || life.adult?.ended) ? checkpoint(life) : undefined;
+  return { ...life, at25, replay: replay && after ? { ...replay, after } : replay };
+}

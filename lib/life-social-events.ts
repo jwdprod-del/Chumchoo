@@ -37,6 +37,15 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
   const change = (amount: number) => ({
     social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? spendTime(bond, week, amount) : bond) },
   });
+  if (week > 6 && context.draw(479) < 0.14 && !context.state.recent.includes("story-moving")
+    && !context.state.followUps?.some(next => next.type === "referral" && next.person.seed === friend.person.seed)) {
+    return withPerson(friend.person, event("story-moving", name + " a besoin de renfort",
+      name + " déménage ce week-end. Il manque une paire de bras et il reste un canapé à descendre.",
+      decide("Consacrer mon samedi au déménagement", "Ton ami te remercie et garde ton geste en mémoire.", {
+        ties: 6, resolve: () => ({ ...change(16), followUps: [...(context.state.followUps ?? []), { type: "referral", due: week + 24, person: friend.person }] }),
+      }),
+      decide("Garder mon samedi", "Tu déclines poliment. Ton ami s’organise autrement.")));
+  }
   const climbing = context.draw(476) < 0.32;
   const invitation = climbing ? " propose une sortie accrobranche cette semaine." : " te propose de sortir cette semaine.";
   return withPerson(friend.person, event("friend-outing", "Une sortie avec " + name,

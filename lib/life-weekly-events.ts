@@ -1,3 +1,4 @@
+import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
 import { familyAtBirth, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
@@ -30,8 +31,15 @@ const desires: Desire[] = [
 ];
 
 const everyday = desires.map(([id, title, story, item, cost, cheaper, alternative], index) =>
-  event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4 }),
-    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1 }), pass));
+  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4 }),
+    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1 }), pass), autoChoice: 2 }));
+
+const routine: WeeklyEvent = {
+  ...event("routine", "Une semaine tranquille", "Tu suis ton rythme habituel. Aucun achat imprévu ne s’impose cette semaine.",
+    decide("Continuer ma routine", "La semaine passe sans achat supplémentaire."),
+    decide("Prendre du temps pour me reposer", "Tu souffles un peu et tu termines la semaine reposé.", { well: 3 })),
+  autoChoice: 0,
+};
 
 const incidents: WeeklyEvent[] = [
   event("bike", "Le vélo tombe en panne", "Tu as besoin de te déplacer pour tes activités de la semaine.",
@@ -176,10 +184,14 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
   if (week === 0) return installation;
+  const unexpected = earlyLifeEnding(context);
+  if (unexpected) return unexpected;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
   const reply = careerReply(context);
   if (reply) return reply;
+  const continuation = storyFollowUp(context);
+  if (continuation) return continuation;
   const retired = life.age >= retirementAge;
   if (trip?.due === month && week % 4 === 1) return travelReview(trip);
   if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
@@ -196,7 +208,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (week > 5 && life.age < 66 && !recent.includes("family-contact") && draw(7867) < 0.075) return parentsEvent(context);
   const relationship = socialEvent(context);
   if (relationship) return relationship;
-  const pool = [...everyday, ...incidents, drinks];
+  const pool = [...everyday, ...incidents, routine, drinks];
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
   if (!trip) pool.push(holidays(month));
   if (!pet) pool.push(adoption);

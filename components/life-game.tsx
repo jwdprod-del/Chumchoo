@@ -2,8 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
-import { adultState, calendar, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
+import { adultState, advanceQuietWeeks, calendar, canAdvanceQuietly, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
+import { LifeComparison, LifeProject } from "./life-project";
+import { chooseProject, startYearAbroad } from "../lib/life-projects";
+import { replayLife } from "../lib/life-replay";
 import { LifeHousehold } from "./life-household";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
 import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
@@ -84,7 +87,7 @@ export function LifeGame() {
   const last = life.journal.find(entry => entry.week !== undefined);
   const origin = originLabel(life.countryCode ?? "FR");
   let ending = "Le parcours du personnage prend fin. Son journal retrace les choix qui ont compté.";
-  if (adult?.ended === "accident") ending = "Ton personnage est décédé dans un accident de la route.";
+  if (adult.ended === "accident") ending = adult.ending ? adult.ending + "." : "Ton personnage est décédé dans un accident de la route.";
   if (adult?.ended === "life") ending = (adult.ending ?? "Fin de vie") + ".";
   if (adult?.ended === "debt") {
     ending = "Après plusieurs mois à découvert et un solde d’au plus " + money(debtLimit) + ", ton personnage perd son logement. C’est le seuil de fin de partie de cette simulation.";
@@ -94,6 +97,27 @@ export function LifeGame() {
     setBudgetMessage("");
     save(takeWeek(life, index));
   };
+  function fastForward() {
+    if (!life || !adult) return;
+    const next = advanceQuietWeeks(life);
+    const after = adultState(next);
+    const skipped = after.week - adult.week;
+    if (!skipped) return;
+    focusTurn.current = true;
+    const closed = after.lastStatement?.month !== adult.lastStatement?.month;
+    setBudgetMessage(skipped + " semaine" + (skipped > 1 ? "s tranquilles passées" : " tranquille passée") + "." + (closed ? " Le bilan reste consultable." : ""));
+    save(next);
+  }
+  function sameStart() {
+    if (!life) return;
+    const restart = replayLife(life);
+    if (!restart || event && !window.confirm("Repartir du même début et garder le parcours actuel comme référence ?")) return;
+    focusTurn.current = true;
+    setBudgetMessage("");
+    setReplayStatement(false);
+    save(restart);
+  }
+
   return <div className="game-grid">
     <div className="game-main">
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
@@ -122,6 +146,10 @@ export function LifeGame() {
               </button>;
             })}
           </div>
+          {canAdvanceQuietly(life, event) && <div className="life-fast-forward">
+            <button className="button outline" disabled={pending} onClick={fastForward}>Avancer jusqu’au prochain événement important</button>
+            <p className="hint">Les semaines tranquilles passent sans achat facultatif.</p>
+          </div>}
           <p className="hint">Les montants et règles sont fictifs. Chaque choix fait avancer d’une semaine.</p>
         </> : <>
           <p>{ending}</p>
@@ -129,6 +157,16 @@ export function LifeGame() {
           <div className="actions"><button className="button primary" disabled={pending} onClick={newGame}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
         </>}
       </section>
+      {(event || life.project) && <LifeProject life={life}
+        onChoose={event && (life.project?.abroadStarted === undefined || life.project.reached.includes(2)) ? kind => save(chooseProject(life, kind)) : undefined}
+        onDepart={event ? () => {
+          const departed = startYearAbroad(life);
+          if (departed !== life) {
+            save(departed);
+            setBudgetMessage("Ton séjour commence. Les frais d’installation sont inscrits au budget.");
+          }
+        } : undefined}/>}
+      {life.replay && <LifeComparison replay={life.replay}/>}
       {last && <section className="card game-feedback" aria-label="Conséquence du dernier choix">
         <p><strong>{last.week === undefined ? last.age + " ans" : "Mois " + calendar(last.week).month + " · Semaine " + calendar(last.week).weekInMonth} · {last.event}</strong></p><p>{eventText(last.note, life)}</p>
         <p className="hint">Variation du solde · {last.change > 0 ? "+" : ""}{money(last.change)}</p>
@@ -168,6 +206,7 @@ export function LifeGame() {
       <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}/>
       {statement && <button className="button outline" onClick={() => setReplayStatement(true)}>Revoir le dernier bilan</button>}
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
+      {life.opening && adult.week > 0 && <button className="text-button" disabled={pending} onClick={sameStart}>Rejouer les mêmes conditions</button>}
       {error && <p role="status">La sauvegarde locale est indisponible sur ce navigateur.</p>}
     </aside>
     {statement && <MonthStatement statement={statement} open={Boolean(unreadStatement || replayStatement)} onReview={event ? () => setReview(true) : undefined} onClose={() => {

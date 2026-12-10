@@ -1,3 +1,4 @@
+import type { FollowUp } from "./life-stories";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
 import type { LongLife } from "./life-long";
@@ -11,6 +12,7 @@ type Effects = {
   work?: Employment; job?: string; jobId?: string; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;
   family?: Family;
+  followUps?: FollowUp[];
   long?: Partial<LongLife>;
   ending?: string;
   well?: number; stress?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];
@@ -19,7 +21,7 @@ export type WeeklyChoice = {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
   well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext) => Effects;
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person };
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; autoChoice?: number };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };

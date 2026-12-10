@@ -1,5 +1,8 @@
+import { advanceProject } from "./life-projects";
+import { advanceReplay, openingOf } from "./life-replay";
+import type { FollowUp } from "./life-stories";
 import { advanceTraining, careerState, type Career } from "./life-career";
-import { ageAtWeek, birthDateFor, weeksPerMonth, weeksPerYear } from "./life-calendar";
+import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerMonth, weeksPerYear } from "./life-calendar";
 import { birthdayGifts, familyAtBirth } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
@@ -37,6 +40,7 @@ export type AdultLife = {
   stress: number;
   health: "stable" | "support" | "recovery";
   recent: string[];
+  followUps?: FollowUp[];
   lastStatement?: Statement;
   acknowledgedMonth?: number;
   ended?: "accident" | "life" | "debt";
@@ -121,6 +125,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const resumed = startAtAdultAge(savedLife);
   const state = adultState(resumed);
   const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: resumed.family ?? familyAtBirth(resumed.seed) };
+  if (!life.opening && state.week === 0) life.opening = openingOf(life);
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);
   const choice = event.options[option];
@@ -172,6 +177,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
     long: evolveLong(longState(state.long), birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
+    followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
   if (completed) note += " " + completed.note;
@@ -218,9 +224,47 @@ export function takeWeek(savedLife: Life, option: number): Life {
   }
   const age = ageAtWeek(life.birthDate, adult.week);
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
-  return {
+  const pivotal = Boolean(completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
+    ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "alcohol-habit"].includes(event.id)
+    || event.id.startsWith("couple-crisis-")
+  ));
+  const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0)),
     ties: score(life.ties + (choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
-    journal: [{ age: life.age, week: state.week, event: event.title, note, change: cash - life.cash }, ...life.journal],
+    journal: [{ age: life.age, week: state.week, event: event.title, note, choice: choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
+  return advanceReplay({ ...next, project: advanceProject(life, next) });
+}
+
+
+export function canAdvanceQuietly(life: Life, offer = situation(life)) {
+  const state = adultState(life);
+  const birth = life.birthDate ?? birthDateFor(life.seed, life.age, state.week);
+  const unreadDeficit = state.lastStatement && state.lastStatement.month !== state.acknowledgedMonth && state.lastStatement.closing < 0;
+  return !state.ended && life.age < lastAge && !unreadDeficit && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
+}
+
+export function advanceQuietWeeks(life: Life) {
+  let next = life;
+  for (let count = 0; count < 24; count++) {
+    const offer = situation(next);
+    if (!canAdvanceQuietly(next, offer) || offer.autoChoice === undefined) break;
+    const before = adultState(next);
+    const previousSocialEvent = before.social?.history[0];
+    const advanced = takeWeek(next, offer.autoChoice);
+    const after = adultState(advanced);
+    if (after.week === before.week) break;
+    const closed = after.lastStatement && after.lastStatement.month !== before.lastStatement?.month;
+    const positive = closed && after.lastStatement && after.lastStatement.closing >= 0;
+    const changedProject = advanced.project?.reached.length !== next.project?.reached.length;
+    const important = after.ended || after.social?.history[0] !== previousSocialEvent || after.social?.partner?.status !== before.social?.partner?.status
+      || after.career?.qualifications.length !== before.career?.qualifications.length && Boolean(before.career?.training)
+      || changedProject || advanced.at25 !== next.at25 || advanced.replay?.after !== next.replay?.after
+      || (advanced.age >= retirementAge && next.age < retirementAge);
+    next = positive && !important
+      ? { ...advanced, adult: { ...after, acknowledgedMonth: after.lastStatement?.month } }
+      : advanced;
+    if (important || closed && !positive) break;
+  }
+  return next;
 }

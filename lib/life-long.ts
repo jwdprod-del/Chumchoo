@@ -30,6 +30,7 @@ export type LongLife = {
   care?: "home" | "residence";
   negativeMonths: number;
   yetiFriend?: boolean;
+  yetiInvitationSeen?: boolean;
 };
 
 export function longState(stored?: LongLife): LongLife {
