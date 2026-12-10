@@ -4,7 +4,9 @@ import { careerReply, searchJobs } from "./life-career";
 import { familyFor, livingParents, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
 import { longEvent } from "./life-long-events";
-import type { AdultLife, Pet, PetKind, Trip } from "./life-adult";
+import { justiceEvent } from "./life-justice";
+import type { AdultLife, Pet, Trip } from "./life-adult";
+import { petCatalog, petKinds } from "./life-pets";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { socialEvent } from "./life-social-events";
 
@@ -109,26 +111,31 @@ function mentalHealth(state: AdultLife) {
     pay("Garder le rendez-vous et parler du coût du traitement", 12, "Tu gardes le contact avec ton professionnel de santé et discutes des options.", { essential: true, resolve: () => ({ health: "recovery", stress: -12, well: 5, label: "Suivi de santé" }) }));
 }
 
-export const pets: Record<PetKind, [number, number]> = { chat: [95, 28], chien: [180, 52], lapin: [70, 23] };
-const adoption = event("adopt", "Accueillir un animal ?", "Le refuge organise des rencontres. Chaque animal a des frais d’adoption, un budget mensuel et des soins à prévoir.",
-  ...Object.entries(pets).map(([name, [cost, food]]) =>
-    pay("Adopter un " + name + " · entretien " + food + " € par mois", cost, "Ton animal rejoint ton foyer. Son entretien apparaît chaque mois.", {
-      well: 6, namePrompt: name as PetKind,
+const adoption = event("adopt", "Accueillir un animal ?", "Choisis ton animal. Le montant affiché comprend l’adoption et l’installation. L’alimentation et l’entretien reviennent chaque mois.",
+  ...petKinds.map(kind => {
+    const { article, label, adoption, setup, equipment, monthly } = petCatalog[kind];
+    return pay("Adopter " + article + " " + label.toLowerCase(), adoption + setup, "Ton animal rejoint ton foyer.", {
+      well: 6, namePrompt: kind,
+      detail: (setup ? "Adoption " + adoption + " € · " + equipment + " " + setup + " €" : equipment + " compris dans l’adoption") + " · Entretien " + monthly + " €/mois",
       resolve: ({ state }, petName) => ({
-        pet: { kind: name as PetKind, name: petName, health: 85, portraitSeed: state.week },
-        label: "Adoption · " + petName,
+        pet: { kind, name: petName, health: 85, portraitSeed: state.week },
+        spendEntries: [
+          { label: "Adoption · " + petName, amount: -adoption },
+          ...(setup ? [{ label: equipment + " · " + petName, amount: -setup }] : []),
+        ],
         note: petName + " rejoint ton foyer. Son entretien apparaît chaque mois.",
       }),
-    })),
+    });
+  }),
   decide("Attendre d’avoir plus de marge", "Tu prends en compte les coûts futurs avant d’adopter."));
 
 function animalCare(pet: Pet, context: AdultContext) {
   const { draw } = context;
-  if (pet.health > 60) return event("pet-routine", "Les soins du " + pet.kind, "Ton animal a besoin de temps, d’entretien et d’une visite de prévention de temps en temps.",
+  if (pet.health > 60) return event("pet-routine", pet.name ? "Les soins de " + pet.name : "Les soins de ton animal", "Ton animal a besoin de temps, d’entretien et d’une visite de prévention de temps en temps.",
     pay("Prévoir une visite de prévention", 55, "La visite maintient ton animal en bonne santé.", { essential: true, resolve: () => ({ pet: { ...pet, health: 98 }, label: "Vétérinaire · prévention" }) }),
     decide("M’occuper de lui et garder un œil sur son état", "Tu fais les soins courants cette semaine.", { resolve: () => ({ pet: { ...pet, health: draw(31) < 0.15 ? 52 : Math.min(95, pet.health + 2) } }) }),
     decide("Reporter les soins", "Son état se fragilise quand ses besoins sont reportés.", { resolve: () => ({ pet: { ...pet, health: pet.health - 26 } }) }));
-  return event("pet-sick", "Ton " + pet.kind + " est malade", "Ton animal est moins actif et son état s’est dégradé.",
+  return event("pet-sick", (pet.name ?? "Ton animal") + " est malade", "Ton animal est moins actif et son état s’est dégradé.",
     pay("Consulter le vétérinaire et payer les soins", 128, "Ton animal reçoit des soins et récupère progressivement.", { essential: true, resolve: () => ({ pet: { ...pet, health: 82 }, label: "Vétérinaire · soins" }) }),
     pay("Prendre une consultation de base", 76, "Le vétérinaire assure les premiers soins et te propose de surveiller son état.", { essential: true, resolve: () => ({ pet: { ...pet, health: 68 }, label: "Vétérinaire · consultation" }) }),
     decide("Attendre sans faire soigner l’animal", "L’état de ton animal continue de se dégrader.", {
@@ -196,6 +203,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
   if (week === 0) return installation;
+  const judicial = justiceEvent(context);
+  if (judicial) return judicial;
   const unexpected = earlyLifeEnding(context);
   if (unexpected) return unexpected;
   const interrupt = longEvent(context, true);

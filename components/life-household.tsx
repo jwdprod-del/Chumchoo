@@ -1,19 +1,14 @@
 import type { Pet } from "../lib/life-adult";
+import { petCatalog } from "../lib/life-pets";
 import { alcoholLabel, childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
 import { LifeFamilyPhoto } from "./life-family-photo";
-
-const petPhotos = {
-  chien: { label: "Chien", offset: 0 },
-  chat: { label: "Chat", offset: 3 },
-  lapin: { label: "Lapin", offset: 6 },
-};
 
 export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }: {
   life: LongLife; week: number; pet?: Pet; seed: number; onNameChild: (child: Child) => void; onNamePet: (pet: Pet) => void;
 }) {
   const { transport, home, children, arrival, care } = life;
-  const petPhoto = pet ? petPhotos[pet.kind] : undefined;
+  const petInfo = pet ? petCatalog[pet.kind] : undefined;
   const childPhotos = new Set<number>();
   return <section className="social-panel" aria-label="Famille et quotidien">
     <h3>Famille et quotidien</h3>
@@ -36,11 +31,13 @@ export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }:
       {children.length < 5 && <div className="social-slot social-empty">
         <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Case enfant disponible"}</p>
       </div>}
-      {pet && petPhoto && <div className="social-slot household-pet">
-        <LifeFamilyPhoto album="animaux" cell={petPhoto.offset + hash(seed ^ (pet.portraitSeed ?? 0)) % 3}/>
+      {pet && petInfo && <div className="social-slot household-pet">
+        <LifeFamilyPhoto album={petInfo.setup ? "nouveaux-animaux" : "animaux"}
+          cell={petInfo.cell + (petInfo.setup ? 0 : hash(seed ^ (pet.portraitSeed ?? 0)) % 3)}/>
         <div>
-          <strong>{pet.name ?? petPhoto.label}</strong>
-          <small>{pet.name ? petPhoto.label : "Animal de compagnie"} · Santé {pet.health}/100</small>
+          <strong>{pet.name ?? petInfo.label}</strong>
+          <small>{pet.name ? petInfo.label : "Animal de compagnie"} · Santé {pet.health}/100</small>
+          <small>{petInfo.equipment} · {petInfo.monthly} €/mois</small>
           <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>
         </div>
       </div>}

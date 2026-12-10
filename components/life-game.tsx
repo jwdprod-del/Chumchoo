@@ -9,6 +9,8 @@ import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
+import { petNamePrompt } from "../lib/life-pets";
+import { inCustody, reentryPenalty } from "../lib/life-justice";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
 import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
 import { LifeFamily } from "./life-family";
@@ -89,6 +91,7 @@ export function LifeGame() {
   const birthday = Boolean(event && isBirthdayWeek(birth, adult.week));
   const long = longState(adult.long);
   const retired = life.age >= retirementAge;
+  const detained = inCustody(adult);
   const last = life.journal.find(entry => entry.week !== undefined);
   const origin = originLabel(life.countryCode ?? "FR");
   let ending = "Le parcours du personnage prend fin. Son journal retrace les choix qui ont compté.";
@@ -109,7 +112,7 @@ export function LifeGame() {
       return;
     }
     setNameDialog({
-      title: target === "child" ? "Choisis le prénom de ton enfant" : "Donne un nom à ton " + target,
+      title: target === "child" ? "Choisis le prénom de ton enfant" : petNamePrompt(target),
       label: target === "child" ? "Prénom de l’enfant" : "Nom de l’animal",
       onSave: name => commitChoice(index, name),
     });
@@ -139,12 +142,12 @@ export function LifeGame() {
     <div className="game-main">
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
         <LifeScene seed={life.seed} landscape={life.landscape}/>
-        <p className="eyebrow">{`${retired ? "Retraite" : "Vie active"} · ${life.age} ans · Mois ${when.month} · Semaine ${when.weekInMonth}/${weeksPerMonth}`}</p>
+        <p className="eyebrow">{`${detained ? "Prison" : retired ? "Retraite" : "Vie active"} · ${life.age} ans · Mois ${when.month} · Semaine ${when.weekInMonth}/${weeksPerMonth}`}</p>
         <div className="game-budget-tools">
           <p className="hint game-turn-balance">Solde disponible · <strong>{money(life.cash)}</strong></p>
           {event && <button className={life.cash < 0 || (statement?.closing ?? 0) < 0 ? "button primary" : "button outline"}
             disabled={pending} onClick={() => setReview(true)}>Réviser mes dépenses</button>}
-          {event && !retired && <button className="button outline" disabled={pending} onClick={() => setCareerOpen(true)}>Métiers et formations</button>}
+          {event && !retired && !detained && <button className="button outline" disabled={pending} onClick={() => setCareerOpen(true)}>Métiers et formations</button>}
         </div>
         {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
         {birthday && <div className="game-birthday"><strong>Anniversaire de {life.name}</strong><p>Cette semaine, tes proches peuvent penser à toi. Les cadeaux éventuels apparaîtront après ton choix.</p></div>}
@@ -199,9 +202,10 @@ export function LifeGame() {
       <LifeFamily life={life} week={adult.week}/>
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
-        <div><dt>Situation</dt><dd>{retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
+        <div><dt>Situation</dt><dd>{detained ? "En prison" : retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
+        {!detained && !retired && reentryPenalty(adult) > 0 && <div><dt>Emploi</dt><dd>Réinsertion en cours</dd></div>}
         {retired && <div><dt>Pension simulée</dt><dd>{money(Math.round(life.pay * 0.7))} / mois</dd></div>}
-        {!retired && adult.work.status === "working" && <div><dt>Salaire net simulé</dt><dd>{money(life.pay)} / mois</dd></div>}
+        {!detained && !retired && adult.work.status === "working" && <div><dt>Salaire net simulé</dt><dd>{money(life.pay)} / mois</dd></div>}
         {adult.career?.training && <div><dt>Formation en cours</dt><dd>{occupationById.get(adult.career.training.occupation)?.title} · {adult.career.training.completeWeek - adult.week} sem.</dd></div>}
         {adult.career?.application && <div><dt>Candidature</dt><dd>Réponse en attente</dd></div>}
         <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
@@ -222,7 +226,7 @@ export function LifeGame() {
           } } }),
         })}
         onNamePet={pet => setNameDialog({
-          title: "Donne un nom à ton " + pet.kind, label: "Nom de l’animal", initial: pet.name,
+          title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
           onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
         })}/>
       <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}/>

@@ -1,9 +1,24 @@
 import { coupleCrisis } from "./life-couple-crises";
 import { conflictEvent } from "./life-conflicts";
+import { riskyInvitation } from "./life-justice";
 import { beginBond, createPerson, endPartner, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type Friend = SocialState["friends"][number];
+const outings = [
+  { id: "climbing", name: "Accrobranche", invitation: "une sortie accrobranche", cost: 36 },
+  { id: "park", name: "Parc d’attractions", invitation: "une journée au parc d’attractions", cost: 54 },
+  { id: "dinner", name: "Restaurant", invitation: "un dîner au restaurant", cost: 32 },
+  { id: "club", name: "Discothèque", invitation: "une soirée en discothèque", cost: 29 },
+  { id: "escape", name: "Escape game", invitation: "un escape game", cost: 26 },
+  { id: "concert", name: "Concert", invitation: "d’aller voir un concert", cost: 38 },
+  { id: "bowling", name: "Bowling", invitation: "une partie de bowling", cost: 17 },
+  { id: "laser", name: "Laser game", invitation: "une partie de laser game", cost: 22 },
+  { id: "karaoke", name: "Karaoké", invitation: "une soirée karaoké", cost: 19 },
+  { id: "exhibit", name: "Expo", invitation: "une expo interactive", cost: 14 },
+  { id: "skating", name: "Patinoire", invitation: "une sortie à la patinoire", cost: 16 },
+  { id: "treasure", name: "Chasse au trésor", invitation: "une chasse au trésor en ville", cost: 11 },
+];
 
 function withPerson(person: Person, scene: WeeklyEvent): WeeklyEvent {
   return { ...scene, person };
@@ -46,11 +61,13 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
       }),
       decide("Garder mon samedi", "Tu déclines poliment. Ton ami s’organise autrement.")));
   }
-  const climbing = context.draw(476) < 0.32;
-  const invitation = climbing ? " propose une sortie accrobranche cette semaine." : " te propose de sortir cette semaine.";
-  return withPerson(friend.person, event("friend-outing", "Une sortie avec " + name,
-    name + invitation + " Tu peux aussi proposer de vous retrouver gratuitement.",
-    pay(climbing ? "Accepter l’accrobranche" : "Accepter la sortie", climbing ? 36 : 27, "Cette sortie entretient votre amitié.", { ties: 6, resolve: () => change(17) }),
+  const available = outings.filter(outing => !context.state.recent.includes("friend-outing-" + outing.id));
+  const activity = available[Math.floor(context.draw(476) * available.length)];
+  return withPerson(friend.person, event("friend-outing-" + activity.id, activity.name + " avec " + name,
+    name + " te propose " + activity.invitation + " cette semaine. Tu peux aussi proposer de vous retrouver gratuitement.",
+    pay("Accepter · " + activity.name, activity.cost, "Cette sortie entretient votre amitié.", {
+      ties: 6, expense: "Sortie entre amis · " + activity.name, resolve: () => change(17),
+    }),
     decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { ties: 4, resolve: () => change(12) }),
     decide("Refuser la sortie", "Tu gardes ta soirée. Des refus répétés peuvent distendre le lien.", {
       resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? { ...bond, strength: Math.max(0, bond.strength - 7) } : bond) } }),
@@ -131,7 +148,11 @@ export function socialEvent(context: AdultContext) {
   const firstRecent = recent[0];
   const canMeetPartner = !partner && !recent.includes("romance");
   const canMeetFriend = friends.length < 3 && !recent.slice(0, 4).includes("friend-meeting");
-  const canGoOut = friends.length > 0 && firstRecent !== "friend-outing";
+  const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");
+  if (friends[0]) {
+    const risky = riskyInvitation(context, social, friends[0]);
+    if (risky) return risky;
+  }
   if (draw(9201) >= (partner || friends.length ? 0.58 : 0.40)) return;
 
   const conflict = conflictEvent(context, social);

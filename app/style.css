@@ -309,6 +309,7 @@ dialog::backdrop { background: #24213b77; }
 .life-family-photo { display: block; width: 3rem; aspect-ratio: 1; flex: none; border-radius: .45rem; background: #e8ddff no-repeat; }
 .life-family-photo-jeunes { background-image: url("/images/chumchoo-portraits-jeunes.webp"); background-size: 400% 400%; }
 .life-family-photo-animaux { background-image: url("/images/chumchoo-portraits-animaux.webp"); background-size: 300% 300%; }
+.life-family-photo-nouveaux-animaux { background-image: url("/images/chumchoo-portraits-nouveaux-animaux.webp"); background-size: 300% 200%; }
 .household-pet { grid-column: 1 / -1; }
 .social-slot strong { overflow-wrap: anywhere; }
 .household-pet .hint { margin: 0; }

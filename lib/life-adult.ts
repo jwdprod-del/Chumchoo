@@ -9,7 +9,9 @@ import { birthdayGifts, familyFor } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
-import { adultEvents, pets } from "./life-weekly-events";
+import { adultEvents } from "./life-weekly-events";
+import { petCatalog, type PetKind } from "./life-pets";
+import { inCustody, type Justice } from "./life-justice";
 import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
 import { advanceSocial, hasActiveRelationships, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
@@ -17,7 +19,7 @@ export { weeksPerMonth } from "./life-calendar";
 const overdraftLimit = -350;
 
 export type Employment = { status: "working" | "looking"; weeksWithoutWork: number };
-export type PetKind = "chat" | "chien" | "lapin";
+export type { PetKind } from "./life-pets";
 export type Pet = { kind: PetKind; health: number; portraitSeed?: number; name?: string };
 export type Trip = { name: string; due: number; transport: number; stay: number; other: number };
 export type Entry = { label: string; amount: number };
@@ -34,6 +36,7 @@ export type AdultLife = {
   partnerWages?: number;
   sharedCosts?: number;
   social?: SocialState;
+  justice?: Justice;
   work: Employment;
   career?: Career;
   birthdayCarReceived?: boolean;
@@ -74,7 +77,7 @@ function recurringCharges(life: Life, state: AdultLife, week: number, sharedCost
   const additional = extendedCharges(expanded, week);
   const entries = [...monthCharges(life, expanded), ...additional.entries];
   if (sharedCosts) entries.push({ label: "Charges supplémentaires du foyer", amount: -sharedCosts });
-  if (state.pet) entries.push({ label: "Alimentation et entretien · " + state.pet.kind, amount: -pets[state.pet.kind][1] });
+  if (state.pet) entries.push({ label: "Alimentation et entretien · " + (state.pet.name ?? state.pet.kind), amount: -petCatalog[state.pet.kind].monthly });
   return { entries, next: additional.next };
 }
 
@@ -142,7 +145,9 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const effect = choice.resolve?.(context, naming?.name ?? "");
   const cost = effect?.cost ?? choice.cost ?? 0;
   const immediate = (effect?.income ?? 0) - cost;
-  const spend = immediate === 0 ? [...state.spend] : [...state.spend, { label: effect?.label ?? choice.expense ?? event.title, amount: immediate }];
+  const spend = [...state.spend, ...(effect?.spendEntries ?? (immediate === 0 ? [] : [
+    { label: effect?.label ?? choice.expense ?? event.title, amount: immediate },
+  ]))];
   const gifts = effect?.ended ? undefined : birthdayGifts(life, state, effect?.long?.transport ?? state.long?.transport);
   for (const gift of gifts ?? []) {
     if (gift.cash) spend.push({ label: "Anniversaire · " + gift.from, amount: gift.cash });
@@ -152,10 +157,11 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   let cash = life.cash + immediate + birthdayCash;
   const previous = state.work;
   const retired = life.age >= retirementAge;
-  const employed = !retired && previous.status === "working";
+  const detained = inCustody(state);
+  const employed = !detained && !retired && previous.status === "working";
   const work = effect?.work ?? {
     status: previous.status,
-    weeksWithoutWork: employed ? 0 : previous.weeksWithoutWork + 1,
+    weeksWithoutWork: employed || detained ? 0 : previous.weeksWithoutWork + 1,
   };
   // Wages and assistance accrued this week are added to the balance at month-end.
   const previousPartner = state.social?.partner;
@@ -168,7 +174,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const aloneWeeks = social.next.weeksAlone ?? 0;
   const wages = state.wages + (employed ? life.pay / weeksPerMonth : 0);
   const pension = (state.pension ?? 0) + (retired ? Math.round(life.pay * 0.7) / weeksPerMonth : 0);
-  const benefits = state.benefits + (!retired && !employed && previous.weeksWithoutWork >= 1 && previous.weeksWithoutWork <= 24
+  const benefits = state.benefits + (!detained && !retired && !employed && previous.weeksWithoutWork >= 1 && previous.weeksWithoutWork <= 24
     ? Math.round(life.pay * 0.55) / weeksPerMonth : 0);
   const pet = effect?.pet === null ? undefined : effect?.pet ?? state.pet;
   const trip = effect?.trip === null ? undefined : effect?.trip ?? state.trip;
@@ -181,6 +187,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const adult: AdultLife = {
     ...state, career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip, stress,
     health: effect?.health ?? state.health, ended: effect?.ended, ending: effect?.ending,
+    justice: effect?.justice ?? state.justice,
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
     long: evolveLong(longState(state.long), birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
@@ -234,7 +241,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   }
   const age = ageAtWeek(life.birthDate, adult.week);
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
-  const pivotal = Boolean(event.id === budgetSurpriseId || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
+  const pivotal = Boolean(event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "alcohol-habit"].includes(event.id)
     || event.id.startsWith("couple-crisis-")
   ));

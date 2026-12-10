@@ -1,17 +1,20 @@
 import type { FollowUp } from "./life-stories";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
+import type { Justice } from "./life-justice";
 import type { LongLife } from "./life-long";
 import type { Life } from "./life-game";
 import type { Person, SocialState } from "./life-social";
-import type { AdultLife, Employment, Pet, PetKind, Trip } from "./life-adult";
+import type { AdultLife, Employment, Entry, Pet, PetKind, Trip } from "./life-adult";
 
 export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
 type Effects = {
   cost?: number; income?: number; label?: string; note?: string;
+  spendEntries?: Entry[];
   work?: Employment; job?: string; jobId?: string; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;
   family?: Family;
+  justice?: Justice;
   followUps?: FollowUp[];
   long?: Partial<LongLife>;
   ending?: string;
