@@ -3,7 +3,7 @@ export const siteUrl = configuredUrl ? new URL(configuredUrl) : undefined;
 export const contactEmail = process.env.CHUMCHOO_CONTACT_EMAIL;
 export const description = "Chumchoo aide les ados et les jeunes adultes à préparer leur autonomie avec un simulateur de budget, des scénarios de vie et des guides pratiques.";
 export const navigation = [
-  ["Budget", "/budget"], ["Scénarios", "/scenarios"], ["Vie quotidienne", "/quotidien"], ["Guides", "/guides"],
+  ["Budget", "/budget"], ["Mode jeu", "/jeu-de-vie"], ["Vie quotidienne", "/quotidien"], ["Guides", "/guides"],
 ] as const;
 export const legalLinks = [
   ["Confidentialité", "/confidentialite"], ["Politique de cookies", "/cookies"], ["CGV", "/cgv"], ["Contact", "/contact"],

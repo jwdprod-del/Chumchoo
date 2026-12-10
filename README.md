@@ -19,6 +19,10 @@ Les profils, budgets, tâches et résultats restent dans le navigateur. Le budge
 
 La version test n’ajoute aucun traceur facultatif. Le cookie de préférence enregistre le choix d’accepter ou de refuser et la politique documente séparément le stockage des simulations.
 
+## Mode jeu
+
+La page `/jeu-de-vie` crée un personnage et mélange ses événements. Chaque choix fait avancer d’un an. Le budget imposé à 18 ans s’applique sur douze mois par tour, avec les effets permanents sur le salaire et le loyer et les coûts ponctuels. La partie est conservée dans ce navigateur et reste indépendante du simulateur de budget personnel.
+
 ## Paramètres de la version publique
 
 Voir `.env.example`. La valeur de `NEXT_PUBLIC_SITE_URL` doit correspondre à l’origine du domaine public final et active les URL canoniques et le sitemap. Sans cette variable, la version de test demande aux moteurs de ne pas l’indexer. `CHUMCHOO_CONTACT_EMAIL` affiche l’adresse confirmée de Chumchoo.

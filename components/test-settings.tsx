@@ -5,7 +5,7 @@ import { keys } from "./use-local";
 export function ClearLocalData() {
   const [message, setMessage] = useState("");
   return <div><button className="button outline" onClick={() => {
-    if (!window.confirm("Supprimer ton profil, ton budget, tes tâches et ta progression sur ce navigateur ?")) return;
+    if (!window.confirm("Supprimer ton profil, ton budget, tes tâches, ta progression et ta partie sur ce navigateur ?")) return;
     try {
       Object.values(keys).forEach(key => localStorage.removeItem(key));
       setMessage("Tes données de simulation ont été effacées sur ce navigateur.");

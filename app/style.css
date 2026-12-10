@@ -118,3 +118,31 @@ dialog::backdrop { background: #24213b77; }
   .fields { grid-template-columns: 1fr; }
   .cookie-banner .button { padding-inline: .5rem; }
 }
+
+.game-start { display: grid; grid-template-columns: 1.3fr minmax(0, 1fr); align-items: center; gap: 1.8rem; padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--lilac); }
+.game-start p { max-width: 46ch; }
+.game-ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.game-ages span { padding: .65rem .3rem; text-align: center; border-radius: .8rem; background: white; font-size: .85rem; }
+.game-ages strong { display: block; font-size: 1.65rem; }
+.game-grid { display: grid; grid-template-columns: minmax(245px, .75fr) minmax(0, 1.4fr); gap: 1rem; align-items: start; }
+.game-profile { background: #f0ebfb; }
+.game-identity { display: flex; align-items: center; gap: .7rem; }
+.game-identity h2, .game-identity p { margin: 0; }
+.game-budget { margin: .8rem 0 1rem; }
+.game-budget div { display: flex; justify-content: space-between; gap: .5rem; border-bottom: 1px solid #dcd4ed; padding: .35rem 0; }
+.game-budget dd { margin: 0; text-align: right; font-weight: 720; }
+.game-meter label { display: flex; justify-content: space-between; }
+.game-meter meter, .game-turn progress { width: 100%; accent-color: #643bb4; }
+.game-main { display: grid; gap: .8rem; min-width: 0; }
+.game-turn progress { margin-bottom: .85rem; }
+.game-turn h2:focus { outline-offset: .25rem; }
+.game-choices { display: grid; gap: .55rem; }
+.game-choices .button { justify-content: space-between; text-align: left; }
+.game-feedback { background: #edf4df; }
+.game-feedback p { margin-bottom: .3rem; }
+.game-journal { padding-left: 1.6rem; }
+.game-main summary { cursor: pointer; font-weight: 750; }
+.game-extra { margin-top: 1rem; }
+@media (max-width: 720px) {
+  .game-start, .game-grid { grid-template-columns: minmax(0, 1fr); }
+}

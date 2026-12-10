@@ -3,7 +3,7 @@ import { description, siteUrl } from "../lib/site";
 
 const features = [
   ["◎", "Construis ton budget", "Anticipe tes revenus, ton loyer, tes courses et ce qu’il te reste en fin de mois.", "/budget", "mint"],
-  ["↗", "Teste des scénarios", "Premier studio, colocation ou dépense imprévue. À toi de choisir la suite.", "/scenarios", "lilac"],
+  ["↗", "Joue une autre vie", "Fais grandir un personnage fictif et vois où ses décisions le mènent.", "/jeu-de-vie", "lilac"],
   ["✓", "Organise ton quotidien", "Garde en tête tes courses, tes factures et les tâches de la semaine.", "/quotidien", "peach"],
 ];
 
@@ -18,7 +18,7 @@ export default function Home() {
         <p className="eyebrow"><span aria-hidden="true">✦</span> Ton simulateur de vie</p>
         <h1>Ta vie en solo.<br/><em>Fais le test.</em></h1>
         <p className="lead">Un premier appart, un budget à tenir, une vie à organiser. Entraîne-toi à devenir autonome, à ton rythme.</p>
-        <div className="actions"><Link className="button primary" href="/demarrer">Démarrer ma simulation <span aria-hidden="true">↗</span></Link><Link className="button outline" href="/scenarios">Voir les scénarios</Link></div>
+        <div className="actions"><Link className="button primary" href="/demarrer">Démarrer ma simulation <span aria-hidden="true">↗</span></Link><Link className="button outline" href="/jeu-de-vie">Jouer une autre vie</Link></div>
       </div>
       <div className="hero-visual">
         <span className="orbit" aria-hidden="true">✳</span>

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Budget } from "../../components/budget";
 import { Profile, Progress, Quiz, Scenarios, Tasks } from "../../components/life";
 import { Coach } from "../../components/coach";
+import { LifeGame } from "../../components/life-game";
 import { ClearLocalData } from "../../components/test-settings";
 import { contactEmail, pageMetadata } from "../../lib/site";
 
@@ -17,6 +18,7 @@ const sections: Record<string, Section> = {
   demarrer: { title: "Prépare ta vie en autonomie", description: "Choisis ce que tu veux préparer, puis lance ta première simulation.", content: <Profile/> },
   profil: { title: "Mon profil", description: "Retrouve ton pseudo, ton avatar et ton projet sur ce navigateur.", content: <Profile/> },
   budget: { title: "Mon premier budget", description: "Simule tes revenus et dépenses du mois pour savoir combien il te restera après le loyer, les courses et l’épargne.", content: <Budget/>, index: true },
+  "jeu-de-vie": { title: "Joue une autre vie", description: "Un jeu de simulation de vie où tu fais grandir un personnage fictif, gères son premier salaire et réagis aux imprévus.", content: <><LifeGame/><div className="game-extra">{links([["Essayer les scénarios courts", "/scenarios"]])}</div></>, index: true },
   scenarios: { title: "Et si c’était toi ?", description: "Teste tes décisions dans un premier studio, en colocation ou avec un animal de compagnie.", content: <Scenarios/>, index: true },
   quotidien: { title: "Ma vie quotidienne", description: "Planifie tes courses, tes factures et les tâches de la semaine dans une liste à cocher.", content: <Tasks/>, index: true },
   quiz: { title: "Le quiz du premier budget", description: "Trois questions pour vérifier tes réflexes avant ton installation.", content: <Quiz/> },
@@ -28,7 +30,7 @@ const sections: Record<string, Section> = {
     <p className="hint">Les profils publics et les échanges entre membres sont en préparation.</p>
   </section> },
   compte: { title: "Mon espace", description: "Retrouve ta simulation, ta progression et les réglages de ton profil.", content: <div className="grid">
-    <section className="card"><h2>Ma simulation</h2>{links([["Mon profil", "/profil"], ["Ma progression", "/progression"], ["Mon coach", "/coach"], ["Quiz", "/quiz"], ["Communauté", "/communaute"]])}</section>
+    <section className="card"><h2>Ma simulation</h2>{links([["Mon profil", "/profil"], ["Ma progression", "/progression"], ["Mode jeu", "/jeu-de-vie"], ["Scénarios", "/scenarios"], ["Mon coach", "/coach"], ["Quiz", "/quiz"], ["Communauté", "/communaute"]])}</section>
     <section className="card"><h2>Mon compte</h2><p>Le compte en ligne sera disponible après la connexion du service d’authentification.</p>{links([["Créer un compte", "/inscription"], ["Se connecter", "/connexion"]])}</section>
     <section className="card"><h2>Mon abonnement</h2><p>Tu utilises l’accès gratuit de la version test.</p>{links([["Voir les offres", "/abonnement"], ["Gérer l’abonnement", "/mon-abonnement"]])}</section>
   </div> },
@@ -44,12 +46,12 @@ const sections: Record<string, Section> = {
   contact: { title: "Contacter Chumchoo", description: "Pour une question sur ton espace, tes données ou ton abonnement.", content: <section className="card narrow"><h2>Contact par e-mail</h2><p>{contact}</p>{links([["Politique de confidentialité", "/confidentialite"]])}</section> },
   cookies: { title: "Politique de cookies", description: "Découvre ce qui est enregistré dans ton navigateur et comment modifier tes choix.", content: <div className="prose">
     <h2>Cookie de préférence</h2><p>Le cookie <code>chumchoo_consent_v1</code> mémorise ton choix sur ce navigateur pendant 180 jours. La version test ne charge ni publicité ni mesure d’audience. Refuser les traceurs facultatifs laisse les simulations accessibles.</p>
-    <h2>Stockage de la simulation</h2><p>Le stockage local conserve ton profil, tes montants, tes tâches et ta progression jusqu’à leur suppression par toi ou ton navigateur. Il sert à reprendre tes activités sur cet appareil.</p>
+    <h2>Stockage de la simulation</h2><p>Le stockage local conserve ton profil, tes montants, tes tâches, ta partie et ta progression jusqu’à leur suppression par toi ou ton navigateur. Il sert à reprendre tes activités sur cet appareil.</p>
     <h2>Modifier ton choix</h2><p>Ouvre « Paramètres cookies » en bas de chaque page pour accepter, refuser ou retirer ton accord. Tu peux aussi effacer les cookies dans ton navigateur.</p>
     <ClearLocalData/>
   </div> },
   confidentialite: { title: "Politique de confidentialité", description: "Comment Chumchoo traite les données dans la version test.", content: <div className="prose">
-    <h2>Ce que tu saisis</h2><p>Les données du profil de test, tes montants, tes tâches et tes résultats sont enregistrés dans le navigateur pour retrouver ta simulation. Elles ne sont pas envoyées par ces fonctions à Chumchoo. Les questions du coach de test restent en mémoire sur sa page.</p>
+    <h2>Ce que tu saisis</h2><p>Les données du profil de test, tes montants, tes tâches, ta partie de jeu et tes résultats sont enregistrés dans le navigateur pour retrouver ta simulation. Elles ne sont pas envoyées par ces fonctions à Chumchoo. Les questions du coach de test restent en mémoire sur sa page.</p>
     <h2>Durée et destinataires</h2><p>Les données locales restent sur l’appareil tant qu’elles ne sont pas effacées. Le cookie de préférence est conservé 180 jours. Les services de compte, de paiement et de coach IA en ligne ne sont pas actifs dans la version test.</p>
     <h2>Tes droits et ta maîtrise des données</h2><p>Tu peux modifier tes données dans les écrans de simulation et les effacer ci-dessous. Pour toute question ou demande relative à tes droits, passe par la page <Link href="/contact">Contact</Link>. Tu peux également adresser une réclamation à la <a href="https://www.cnil.fr/fr/adresser-une-plainte">CNIL</a>.</p>
     <ClearLocalData/>
