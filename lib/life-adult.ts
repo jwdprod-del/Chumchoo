@@ -1,3 +1,4 @@
+import { budgetSurpriseId, recordDeficit, savingsThreshold } from "./life-budget-surprises";
 import { advanceProject } from "./life-projects";
 import { advanceReplay, openingOf } from "./life-replay";
 import type { FollowUp } from "./life-stories";
@@ -42,6 +43,9 @@ export type AdultLife = {
   recent: string[];
   followUps?: FollowUp[];
   lastStatement?: Statement;
+  reserveMonths?: number;
+  recentDeficits?: boolean[];
+  lastBudgetSurprise?: number;
   acknowledgedMonth?: number;
   ended?: "accident" | "life" | "debt";
   ending?: string;
@@ -177,6 +181,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
     long: evolveLong(longState(state.long), birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
+    lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
@@ -208,6 +213,8 @@ export function takeWeek(savedLife: Life, option: number): Life {
       recurring.push({ label: "Frais de découvert simulés", amount: -fee });
     }
     adult.long.negativeMonths = cash < 0 ? expanded.negativeMonths + 1 : 0;
+    adult.recentDeficits = recordDeficit(state, cash);
+    adult.reserveMonths = cash >= savingsThreshold ? (state.reserveMonths ?? 0) + 1 : 0;
     if (adult.long.negativeMonths >= 3 && cash <= debtLimit) {
       adult.ended = "debt";
       adult.ending = "Perte du logement après plusieurs mois de déficit";
@@ -224,7 +231,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
   }
   const age = ageAtWeek(life.birthDate, adult.week);
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
-  const pivotal = Boolean(completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
+  const pivotal = Boolean(event.id === budgetSurpriseId || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "alcohol-habit"].includes(event.id)
     || event.id.startsWith("couple-crisis-")
   ));

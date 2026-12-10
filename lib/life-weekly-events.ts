@@ -1,3 +1,4 @@
+import { budgetSurprise } from "./life-budget-surprises";
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
 import { familyFor, livingParents, parentalHelp } from "./life-family";
@@ -198,6 +199,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (continuation) return continuation;
   const retired = life.age >= retirementAge;
   if (trip?.due === month && week % 4 === 1) return travelReview(trip);
+  const surprise = budgetSurprise(context);
+  if (surprise) return surprise;
   if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
   if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
   if (pet && pet.health <= 60 && !recent.slice(0, 1).includes("pet-sick")) return animalCare(pet, context);
