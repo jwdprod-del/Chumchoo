@@ -113,8 +113,12 @@ export const pets: Record<PetKind, [number, number]> = { chat: [95, 28], chien: 
 const adoption = event("adopt", "Accueillir un animal ?", "Le refuge organise des rencontres. Chaque animal a des frais d’adoption, un budget mensuel et des soins à prévoir.",
   ...Object.entries(pets).map(([name, [cost, food]]) =>
     pay("Adopter un " + name + " · entretien " + food + " € par mois", cost, "Ton animal rejoint ton foyer. Son entretien apparaît chaque mois.", {
-      well: 6,
-      resolve: ({ state }) => ({ pet: { kind: name as PetKind, health: 85, portraitSeed: state.week }, label: "Adoption · " + name }),
+      well: 6, namePrompt: name as PetKind,
+      resolve: ({ state }, petName) => ({
+        pet: { kind: name as PetKind, name: petName, health: 85, portraitSeed: state.week },
+        label: "Adoption · " + petName,
+        note: petName + " rejoint ton foyer. Son entretien apparaît chaque mois.",
+      }),
     })),
   decide("Attendre d’avoir plus de marge", "Tu prends en compte les coûts futurs avant d’adopter."));
 

@@ -4,7 +4,7 @@ import type { Family } from "./life-family";
 import type { LongLife } from "./life-long";
 import type { Life } from "./life-game";
 import type { Person, SocialState } from "./life-social";
-import type { AdultLife, Employment, Pet, Trip } from "./life-adult";
+import type { AdultLife, Employment, Pet, PetKind, Trip } from "./life-adult";
 
 export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
 type Effects = {
@@ -19,7 +19,8 @@ type Effects = {
 };
 export type WeeklyChoice = {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
-  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext) => Effects;
+  namePrompt?: "child" | PetKind;
+  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext, name: string) => Effects;
 };
 export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; autoChoice?: number };
 

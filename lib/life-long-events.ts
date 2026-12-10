@@ -54,16 +54,19 @@ function parenthood(context: AdultContext) {
     decide("Attendre ou garder une vie sans enfant", "Votre foyer reste tel qu’il est aujourd’hui."));
 }
 
-const kidNames = ["Alma", "Milo", "Jade", "Théo", "Nour", "Lou", "Sami", "Luna", "Iris", "Maël", "Aya", "Eden"];
 function arrival(context: AdultContext) {
-  const { state, draw } = context;
+  const { state } = context;
   const long = longState(state.long);
-  const names = kidNames.filter(name => !long.children.some(child => child.name === name));
-  const child = { name: names[Math.floor(draw(971) * names.length)], born: state.week };
-  const children = [...long.children, child];
-  return event("child-arrival", child.name + " rejoint la famille", "Ton enfant arrive. Il faut prévoir du matériel et ajouter son entretien régulier au budget.",
-    pay("Préparer le nécessaire d’occasion", 140, "Tu accueilles " + child.name + " avec du matériel de seconde main.", { essential: true, resolve: () => ({ long: { children, arrival: undefined }, label: "Installation du bébé" }) }),
-    pay("Acheter le matériel neuf", 440, "Tu accueilles " + child.name + " avec du matériel neuf.", { resolve: () => ({ long: { children, arrival: undefined }, label: "Équipement du bébé" }) }));
+  const welcome = (name: string) => ({ children: [...long.children, { name, born: state.week }], arrival: undefined });
+  return event("child-arrival", "Un enfant rejoint la famille", "Choisis le matériel pour accueillir ton enfant, puis son prénom.",
+    pay("Préparer le nécessaire d’occasion", 140, "Le matériel de seconde main est prêt.", {
+      essential: true, namePrompt: "child",
+      resolve: (_, name) => ({ long: welcome(name), label: "Installation du bébé", note: name + " rejoint la famille. Le matériel de seconde main est prêt." }),
+    }),
+    pay("Acheter le matériel neuf", 440, "Le matériel neuf est prêt.", {
+      namePrompt: "child",
+      resolve: (_, name) => ({ long: welcome(name), label: "Équipement du bébé", note: name + " rejoint la famille. Le matériel neuf est prêt." }),
+    }));
 }
 
 function childEvent(context: AdultContext) {

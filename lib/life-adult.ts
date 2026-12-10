@@ -1,6 +1,7 @@
 import { budgetSurpriseId, recordDeficit, savingsThreshold } from "./life-budget-surprises";
 import { advanceProject } from "./life-projects";
 import { advanceReplay, openingOf } from "./life-replay";
+import { checkLifeName } from "./life-custom-name";
 import type { FollowUp } from "./life-stories";
 import { advanceTraining, careerState, type Career } from "./life-career";
 import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerMonth, weeksPerYear } from "./life-calendar";
@@ -17,7 +18,7 @@ const overdraftLimit = -350;
 
 export type Employment = { status: "working" | "looking"; weeksWithoutWork: number };
 export type PetKind = "chat" | "chien" | "lapin";
-export type Pet = { kind: PetKind; health: number; portraitSeed?: number };
+export type Pet = { kind: PetKind; health: number; portraitSeed?: number; name?: string };
 export type Trip = { name: string; due: number; transport: number; stay: number; other: number };
 export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number };
@@ -125,7 +126,7 @@ export function choiceBlocked(life: Life, choice: WeeklyChoice) {
 
 const score = (value: number) => Math.min(100, Math.max(0, value));
 
-export function takeWeek(savedLife: Life, option: number): Life {
+export function takeWeek(savedLife: Life, option: number, enteredName = ""): Life {
   const resumed = startAtAdultAge(savedLife);
   const state = adultState(resumed);
   const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: familyFor(resumed) };
@@ -134,9 +135,11 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const event = situation(life);
   const choice = event.options[option];
   if (!choice || choiceBlocked(life, choice)) return life;
+  const naming = choice.namePrompt ? checkLifeName(enteredName) : undefined;
+  if (naming?.error) return savedLife;
   const when = calendar(state.week);
   const context: AdultContext = { life, state, month: when.month, draw: salt => randomBetween(life.seed, state.week, salt) };
-  const effect = choice.resolve?.(context);
+  const effect = choice.resolve?.(context, naming?.name ?? "");
   const cost = effect?.cost ?? choice.cost ?? 0;
   const immediate = (effect?.income ?? 0) - cost;
   const spend = immediate === 0 ? [...state.spend] : [...state.spend, { label: effect?.label ?? choice.expense ?? event.title, amount: immediate }];

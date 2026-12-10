@@ -1,5 +1,5 @@
 import type { Pet } from "../lib/life-adult";
-import { alcoholLabel, childAge, physique, transportPlans, type LongLife } from "../lib/life-long";
+import { alcoholLabel, childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
 import { LifeFamilyPhoto } from "./life-family-photo";
 
@@ -9,7 +9,9 @@ const petPhotos = {
   lapin: { label: "Lapin", offset: 6 },
 };
 
-export function LifeHousehold({ life, week, pet, seed }: { life: LongLife; week: number; pet?: Pet; seed: number }) {
+export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }: {
+  life: LongLife; week: number; pet?: Pet; seed: number; onNameChild: (child: Child) => void; onNamePet: (pet: Pet) => void;
+}) {
   const { transport, home, children, arrival, care } = life;
   const petPhoto = pet ? petPhotos[pet.kind] : undefined;
   const childPhotos = new Set<number>();
@@ -27,6 +29,7 @@ export function LifeHousehold({ life, week, pet, seed }: { life: LongLife; week:
           <div className="social-slot-body">
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
             {age >= 3 && age < 18 && <p className="hint">{child.privateSchool ? "École privée" : "École publique"}</p>}
+            <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>
           </div>
         </details>;
       })}
@@ -35,7 +38,11 @@ export function LifeHousehold({ life, week, pet, seed }: { life: LongLife; week:
       </div>}
       {pet && petPhoto && <div className="social-slot household-pet">
         <LifeFamilyPhoto album="animaux" cell={petPhoto.offset + hash(seed ^ (pet.portraitSeed ?? 0)) % 3}/>
-        <div><strong>{petPhoto.label}</strong><small>Animal de compagnie · Santé {pet.health}/100</small></div>
+        <div>
+          <strong>{pet.name ?? petPhoto.label}</strong>
+          <small>{pet.name ? petPhoto.label : "Animal de compagnie"} · Santé {pet.health}/100</small>
+          <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>
+        </div>
       </div>}
     </div>
     <dl className="social-facts">

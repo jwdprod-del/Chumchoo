@@ -33,6 +33,7 @@ export const keys = {
   games: "chumchoo-games-v1",
   quiz: "chumchoo-quiz-v1",
   life: "chumchoo-life-game-v1",
+  homeTour: "chumchoo-home-tour-v1",
 };
 
 export const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });

@@ -8,6 +8,7 @@ import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
 import { LifeHousehold } from "./life-household";
+import { LifeNameDialog } from "./life-name-dialog";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
 import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
 import { LifeFamily } from "./life-family";
@@ -27,6 +28,10 @@ const meters = [
   ["Entourage", "ties"],
 ] as const;
 
+type NameDialog = {
+  title: string; label: string; initial?: string; onSave: (name: string) => void;
+};
+
 export function LifeGame() {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
   const life = savedLife && startAtAdultAge(savedLife);
@@ -38,6 +43,7 @@ export function LifeGame() {
   const [review, setReview] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
   const [budgetMessage, setBudgetMessage] = useState("");
+  const [nameDialog, setNameDialog] = useState<NameDialog>();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -91,10 +97,22 @@ export function LifeGame() {
   if (adult?.ended === "debt") {
     ending = "Après plusieurs mois à découvert et un solde d’au plus " + money(debtLimit) + ", ton personnage perd son logement. C’est le seuil de fin de partie de cette simulation.";
   }
-  const choose = (index: number) => {
+  const commitChoice = (index: number, name?: string) => {
     focusTurn.current = true;
     setBudgetMessage("");
-    save(takeWeek(life, index));
+    save(takeWeek(life, index, name));
+  };
+  const choose = (index: number) => {
+    const target = event?.options[index]?.namePrompt;
+    if (!target) {
+      commitChoice(index);
+      return;
+    }
+    setNameDialog({
+      title: target === "child" ? "Choisis le prénom de ton enfant" : "Donne un nom à ton " + target,
+      label: target === "child" ? "Prénom de l’enfant" : "Nom de l’animal",
+      onSave: name => commitChoice(index, name),
+    });
   };
   function fastForward() {
     if (!life || !adult) return;
@@ -196,7 +214,17 @@ export function LifeGame() {
         <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
-      <LifeHousehold life={long} week={adult.week} pet={adult.pet} seed={life.seed}/>
+      <LifeHousehold life={long} week={adult.week} pet={adult.pet} seed={life.seed}
+        onNameChild={child => setNameDialog({
+          title: "Modifier le prénom de l’enfant", label: "Prénom de l’enfant", initial: child.name,
+          onSave: name => save({ ...life, adult: { ...adult, long: {
+            ...long, children: long.children.map(item => item.born === child.born ? { ...item, name } : item),
+          } } }),
+        })}
+        onNamePet={pet => setNameDialog({
+          title: "Donne un nom à ton " + pet.kind, label: "Nom de l’animal", initial: pet.name,
+          onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
+        })}/>
       <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}/>
       {statement && <button className="button outline" onClick={() => setReplayStatement(true)}>Revoir le dernier bilan</button>}
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
@@ -217,5 +245,10 @@ export function LifeGame() {
       setBudgetMessage("Dépenses mises à jour pour le prochain bilan.");
       setReview(false);
     }}/>}
+    {nameDialog && <LifeNameDialog title={nameDialog.title} label={nameDialog.label} initial={nameDialog.initial}
+      onCancel={() => setNameDialog(undefined)} onSave={name => {
+        setNameDialog(undefined);
+        nameDialog.onSave(name);
+      }}/>}
   </div>;
 }

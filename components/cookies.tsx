@@ -3,6 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 const preference = "chumchoo_consent_v1";
+export const cookieChoiceEvent = "chumchoo-cookie-choice";
+
+export function hasCookieChoice() {
+  return document.cookie.split("; ").some(cookie => cookie === preference + "=accepted" || cookie === preference + "=refused");
+}
 
 export function Cookies() {
   const [banner, setBanner] = useState(false);
@@ -10,7 +15,7 @@ export function Cookies() {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    setBanner(!document.cookie.split("; ").some(cookie => cookie === preference + "=accepted" || cookie === preference + "=refused"));
+    setBanner(!hasCookieChoice());
   }, []);
 
   function save(choice: "accepted" | "refused") {
@@ -18,6 +23,7 @@ export function Cookies() {
     document.cookie = preference + "=" + choice + "; Path=/; Max-Age=15552000; SameSite=Lax" + secure;
     setBanner(false);
     dialog.current?.close();
+    window.dispatchEvent(new Event(cookieChoiceEvent));
     setStatus(document.cookie.split("; ").includes(preference + "=" + choice)
       ? "Préférence enregistrée." : "Ton navigateur bloque l’enregistrement de cette préférence.");
   }

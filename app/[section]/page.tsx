@@ -50,7 +50,7 @@ const sections: Record<string, Section> = {
   contact: { title: "Contacter Chumchoo", description: "Pour une question sur ton espace, tes données ou ton abonnement.", content: <section className="card narrow"><h2>Contact par e-mail</h2><p>{contact}</p>{links([["Politique de confidentialité", "/confidentialite"]])}</section> },
   cookies: { title: "Politique de cookies", description: "Découvre ce qui est enregistré dans ton navigateur et comment modifier tes choix.", content: <div className="prose">
     <h2>Cookie de préférence</h2><p>Le cookie <code>chumchoo_consent_v1</code> mémorise ton choix sur ce navigateur pendant 180 jours. La version test ne charge ni publicité ni mesure d’audience. Refuser les traceurs facultatifs laisse les simulations accessibles.</p>
-    <h2>Stockage de la simulation</h2><p>Le stockage local conserve ton profil, tes montants, tes tâches, ta partie et ta progression jusqu’à leur suppression par toi ou ton navigateur. Il sert à reprendre tes activités sur cet appareil.</p>
+    <h2>Stockage local</h2><p>Le stockage local conserve ton profil, tes montants, tes tâches, ta partie et ta progression jusqu’à leur suppression par toi ou ton navigateur. Il sert à reprendre tes activités sur cet appareil. Il mémorise aussi si tu as déjà répondu à l’invitation à la visite guidée.</p>
     <h2>Modifier ton choix</h2><p>Ouvre « Paramètres cookies » en bas de chaque page pour accepter, refuser ou retirer ton accord. Tu peux aussi effacer les cookies dans ton navigateur.</p>
     <ClearLocalData/>
   </div> },
