@@ -234,3 +234,17 @@ dialog::backdrop { background: #24213b77; }
   .game-grid > .game-main { grid-column: 2; grid-row: 1; }
   .game-grid > .game-profile { grid-column: 1; grid-row: 1; }
 }
+
+.game-budget-tools { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: center; justify-content: space-between; margin: -.5rem 0 .75rem; }
+.game-budget-tools .hint { margin: 0; }
+.expense-review-body { display: grid; gap: .75rem; padding: 1rem 1.15rem; }
+.expense-select { display: grid; gap: .3rem; font-weight: 720; }
+.expense-select select { width: 100%; max-width: 100%; padding: .5rem; border: 1px solid #aa9bc7; background: white; border-radius: .55rem; font: inherit; font-weight: 450; color: inherit; }
+.expense-extra { border: 1px solid #ddd2eb; border-radius: .65rem; padding: .55rem .65rem; }
+.expense-extra summary { cursor: pointer; font-weight: 730; }
+.expense-extra dl { margin-bottom: 0; }
+.expense-extra dl div, .expense-totals p { display: flex; justify-content: space-between; gap: .6rem; }
+.expense-extra dd { margin: 0; white-space: nowrap; }
+.expense-review-footer { position: sticky; bottom: 0; background: #e8ddff; padding: .75rem 1.15rem; border-top: 1px solid #cbb8eb; }
+.expense-totals p { margin: 0 0 .2rem; }
+.expense-review-footer .actions { margin-top: .55rem; }

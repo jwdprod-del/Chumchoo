@@ -6,6 +6,7 @@ import { adultState, calendar, choiceBlocked, situation, takeWeek, weeksPerMonth
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeHousehold } from "./life-household";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
+import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
 import { LifePortrait, LifeScene } from "./life-portrait";
@@ -27,6 +28,8 @@ export function LifeGame() {
   const starting = useRef(false);
   const [pending, setPending] = useState(false);
   const [replayStatement, setReplayStatement] = useState(false);
+  const [review, setReview] = useState(false);
+  const [budgetMessage, setBudgetMessage] = useState("");
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -53,6 +56,7 @@ export function LifeGame() {
     }
     focusTurn.current = true;
     setReplayStatement(false);
+    setBudgetMessage("");
     save(startLife(crypto.getRandomValues(new Uint32Array(1))[0], life ?? undefined, origin));
     starting.current = false;
     setPending(false);
@@ -79,6 +83,7 @@ export function LifeGame() {
   }
   const choose = (index: number) => {
     focusTurn.current = true;
+    setBudgetMessage("");
     save(takeWeek(life, index));
   };
   return <div className="game-grid">
@@ -86,7 +91,12 @@ export function LifeGame() {
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
         <LifeScene seed={life.seed} companion={(life.seed ^ 19873) >>> 0}/>
         <p className="eyebrow">{`${retired ? "Retraite" : "Vie active"} · ${life.age} ans · Mois ${when.month} · Semaine ${when.weekInMonth}/${weeksPerMonth}`}</p>
-        <p className="hint game-turn-balance">Solde disponible · <strong>{money(life.cash)}</strong></p>
+        <div className="game-budget-tools">
+          <p className="hint game-turn-balance">Solde disponible · <strong>{money(life.cash)}</strong></p>
+          {event && <button className={life.cash < 0 || (statement?.closing ?? 0) < 0 ? "button primary" : "button outline"}
+            disabled={pending} onClick={() => setReview(true)}>Réviser mes dépenses</button>}
+        </div>
+        {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
         <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{event?.title ?? "Bilan de cette vie"}</h2>
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
         {event ? <>
@@ -142,9 +152,14 @@ export function LifeGame() {
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
       {error && <p role="status">La sauvegarde locale est indisponible sur ce navigateur.</p>}
     </aside>
-    {statement && <MonthStatement statement={statement} open={Boolean(unreadStatement || replayStatement)} onClose={() => {
+    {statement && <MonthStatement statement={statement} open={Boolean(unreadStatement || replayStatement)} onReview={event ? () => setReview(true) : undefined} onClose={() => {
       setReplayStatement(false);
       if (unreadStatement) save({ ...life, adult: { ...adult, acknowledgedMonth: statement.month } });
+    }}/>}
+    {review && <ExpenseReview life={life} onClose={() => setReview(false)} onSave={changed => {
+      save(changed);
+      setBudgetMessage("Dépenses mises à jour pour le prochain bilan.");
+      setReview(false);
     }}/>}
   </div>;
 }

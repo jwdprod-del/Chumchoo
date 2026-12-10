@@ -1,3 +1,4 @@
+import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
 import { adultEvents, pets } from "./life-weekly-events";
@@ -18,6 +19,7 @@ export type AdultLife = {
   week: number;
   opening: number;
   spend: Entry[];
+  expensePlans?: ExpensePlans;
   wages: number;
   pension?: number;
   long?: LongLife;
@@ -51,26 +53,43 @@ export function calendar(week: number) {
 }
 
 export function monthCharges(life: Life, expanded = longState(life.adult?.long)): Entry[] {
-  const scale = life.bills / 650;
-  const basics = [
-    { label: "Électricité", amount: Math.round(55 * scale) },
-    { label: "Eau", amount: Math.round(20 * scale) },
-    { label: "Gaz", amount: Math.round(38 * scale) },
-    { label: "Courses alimentaires", amount: Math.round(265 * scale) },
-    { label: "Transport quotidien", amount: Math.round(88 * scale) },
-    { label: "Téléphone et Internet", amount: Math.round(37 * scale) },
-    { label: "Assurance et frais courants", amount: Math.round(72 * scale) },
-  ];
-  const other = life.bills - basics.reduce((sum, entry) => sum + entry.amount, 0);
-  const costs = basics.filter(entry => {
-    if (expanded.transport && entry.label === "Transport quotidien") return false;
-    return expanded.care !== "residence" || ["Transport quotidien", "Téléphone et Internet", "Assurance et frais courants"].includes(entry.label);
-  });
-  return [
-    ...(!expanded.home && expanded.care !== "residence" ? [{ label: "Loyer", amount: -life.rent }] : []),
-    ...costs.map(entry => ({ ...entry, amount: -entry.amount })),
-    ...(expanded.care !== "residence" ? [{ label: "Entretien et hygiène", amount: -other }] : []),
-  ];
+  return baseExpenses(life, expanded).map(({ label, amount }) => ({ label, amount }));
+}
+
+function recurringCharges(life: Life, state: AdultLife, week: number, sharedCosts: number) {
+  const expanded = longState(state.long);
+  const additional = extendedCharges(expanded, week);
+  const entries = [...monthCharges(life, expanded), ...additional.entries];
+  if (sharedCosts) entries.push({ label: "Charges supplémentaires du foyer", amount: -sharedCosts });
+  if (state.pet) entries.push({ label: "Alimentation et entretien · " + state.pet.kind, amount: -pets[state.pet.kind][1] });
+  return { entries, next: additional.next };
+}
+
+function partnerMonthlyCosts(life: Life) {
+  return 315 + Math.round(life.rent * 0.18);
+}
+
+export function previewExpenses(life: Life) {
+  const state = adultState(life);
+  const { month, weekInMonth } = calendar(state.week);
+  const weeksLeft = weeksPerMonth - weekInMonth + 1;
+  const sharing = sharesHousehold(state.social?.partner);
+  const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? partnerMonthlyCosts(life) * weeksLeft / weeksPerMonth : 0);
+  const closingWeek = state.week + weeksLeft - 1;
+  const charges = recurringCharges(life, state, closingWeek, sharedCosts).entries;
+  const trip = state.trip?.due === month ? state.trip : undefined;
+  return { charges, trip, posted: state.spend.filter(entry => entry.amount < 0) };
+}
+
+export function reviseExpenses(life: Life, draft: BudgetDraft): Life {
+  const adult = adultState(life);
+  if (adult.ended || life.age >= lastAge) return life;
+  const long = longState(adult.long);
+  const expensePlans = applyExpensePlans(adult.expensePlans, draft.plans, reviewableExpenses(life, long));
+  const changeTransport = canChangeTransport(long);
+  const transport = draft.transport === "bus" || draft.transport === "train"
+    ? { kind: draft.transport, remaining: 0 } : undefined;
+  return { ...life, adult: { ...adult, expensePlans, long: changeTransport ? { ...long, transport } : long } };
 }
 
 function randomBetween(seed: number, week: number, salt: number) {
@@ -119,7 +138,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const previousPartner = state.social?.partner;
   const sharing = previousPartner && sharesHousehold(previousPartner);
   const partnerWages = (state.partnerWages ?? 0) + (sharing ? Math.round(partnerSalary(previousPartner.person) * (retired ? 0.7 : 1)) / weeksPerMonth : 0);
-  const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? (315 + Math.round(life.rent * 0.18)) / weeksPerMonth : 0);
+  const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? partnerMonthlyCosts(life) / weeksPerMonth : 0);
   const social = advanceSocial(effect?.social ?? socialState(state.social), state.week);
   const wages = state.wages + (employed ? life.pay / weeksPerMonth : 0);
   const pension = (state.pension ?? 0) + (retired ? Math.round(life.pay * 0.7) / weeksPerMonth : 0);
@@ -140,11 +159,9 @@ export function takeWeek(savedLife: Life, option: number): Life {
   let note = [effect?.note ?? choice.note, ...social.notices].join(" ");
   if (when.weekInMonth === weeksPerMonth && !adult.ended) {
     const expanded = longState(adult.long);
-    const additional = extendedCharges(expanded, state.week);
-    const recurring = [...monthCharges(nextLife, expanded), ...additional.entries];
-    adult.long = additional.next;
-    if (sharedCosts) recurring.push({ label: "Charges supplémentaires du foyer", amount: -sharedCosts });
-    if (pet) recurring.push({ label: "Alimentation et entretien · " + pet.kind, amount: -pets[pet.kind][1] });
+    const charges = recurringCharges({ ...nextLife, adult }, adult, state.week, sharedCosts);
+    const recurring = charges.entries;
+    adult.long = charges.next;
     if (trip && trip.due === when.month) {
       recurring.push({ label: "Vacances · transport", amount: -trip.transport }, { label: "Vacances · hébergement", amount: -trip.stay }, { label: "Vacances · repas et sorties", amount: -trip.other });
       adult.trip = undefined;
