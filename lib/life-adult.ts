@@ -3,7 +3,7 @@ import { advanceReplay, openingOf } from "./life-replay";
 import type { FollowUp } from "./life-stories";
 import { advanceTraining, careerState, type Career } from "./life-career";
 import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerMonth, weeksPerYear } from "./life-calendar";
-import { birthdayGifts, familyAtBirth } from "./life-family";
+import { birthdayGifts, familyFor } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
@@ -124,7 +124,7 @@ const score = (value: number) => Math.min(100, Math.max(0, value));
 export function takeWeek(savedLife: Life, option: number): Life {
   const resumed = startAtAdultAge(savedLife);
   const state = adultState(resumed);
-  const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: resumed.family ?? familyAtBirth(resumed.seed) };
+  const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: familyFor(resumed) };
   if (!life.opening && state.week === 0) life.opening = openingOf(life);
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);

@@ -73,7 +73,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const life: Life = {
     seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
     job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
-    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth(seed), cash: 80 + 20 * draw(5),
+    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash: 80 + 20 * draw(5),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],
   };

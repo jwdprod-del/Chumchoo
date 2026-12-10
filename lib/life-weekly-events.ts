@@ -1,6 +1,6 @@
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
-import { familyAtBirth, parentalHelp } from "./life-family";
+import { familyFor, livingParents, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
 import { longEvent } from "./life-long-events";
 import type { AdultLife, Pet, PetKind, Trip } from "./life-adult";
@@ -139,9 +139,10 @@ const holidayPlans = [
   { name: "Hôtel · avion", transport: 295, stay: 390, other: 165 },
 ];
 
-function holidays(month: number) {
+function holidays(month: number, canVisitFamily: boolean) {
+  const available = canVisitFamily ? holidayPlans : holidayPlans.slice(2);
   return event("holiday", "Préparer des vacances", "Compare le trajet, le logement et les dépenses sur place. Si tu prévois un voyage, il sera payé au bilan dans deux mois.",
-    ...holidayPlans.map(plan => decide(plan.name + " · " + (plan.transport + plan.stay + plan.other) + " €",
+    ...available.map(plan => decide(plan.name + " · " + (plan.transport + plan.stay + plan.other) + " €",
       "Le voyage est prévu. Son transport, son hébergement et ses dépenses sur place seront détaillés au bilan.", {
         detail: "Transport " + plan.transport + " € · Hébergement " + plan.stay + " € · Sur place " + plan.other + " €",
         resolve: () => ({ trip: { ...plan, due: month + 2 } }),
@@ -167,12 +168,15 @@ const housing = event("housing", "Un logement partagé se libère", "{companion}
 
 function parentsEvent(context: AdultContext) {
   const { life } = context;
-  const family = life.family ?? familyAtBirth(life.seed);
+  const family = familyFor(life);
+  const parents = livingParents(life, family);
+  const names = parents.map(parent => parent.name).join(" et ");
+  const alone = parents.length === 1;
   const help = parentalHelp(life, family) && life.cash < 0;
   const amount = family.means === "affluent" ? 220 : family.means === "middle" ? 75 : 20;
-  return event("family-contact", "Nouvelles de tes parents", "Tes parents prennent de tes nouvelles. Tu peux entretenir le lien ou leur parler de ton budget.",
+  return event("family-contact", "Des nouvelles de la famille", names + (alone ? " prend" : " prennent") + " de tes nouvelles. Tu peux entretenir le lien ou parler de ton budget.",
     decide("Prendre le temps de discuter", "Vous échangez et le lien familial se renforce.", { resolve: () => ({ family: { ...family, bond: Math.min(100, family.bond + 9) } }) }),
-    ...(help ? [decide("Demander un coup de pouce", "Tes parents te donnent " + amount + " € pour ce mois-ci.", {
+    ...(help ? [decide("Demander un coup de pouce", names + (alone ? " te donne " : " te donnent ") + amount + " € pour ce mois-ci.", {
       resolve: () => ({ income: amount, label: "Aide ponctuelle des parents" }),
     })] : []),
     decide("Remettre la conversation à plus tard", "Tu gardes ton temps cette semaine. Le lien familial se relâche un peu.", {
@@ -205,12 +209,12 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const extended = longEvent(context);
   if (extended) return extended;
-  if (week > 5 && life.age < 66 && !recent.includes("family-contact") && draw(7867) < 0.075) return parentsEvent(context);
+  if (week > 5 && !recent.includes("family-contact") && draw(7867) < 0.075 && livingParents(life).length > 0) return parentsEvent(context);
   const relationship = socialEvent(context);
   if (relationship) return relationship;
   const pool = [...everyday, ...incidents, routine, drinks];
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
-  if (!trip) pool.push(holidays(month));
+  if (!trip) pool.push(holidays(month, livingParents(life).length > 0));
   if (!pet) pool.push(adoption);
   if (!retired && work.status === "working") pool.push(promotion);
   const candidates = pool.filter(item => !recent.includes(item.id));

@@ -286,3 +286,12 @@ dialog::backdrop { background: #24213b77; }
 .life-comparison-columns h4 { margin: 0 0 .4rem; }
 .life-comparison-columns p { margin: .15rem 0; }
 .life-comparison-columns ul { padding-left: 1.15rem; }
+
+.game-family-panel { margin-block: 1.1rem; }
+.game-family-panel h3 { margin-bottom: .15rem; }
+.game-family-panel > .hint { margin: 0 0 .65rem; }
+.origin-parents { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.origin-parents li { display: flex; align-items: flex-start; gap: .65rem; min-width: 0; padding: .55rem; border: 1px solid #d5c6e8; border-radius: .65rem; background: #fffafc; }
+.origin-parent-photo { width: 3.75rem; aspect-ratio: 1; flex: none; border-radius: .45rem; background: #e8ddff url("/images/chumchoo-portraits-parents.webp") no-repeat; background-size: 400% 400%; }
+.origin-parents strong, .origin-parents span { display: block; overflow-wrap: anywhere; }
+.origin-parents span { font-size: .79rem; line-height: 1.35; }

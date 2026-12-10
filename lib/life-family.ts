@@ -2,22 +2,93 @@ import type { AdultLife } from "./life-adult";
 import { isBirthdayWeek } from "./life-calendar";
 import type { Life } from "./life-game";
 import type { Transport } from "./life-long";
+import { occupations } from "./life-career-catalog";
+import { localNames, traditionalNames } from "./life-names";
 import { hash } from "./life-social";
 
-export type Family = { means: "modest" | "middle" | "affluent"; bond: number; canHelp: boolean };
+type Means = "modest" | "middle" | "affluent";
+type FamilySituation = "motherFather" | "twoFathers" | "twoMothers" | "singleMother" | "singleFather" | "divorced" | "bereaved" | "orphan";
+type ParentRole = "mother" | "father";
+export type Parent = { role: ParentRole; name: string; occupation: string; means: Means; portrait: number; deceased: boolean };
+type FamilyBackground = { situation: FamilySituation; parents: Parent[] };
+export type Family = { means: Means; bond: number; canHelp: boolean; background?: FamilyBackground };
+export const familySituations: Record<FamilySituation, string> = {
+  motherFather: "Une mère et un père", twoFathers: "Deux pères", twoMothers: "Deux mères",
+  singleMother: "Élevé par sa mère", singleFather: "Élevé par son père",
+  divorced: "Parents divorcés", bereaved: "Un parent décédé",
+  orphan: "Orphelin de ses deux parents",
+};
 export const familyLabels: Record<Family["means"], string> = {
   modest: "Revenus modestes", middle: "Classe moyenne", affluent: "Famille aisée",
 };
 
-export function familyAtBirth(seed: number): Family {
+const scenarios: FamilySituation[] = [
+  "motherFather", "motherFather", "motherFather", "twoFathers", "twoMothers", "singleMother",
+  "singleFather", "divorced", "divorced", "bereaved", "orphan",
+];
+const pairs: ParentRole[][] = [["mother", "father"], ["father", "father"], ["mother", "mother"]];
+const fallbackNames: Record<ParentRole, string[]> = {
+  mother: ["Maya", "Sara", "Nadia", "Leïla", "Nina", "Adèle", "Lina"],
+  father: ["Adam", "Amir", "Gabriel", "Samuel", "Elias", "Noé", "David"],
+};
+
+function familyBackground({ seed, name, countryCode, areaNames }: Pick<Life, "seed" | "name" | "countryCode" | "areaNames">,
+  means: Means, keepLivingParent: boolean): FamilyBackground {
+  const drawn = scenarios[hash(seed ^ 72601) % scenarios.length];
+  const situation = keepLivingParent && drawn === "orphan" ? "bereaved" : drawn;
+  const roles: ParentRole[] = situation === "singleMother" ? ["mother"] : situation === "singleFather" ? ["father"]
+    : situation === "motherFather" ? pairs[0] : situation === "twoFathers" ? pairs[1] : situation === "twoMothers" ? pairs[2]
+      : pairs[hash(seed ^ 72603) % pairs.length];
+  const local = [...new Set([...(countryCode ? traditionalNames[countryCode] ?? [] : []),
+    ...(areaNames ?? (countryCode ? localNames[countryCode] : undefined) ?? [])])];
+  const lost = hash(seed ^ 72607) % roles.length;
+  const usedNames = new Set([name]);
+  const usedPortraits = new Set<number>();
+
+  const parents = roles.map((role, index): Parent => {
+    const draw = hash(seed ^ Math.imul(index + 1, 72611));
+    const localAvailable = local.filter(candidate => !usedNames.has(candidate));
+    const names = localAvailable.length ? localAvailable : fallbackNames[role].filter(candidate => !usedNames.has(candidate));
+    const firstName = names[draw % names.length];
+    usedNames.add(firstName);
+    const level = index === 1 && ["divorced", "bereaved"].includes(situation) && draw % 3 === 0
+      ? means === "middle" ? "modest" : "middle" : means;
+    const jobs = occupations.filter(job => level === "affluent" ? job.base >= 1880
+      : level === "middle" ? job.base >= 1350 && job.base < 2000 : job.base < 1450);
+    const offset = role === "mother" ? 8 : 0;
+    let portrait = offset + hash(draw ^ 72613) % 8;
+    if (usedPortraits.has(portrait)) portrait = offset + (portrait - offset + 1) % 8;
+    usedPortraits.add(portrait);
+    return {
+      role, name: firstName, means: level, occupation: jobs[hash(draw ^ 72617) % jobs.length].title, portrait,
+      deceased: situation === "orphan" || situation === "bereaved" && index === lost,
+    };
+  });
+
+  return { situation, parents };
+}
+
+export function familyAtBirth(life: Pick<Life, "seed" | "name" | "countryCode" | "areaNames">): Family {
+  const { seed } = life;
   const income = hash(seed ^ 72581) % 100;
   const means = income < 30 ? "modest" : income < 82 ? "middle" : "affluent";
   const chanceOfHelp = means === "modest" ? 22 : means === "middle" ? 60 : 84;
-  return { means, bond: 12 + hash(seed ^ 72583) % 87, canHelp: hash(seed ^ 72589) % 100 < chanceOfHelp };
+  const background = familyBackground(life, means, false);
+  return { means, background, bond: background.situation === "orphan" ? 0 : 12 + hash(seed ^ 72583) % 87,
+    canHelp: background.situation !== "orphan" && hash(seed ^ 72589) % 100 < chanceOfHelp };
 }
 
-export function parentalHelp(life: Life, family: Family) {
-  return life.age < 66 && family.bond >= 45 && family.canHelp;
+export function familyFor(life: Life): Family & { background: FamilyBackground } {
+  const family = life.family ?? familyAtBirth(life);
+  return { ...family, background: family.background ?? familyBackground(life, family.means, Boolean(life.family)) };
+}
+
+export function livingParents(life: Life, family = familyFor(life)) {
+  return life.age < 66 ? family.background.parents.filter(parent => !parent.deceased) : [];
+}
+
+export function parentalHelp(life: Life, family = familyFor(life)) {
+  return livingParents(life, family).length > 0 && family.bond >= 45 && family.canHelp;
 }
 
 type Gift = { from: string; description: string; cash?: number; car?: true };
@@ -25,7 +96,7 @@ const keepsakes = ["un livre", "un album photo", "une boîte de chocolats", "une
 
 export function birthdayGifts(life: Life, state: AdultLife, transport?: Transport): Gift[] | undefined {
   if (!life.birthDate || !isBirthdayWeek(life.birthDate, state.week)) return;
-  const family = life.family ?? familyAtBirth(life.seed);
+  const family = familyFor(life);
   const annualSeed = life.seed ^ Math.imul(state.week + 1, 58391);
   const gifts: Gift[] = [];
   for (const friend of state.social?.friends ?? []) {
@@ -41,18 +112,20 @@ export function birthdayGifts(life: Life, state: AdultLife, transport?: Transpor
   }
 
   const parentDraw = hash(annualSeed ^ 78371) % 100;
-  if (life.age < 66 && family.bond >= 25 && parentDraw < family.bond - 8) {
+  const parents = livingParents(life, family);
+  if (parents.length && family.bond >= 25 && parentDraw < family.bond - 8) {
+    const from = parents.map(parent => parent.name).join(" et ");
     const hasBudget = parentalHelp(life, family);
     const canAcceptCar = !transport || transport.kind === "bus" || transport.kind === "train";
     if (hasBudget && family.means === "affluent" && family.bond >= 67 && life.age <= 35
       && canAcceptCar && !state.birthdayCarReceived && parentDraw < 9) {
-      gifts.push({ from: "Tes parents", description: "une voiture offerte, avec les frais d’usage à prévoir", car: true });
+      gifts.push({ from, description: "une voiture offerte, avec les frais d’usage à prévoir", car: true });
     } else if (hasBudget && parentDraw % 4 !== 0) {
       const cash = family.means === "modest" ? 10 + parentDraw % 21
         : family.means === "middle" ? 40 + parentDraw : 120 + parentDraw * 4;
-      gifts.push({ from: "Tes parents", description: "une enveloppe", cash });
+      gifts.push({ from, description: "une enveloppe", cash });
     } else {
-      gifts.push({ from: "Tes parents", description: "un petit cadeau" });
+      gifts.push({ from, description: "un petit cadeau" });
     }
   }
   return gifts;

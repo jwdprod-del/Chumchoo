@@ -10,7 +10,7 @@ import { replayLife } from "../lib/life-replay";
 import { LifeHousehold } from "./life-household";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
 import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
-import { familyAtBirth, familyLabels, parentalHelp } from "../lib/life-family";
+import { LifeFamily } from "./life-family";
 import { CareerCenter } from "./career-center";
 import { occupationById } from "../lib/life-career-catalog";
 import { ExpenseReview } from "./expense-review";
@@ -80,7 +80,6 @@ export function LifeGame() {
 
   const when = calendar(adult.week);
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, adult.week);
-  const family = life.family ?? familyAtBirth(life.seed);
   const birthday = Boolean(event && isBirthdayWeek(birth, adult.week));
   const long = longState(adult.long);
   const retired = life.age >= retirementAge;
@@ -178,12 +177,8 @@ export function LifeGame() {
     <aside className="card game-profile">
       <div className="game-identity"><LifePortrait seed={life.seed}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <SelfProfile person={life}/>
-      <dl className="game-budget game-family-profile">
-        <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
-        <div><dt>Milieu familial</dt><dd>{familyLabels[family.means]}</dd></div>
-        <div><dt>Lien avec les parents</dt><dd>{family.bond}/100</dd></div>
-        <div><dt>Aide financière familiale</dt><dd>{parentalHelp(life, family) ? "Possible" : "Non disponible"}</dd></div>
-      </dl>
+      <dl className="game-budget"><div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div></dl>
+      <LifeFamily life={life}/>
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
         <div><dt>Situation</dt><dd>{retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
