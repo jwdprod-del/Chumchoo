@@ -22,7 +22,7 @@ const sections: Record<string, Section> = {
   demarrer: { title: "Prépare ta vie en autonomie", description: "Choisis ce que tu veux préparer, puis lance ta première simulation.", content: <Profile/> },
   profil: { title: "Mon profil", description: "Retrouve ton pseudo, ton avatar et ton projet sur ce navigateur.", content: <Profile/> },
   budget: { title: "Mon premier budget", description: "Simule tes revenus et dépenses du mois pour savoir combien il te restera après le loyer, les courses et l’épargne.", content: <Budget/>, index: true },
-  "jeu-de-vie": { title: "Joue une autre vie", description: "Un jeu de simulation de vie où tu fais grandir un personnage fictif, gères son premier salaire et réagis aux imprévus.", content: <><LifeGame/><div className="game-extra">{links([["Essayer les scénarios courts", "/scenarios"]])}</div></>, index: true },
+  "jeu-de-vie": { title: "Joue une autre vie", description: "Un jeu de simulation de vie où tu fais grandir un personnage fictif, gères son salaire et ses factures à chaque fin de mois et réagis aux imprévus semaine après semaine.", content: <><LifeGame/><div className="game-extra">{links([["Essayer les scénarios courts", "/scenarios"]])}</div></>, index: true },
   scenarios: { title: "Et si c’était toi ?", description: "Teste tes décisions dans un premier studio, en colocation ou avec un animal de compagnie.", content: <Scenarios/>, index: true },
   quotidien: { title: "Ma vie quotidienne", description: "Planifie tes courses, tes factures et les tâches de la semaine dans une liste à cocher.", content: <Tasks/>, index: true },
   quiz: { title: "Le quiz du premier budget", description: "Trois questions pour vérifier tes réflexes avant ton installation.", content: <Quiz/> },

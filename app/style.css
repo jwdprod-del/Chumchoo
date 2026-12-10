@@ -185,3 +185,20 @@ dialog::backdrop { background: #24213b77; }
 .game-choices .button:nth-child(2) { border-color: #3a7157; background: #e4f4d0; box-shadow: 0 2px 0 #3a7157; }
 .game-profile { background: #eee8ff; }
 .game-turn { border-color: #d2c2eb; }
+
+.game-choice-hint { display: block; color: var(--muted); font-weight: 500; }
+.game-choices strong { flex: none; white-space: nowrap; }
+.game-profile .text-button { display: block; margin-top: .55rem; }
+.month-dialog { width: min(540px, calc(100% - 24px)); max-height: 90dvh; padding: 0; border: 2px solid #675597; background: #fbf8ff; }
+.month-title { padding: 1.15rem 1.15rem .3rem; background: #e8ddff; }
+.month-title .eyebrow { margin-bottom: .35rem; }
+.month-closing, .month-entries div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+.month-entries { margin: .65rem 1.15rem; }
+.month-entries div { border-bottom: 1px solid #e4d9ec; padding: .3rem 0; animation: month-entry .32s ease-out both; }
+.month-entries dd { margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.month-entries [data-credit="true"] { color: #216346; font-weight: 800; }
+.month-closing { margin: .85rem 1.15rem; padding: .75rem; background: #ddf2d6; border-radius: .65rem; }
+.month-closing[data-negative="true"] { background: #ffe2db; color: #802c38; }
+.month-continue { margin: 0 1.15rem 1rem; }
+@keyframes month-entry { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .month-entries div { animation: none; } }

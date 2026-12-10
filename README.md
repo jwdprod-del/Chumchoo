@@ -21,7 +21,7 @@ La version test n’ajoute aucun traceur facultatif. Le cookie de préférence e
 
 ## Mode jeu
 
-La page `/jeu-de-vie` crée un personnage et mélange ses événements. Chaque choix fait avancer d’un an. Le budget imposé à 18 ans s’applique sur douze mois par tour, avec les effets permanents sur le salaire et le loyer et les coûts ponctuels. La partie est conservée dans ce navigateur et reste indépendante du simulateur de budget personnel. Les villes proviennent de [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), via le catalogue [all-the-cities](https://github.com/zeke/all-the-cities). Le jeu tire un pays ou territoire, puis une ville dans le catalogue. Le serveur envoie uniquement ces informations, avec un catalogue de secours côté navigateur.
+La page `/jeu-de-vie` crée un personnage et mélange ses événements. Avant 18 ans, chaque décision fait avancer d’un an. La vie active se joue par semaines. Quatre semaines forment un mois de jeu. Le bilan applique les revenus acquis, les dépenses, les charges et les éventuels frais de découvert. Les montants, la durée de l’aide chômage et les autres règles sont fictifs. La partie est conservée dans ce navigateur et reste indépendante du simulateur de budget personnel. Les villes proviennent de [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), via le catalogue [all-the-cities](https://github.com/zeke/all-the-cities). Le jeu tire un pays ou territoire, puis une ville dans le catalogue. Le serveur envoie uniquement ces informations, avec un catalogue de secours côté navigateur.
 
 ## Paramètres de la version publique
 
