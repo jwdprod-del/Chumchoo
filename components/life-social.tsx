@@ -14,9 +14,9 @@ function ProfileFacts({ profile, playerSeed }: { profile: Person; playerSeed?: n
 }
 
 export function SelfProfile({ person }: { person: Person }) {
-  const { sign, temperament, traits } = persona(person.seed);
+  const { group, sign, temperament, traits } = persona(person.seed);
   return <div className="social-self">
-    <p><strong>{sign}</strong> · {temperament}</p>
+    <p><strong>{sign}</strong> · {temperament} · {group.gender}</p>
     <p className="hint">Traits associés au signe · {traits.join(", ")}</p>
   </div>;
 }
@@ -40,6 +40,7 @@ function PersonSlot({ bond, title, playerSeed, week, partner }: {
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
       <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
       <ProfileFacts profile={person} playerSeed={playerSeed}/>
+      {partner?.separationReason && <p className="hint">{partner.separationReason}</p>}
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
     </div>
   </details>;

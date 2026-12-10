@@ -57,7 +57,7 @@ export function partnerSalary(person: Person) { return 1160 + (hash(person.seed 
 
 export type CoupleStatus = "dating" | "together" | "pacs" | "married" | "separated";
 export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number };
-export type Partner = Bond & { status: CoupleStatus };
+export type Partner = Bond & { status: CoupleStatus; separationReason?: string };
 export type SocialState = {
   partner?: Partner;
   friends: Bond[];
@@ -104,6 +104,16 @@ export function endPartner(state: SocialState, outcome: string, week: number): S
   return {
     ...state, partner: undefined,
     history: [{ name: state.partner.person.name, outcome, week }, ...state.history].slice(0, 12),
+  };
+}
+
+export function separatePartners(state: SocialState, reason: string, week: number): SocialState {
+  const partner = state.partner;
+  if (!partner) return state;
+  if (partner.status !== "married") return endPartner(state, reason, week);
+  return {
+    ...state, partner: { ...partner, status: "separated", separationReason: reason },
+    history: [{ name: partner.person.name, outcome: reason, week }, ...state.history].slice(0, 12),
   };
 }
 

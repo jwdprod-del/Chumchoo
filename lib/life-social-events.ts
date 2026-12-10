@@ -1,3 +1,4 @@
+import { coupleCrisis } from "./life-couple-crises";
 import { conflictEvent } from "./life-conflicts";
 import { beginBond, createPerson, endPartner, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
@@ -68,7 +69,7 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
   });
 
   if (status === "separated") return withPerson(person, event("divorce", "Régler la séparation",
-    name + " a quitté le foyer. Le budget est déjà séparé et le mariage reste en cours dans le jeu.",
+    "Vous vivez séparément. Le budget du foyer est déjà séparé et le mariage reste en cours dans le jeu.",
     divorce, decide("Rester séparés et reporter le divorce", "Vous restez séparés. Les frais ne sont pas engagés cette semaine.")));
 
   if (week - partner.since > 12 && context.draw(7301) < 0.008) {
@@ -76,6 +77,9 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
       decide("Demander du soutien", "Tu t’entoures pour traverser cette période.", { ties: 6, resolve: () => ({ social: endPartner(social, "Décès", week), well: -14 }) }),
       decide("Prendre du temps pour moi", "Tu fais une pause pour encaisser la nouvelle.", { resolve: () => ({ social: endPartner(social, "Décès", week), well: -21 }) })));
   }
+
+  const crisis = coupleCrisis(context, social, partner);
+  if (crisis) return crisis;
 
   if (status === "dating" && partner.strength >= 44 && week - partner.since >= 4 && !recent.includes("move-together")) {
     return withPerson(person, event("move-together", "Habiter ensemble ?", name + " te propose de prendre un logement en commun. Dans Chumchoo, les deux salaires alimenteront le budget du foyer et les charges augmenteront.",
