@@ -1,0 +1,26 @@
+# Chumchoo
+
+Chumchoo aide les ados et les jeunes adultes à préparer leur autonomie avec des simulations de vie.
+
+## Version test
+
+Node.js 20.9 ou ultérieur. Depuis la branche `main` :
+
+```sh
+npm ci
+npm run dev
+```
+
+Ouvrir http://localhost:3000. Pour vérifier la version de production localement, exécuter `npm run build` puis `npm start`.
+
+## Fonctionnement
+
+Les profils, budgets, tâches et résultats restent dans le navigateur. Le budget du prototype HTML est repris via la même clé de stockage. Le coach de test utilise des conseils intégrés. Les écrans d’inscription, de connexion, de récupération, de commande et de gestion de l’abonnement décrivent les parcours à connecter ultérieurement. Ils ne demandent ni mot de passe ni carte bancaire. La communauté propose un défi sans échange entre utilisateurs.
+
+La version test n’ajoute aucun traceur facultatif. Le cookie de préférence enregistre le choix d’accepter ou de refuser et la politique documente séparément le stockage des simulations.
+
+## Paramètres de la version publique
+
+Voir `.env.example`. La valeur de `NEXT_PUBLIC_SITE_URL` doit correspondre à l’origine du domaine public final et active les URL canoniques et le sitemap. Sans cette variable, la version de test demande aux moteurs de ne pas l’indexer. `CHUMCHOO_CONTACT_EMAIL` affiche l’adresse confirmée de Chumchoo.
+
+Avant l’ouverture des comptes et des ventes, connecter Supabase et le paiement, confirmer l’offre Premium et compléter les mentions légales, la politique de confidentialité et les CGV avec les coordonnées réelles, les traitements et les modalités de vente. Aucun déploiement n’est nécessaire pour tester le dépôt.
