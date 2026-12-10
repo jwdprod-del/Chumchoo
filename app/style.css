@@ -161,23 +161,44 @@ dialog::backdrop { background: #24213b77; }
 }
 .life-portrait i { width: var(--pixel); height: var(--pixel); position: absolute; top: var(--pixel); left: var(--pixel); box-shadow: var(--portrait-pixels); }
 .life-scene {
-  --sky: #f0adad; --sun: #fff0a7; --building: #615995; --ground: #5b536d; --grass: #a48bc8;
+  --sky: #f0adad; --horizon: #fbdbeb; --sun: #fff0a7; --building: #615995; --ground: #5b536d;
   position: relative; isolation: isolate; overflow: hidden; min-height: 156px; border: 3px solid #302751;
-  border-radius: .9rem; background: linear-gradient(180deg, var(--sky), #fbdbeb);
+  border-radius: .9rem; background: linear-gradient(180deg, color-mix(in srgb, var(--sky), #ff9a79 var(--scene-warmth)), var(--horizon));
 }
 .game-start .life-scene { min-height: 212px; }
 .game-turn .life-scene { margin-bottom: .95rem; }
-.scene-sun { position: absolute; top: 16px; right: 12%; width: 43px; height: 43px; background: var(--sun); clip-path: polygon(20% 0, 80% 0, 80% 12%, 92% 12%, 92% 24%, 100% 24%, 100% 76%, 92% 76%, 92% 88%, 80% 88%, 80% 100%, 20% 100%, 20% 88%, 8% 88%, 8% 76%, 0 76%, 0 24%, 8% 24%, 8% 12%, 20% 12%); }
+.scene-sun { position: absolute; top: 16px; left: var(--sun-x); width: 43px; height: 43px; background: var(--sun); clip-path: polygon(20% 0, 80% 0, 80% 12%, 92% 12%, 92% 24%, 100% 24%, 100% 76%, 92% 76%, 92% 88%, 80% 88%, 80% 100%, 20% 100%, 20% 88%, 8% 88%, 8% 76%, 0 76%, 0 24%, 8% 24%, 8% 12%, 20% 12%); }
 .scene-cloud { position: absolute; top: 21%; left: 10%; width: 38px; height: 8px; background: #fff2ec; box-shadow: 10px -8px #fff2ec, 100px 12px #fff2ec, 109px 4px #fff2ec; }
 .scene-skyline { position: absolute; inset: auto 0 25px; display: flex; align-items: end; justify-content: space-around; gap: .35rem; padding: 0 .4rem; }
-.scene-skyline i { height: 43px; flex: 1; background: repeating-linear-gradient(90deg, transparent 0 5px, #fff4ad 5px 9px, transparent 9px 16px) center 9px / 100% 5px no-repeat, var(--building); }
-.scene-skyline i:nth-child(2n) { height: 67px; opacity: .8; }
-.scene-skyline i:nth-child(3n) { height: 32px; }
-.scene-skyline i:nth-child(odd) { height: 75px; }
-.scene-ground { position: absolute; inset: auto 0 0; height: 29px; background: repeating-linear-gradient(90deg, transparent 0 15px, #ffffff25 15px 20px, transparent 20px 37px), var(--ground); border-top: 6px solid var(--grass); }
-.scene-cast { position: absolute; inset: auto auto 15px 50%; display: flex; align-items: end; gap: .75rem; transform: translateX(-50%); }
-.scene-cast .life-portrait:first-child { --pixel: 5px; }
-.scene-cast .life-portrait:nth-child(2) { --pixel: 4px; transform: rotate(6deg); }
+.scene-skyline i { height: var(--silhouette-height); flex: 1; background: repeating-linear-gradient(90deg, transparent 0 5px, #fff4ad 5px 9px, transparent 9px 16px) center 9px / 100% 5px no-repeat, var(--building); }
+.scene-skyline i:nth-child(2n) { opacity: .8; }
+.scene-ground { position: absolute; inset: auto 0 0; height: 29px; background: repeating-linear-gradient(90deg, transparent 0 15px, #ffffff25 15px 20px, transparent 20px 37px), var(--ground); border-top: 6px solid color-mix(in srgb, var(--ground), white 32%); }
+.scene-cast { position: absolute; inset: auto auto 15px 50%; display: flex; transform: translateX(-50%); }
+.scene-cast .life-portrait { --pixel: 5px; }
+.life-scene:not([data-landscape="city"]) .scene-skyline i { background: var(--building); }
+.life-scene[data-landscape="mountains"] .scene-skyline { gap: 0; padding: 0; }
+.life-scene[data-landscape="mountains"] .scene-skyline i {
+  height: calc(var(--silhouette-height) + 32px); margin-inline: -1%;
+  background: linear-gradient(165deg, #f8f5ff 30%, var(--building) 31%);
+  clip-path: polygon(0 100%, 20% 65%, 31% 65%, 31% 50%, 41% 50%, 41% 32%, 53% 0, 68% 33%, 68% 48%, 77% 48%, 77% 63%, 100% 100%);
+}
+.life-scene[data-landscape="forest"] .scene-skyline { padding-inline: 5%; }
+.life-scene[data-landscape="forest"] .scene-skyline i {
+  height: calc(var(--silhouette-height) + 9px);
+  clip-path: polygon(45% 0, 55% 0, 55% 16%, 70% 16%, 70% 34%, 83% 34%, 83% 55%, 100% 55%, 100% 85%, 58% 85%, 58% 100%, 42% 100%, 42% 85%, 0 85%, 0 55%, 17% 55%, 17% 34%, 30% 34%, 30% 16%, 45% 16%);
+}
+.life-scene[data-landscape="coast"] .scene-skyline { inset-inline: 0; padding: 0; gap: 0; background: repeating-linear-gradient(175deg, #ffffff35 0 2px, transparent 3px 12px), var(--building); height: 54px; }
+.life-scene[data-landscape="coast"] .scene-skyline i { height: 3px; background: #e4ffff95; transform: translateY(calc(var(--silhouette-height) * -.5)); margin-inline: 4%; }
+.life-scene[data-landscape="desert"] .scene-skyline, .life-scene[data-landscape="countryside"] .scene-skyline { gap: 0; padding: 0; }
+.life-scene:is([data-landscape="desert"], [data-landscape="countryside"]) .scene-skyline i {
+  height: calc(var(--silhouette-height) * .75); margin-inline: -1%;
+  clip-path: polygon(0 100%, 0 70%, 12% 70%, 12% 44%, 28% 44%, 28% 22%, 44% 22%, 44% 6%, 65% 6%, 65% 23%, 81% 23%, 81% 46%, 95% 46%, 95% 70%, 100% 70%, 100% 100%);
+}
+.life-scene[data-landscape="countryside"] .scene-skyline i:nth-child(even) { background: #aac568; }
+.life-scene[data-landscape="aurora"] { background: linear-gradient(165deg, var(--sky) 14%, #5e87a9 30%, #79d6ad 37%, #263b77 53%, var(--horizon) 100%); }
+.life-scene[data-landscape="aurora"] .scene-sun { background: #e7f5ff; width: 28px; height: 28px; }
+.life-scene[data-landscape="aurora"] .scene-cloud { opacity: .4; }
+.life-scene[data-landscape="aurora"] .scene-skyline i { clip-path: polygon(0 100%, 40% 42%, 53% 0, 68% 51%, 100% 100%); }
 .game-choices .button { border: 2px solid #675597; background: #f0e9ff; box-shadow: 0 2px 0 #675597; }
 .game-choices .button:nth-child(2) { border-color: #3a7157; background: #e4f4d0; box-shadow: 0 2px 0 #3a7157; }
 .game-profile { background: #eee8ff; }

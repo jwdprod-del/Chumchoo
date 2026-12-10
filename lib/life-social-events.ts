@@ -11,7 +11,7 @@ function newFace({ life, state }: AdultContext, social: SocialState) {
   return createPerson(hash(life.seed ^ Math.imul(state.week + 1, 69371)), [
     life.name, life.companion ?? life.friend ?? "", social.partner?.person.name ?? "",
     ...social.friends.map(friend => friend.person.name), ...social.history.map(past => past.name),
-  ]);
+  ], life.areaNames);
 }
 
 function meeting(context: AdultContext, social: SocialState, person: Person, romantic: boolean) {

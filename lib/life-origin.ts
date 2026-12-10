@@ -1,4 +1,4 @@
-export type LifeOrigin = { city: string; countryCode: string };
+export type LifeOrigin = { city: string; countryCode: string; names?: string[]; classics?: string[] };
 
 export const fallbackOrigins: LifeOrigin[] = [
   { city: "Angers", countryCode: "FR" }, { city: "Dakar", countryCode: "SN" },

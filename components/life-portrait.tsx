@@ -1,3 +1,5 @@
+import { newLandscape, type Landscape } from "../lib/life-landscape";
+import { hash } from "../lib/life-social";
 import type { CSSProperties } from "react";
 
 const skins = ["#f1bb92", "#d89463", "#a76443", "#74422d", "#f7d1aa", "#bd7951"];
@@ -47,11 +49,32 @@ export function LifePortrait({ seed }: { seed: number }) {
   return <span aria-hidden="true" className="life-portrait" style={style}><i/></span>;
 }
 
-export function LifeScene({ seed, companion }: { seed: number; companion?: number }) {
-  return <div className="life-scene" aria-hidden="true">
+const palettes: Record<Landscape, [string, string, string, string]> = {
+  city: ["#ee9d9a", "#fbd7e8", "#615995", "#5b536d"],
+  mountains: ["#95cbf3", "#eeeaff", "#7584ae", "#557a79"],
+  coast: ["#73d9ed", "#fff4cb", "#179db4", "#e7b77d"],
+  forest: ["#b8e4ae", "#fcf4c4", "#357c68", "#375f55"],
+  desert: ["#ef9b7a", "#ffe4ab", "#d08060", "#b96e5a"],
+  countryside: ["#95d0fe", "#f6f4bd", "#7aaa5b", "#547c4b"],
+  aurora: ["#172c61", "#566ba2", "#2a426b", "#34565f"],
+};
+
+export function LifeScene({ seed, landscape = newLandscape(seed) }: { seed: number; landscape?: Landscape }) {
+  const [sky, horizon, terrain, ground] = palettes[landscape];
+  const variation = hash(seed ^ 44873);
+  const sunset = variation % 3 === 0;
+  const style = {
+    "--sky": sky, "--horizon": horizon, "--building": terrain, "--ground": ground,
+    "--sun-x": (12 + variation % 70) + "%",
+    "--scene-warmth": sunset ? "16%" : "0%",
+  } as CSSProperties;
+  return <div className="life-scene" data-landscape={landscape} aria-hidden="true" style={style}>
     <i className="scene-sun"/><i className="scene-cloud"/>
-    <div className="scene-skyline"><i/><i/><i/><i/><i/><i/><i/></div>
+    <div className="scene-skyline">{Array.from({ length: 7 }, (_, index) => {
+      const height = 28 + hash(variation ^ Math.imul(index + 1, 773)) % 49;
+      return <i key={index} style={{ "--silhouette-height": height + "px" } as CSSProperties}/>;
+    })}</div>
     <div className="scene-ground"/>
-    <div className="scene-cast"><LifePortrait seed={seed}/>{companion !== undefined && <LifePortrait seed={companion}/>}</div>
+    <div className="scene-cast"><LifePortrait seed={seed}/></div>
   </div>;
 }

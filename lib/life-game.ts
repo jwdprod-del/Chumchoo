@@ -1,7 +1,8 @@
 import type { AdultLife } from "./life-adult";
+import { localNames, traditionalNames } from "./life-names";
+import { newLandscape, type Landscape } from "./life-landscape";
 import { fallbackOrigins, type LifeOrigin } from "./life-origin";
 
-const firstNames = ["Nina", "Ilyes", "Lou", "Tom", "Sofia", "Noé", "Maya", "Sacha", "Alice", "Yanis", "Zoé", "Idris"];
 const jobs = ["Employé polyvalent", "Assistant administratif", "Technicien junior", "Agent d’accueil"];
 export const startingAge = 18;
 export { lastAge } from "./life-long";
@@ -10,6 +11,8 @@ export type Life = {
   seed: number;
   name: string;
   companion?: string;
+  areaNames?: string[];
+  landscape?: Landscape;
   friend?: string; // Saved by the first version of the game.
   city: string;
   countryCode?: string;
@@ -41,14 +44,22 @@ export function eventText(text: string, life: Life) {
 
 export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): Life {
   const draw = random(seed);
-  const names = firstNames.filter(name => name !== previous?.name && name !== (previous?.companion ?? previous?.friend));
-  const name = names.splice(draw(names.length), 1)[0];
-  const companion = names[draw(names.length)];
   const places = fallbackOrigins.filter(place => place.city !== previous?.city);
   const fallback = places[draw(places.length)];
-  const place = origin && origin.city !== previous?.city ? origin : fallback;
+  const place = origin && origin.city !== previous?.city && (origin.names?.length || localNames[origin.countryCode]) ? origin : fallback;
+  const { city, countryCode } = place;
+  const classics = place.classics ?? traditionalNames[countryCode] ?? [];
+  const areaNames = [...new Set([...(place.names ?? localNames[countryCode] ?? []), ...classics])];
+  const choices = areaNames.filter(candidate => candidate !== previous?.name && candidate !== (previous?.companion ?? previous?.friend));
+  const historical = classics.filter(candidate => choices.includes(candidate));
+  const available = choices.length >= 2 ? choices : [...areaNames];
+  const featured = draw(4) === 0 && historical.length ? historical : available;
+  const name = featured[draw(featured.length)];
+  const companions = available.filter(candidate => candidate !== name);
+  const companion = companions[draw(companions.length)];
+  const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   return {
-    seed, name, companion, ...place, job: jobs[draw(jobs.length)],
+    seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape), job: jobs[draw(jobs.length)],
     age: startingAge, cash: 80 + 20 * draw(5), pay: 1220 + 25 * draw(12),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],

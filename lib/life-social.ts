@@ -45,10 +45,11 @@ export function affinity(left: number, right: number) {
   return "Éléments différents · façons de réagir variées";
 }
 
-export function createPerson(seed: number, existingNames: string[]): Person {
+export function createPerson(seed: number, existingNames: string[], areaNames?: string[]): Person {
   const group = persona(seed).group;
-  const available = group.names.filter(name => !existingNames.includes(name));
-  const names = available.length ? available : group.names;
+  const regional = areaNames?.filter(name => !existingNames.includes(name));
+  const available = regional?.length ? regional : group.names.filter(name => !existingNames.includes(name));
+  const names = regional?.length ? regional : areaNames?.length ? areaNames : available.length ? available : group.names;
   return { seed, name: names[hash(seed ^ 1187) % names.length] };
 }
 

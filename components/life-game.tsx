@@ -67,7 +67,7 @@ export function LifeGame() {
   if (!life || !adult) return <section className="game-start card">
     <div><h2>Une vie à inventer</h2><p>Ton personnage a {startingAge} ans et commence sa vie active dès la première semaine. Chaque décision fait avancer d’une semaine. Toutes les quatre semaines, tu fais le bilan du mois. La partie se poursuit jusqu’à la fin de vie ou une autre fin de partie.</p>
     <button className="button primary" disabled={pending} onClick={newGame}>{pending ? "Création du personnage…" : "Tirer un personnage et jouer"} <span aria-hidden="true">↗</span></button></div>
-    <LifeScene seed={1972} companion={9021}/>
+    <LifeScene seed={1972} landscape="countryside"/>
   </section>;
 
   const when = calendar(adult.week);
@@ -89,7 +89,7 @@ export function LifeGame() {
   return <div className="game-grid">
     <div className="game-main">
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
-        <LifeScene seed={life.seed} companion={(life.seed ^ 19873) >>> 0}/>
+        <LifeScene seed={life.seed} landscape={life.landscape}/>
         <p className="eyebrow">{`${retired ? "Retraite" : "Vie active"} · ${life.age} ans · Mois ${when.month} · Semaine ${when.weekInMonth}/${weeksPerMonth}`}</p>
         <div className="game-budget-tools">
           <p className="hint game-turn-balance">Solde disponible · <strong>{money(life.cash)}</strong></p>
