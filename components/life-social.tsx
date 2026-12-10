@@ -1,4 +1,4 @@
-import { affinity, coupleLabels, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
+import { affinity, coupleLabels, hasActiveRelationships, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { LifePortrait } from "./life-portrait";
 import { euros } from "./use-local";
 
@@ -35,7 +35,7 @@ function PersonSlot({ bond, title, playerSeed, week, partner }: {
   const { person, strength, since } = bond;
   const duration = Math.max(1, week - since);
   return <details className="social-slot">
-    <summary><LifePortrait seed={person.seed}/><span><strong>{person.name}</strong><small>{title} · {strength}/100</small></span></summary>
+    <summary><LifePortrait seed={person.seed}/><span><strong>{person.name}</strong><small>{title} · {strength}/100{(bond.tension ?? 0) >= 2 ? " · Tensions" : ""}</small></span></summary>
     <div className="social-slot-body">
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
       <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
@@ -50,9 +50,11 @@ function EmptySlot({ label }: { label: string }) {
 }
 
 export function SocialPanel({ playerSeed, week, stored }: { playerSeed: number; week: number; stored?: SocialState }) {
-  const { partner, friends, history } = socialState(stored);
+  const state = socialState(stored);
+  const { partner, friends, history } = state;
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
+    {!hasActiveRelationships(state) && <p className="hint">Aucun lien proche en ce moment. Tu peux te faire de nouveaux amis au fil des rencontres.</p>}
     <div className="social-slots">
       {partner ? <PersonSlot bond={partner} partner={partner} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed}/>
         : <EmptySlot label="Sans partenaire"/>}

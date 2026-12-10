@@ -56,11 +56,12 @@ export function createPerson(seed: number, existingNames: string[], areaNames?: 
 export function partnerSalary(person: Person) { return 1160 + (hash(person.seed ^ 44031) % 42) * 25; }
 
 export type CoupleStatus = "dating" | "together" | "pacs" | "married" | "separated";
-type Bond = { person: Person; strength: number; since: number; lastTime: number };
+export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number };
 export type Partner = Bond & { status: CoupleStatus };
 export type SocialState = {
   partner?: Partner;
   friends: Bond[];
+  weeksAlone?: number;
   history: { name: string; outcome: string; week: number }[];
 };
 
@@ -76,12 +77,26 @@ export function sharesHousehold(partner?: Partner) {
   return Boolean(partner && partner.status !== "dating" && partner.status !== "separated");
 }
 
+export function hasActiveRelationships(state: SocialState) {
+  return state.friends.length > 0 || Boolean(state.partner && state.partner.status !== "separated");
+}
+
 export function beginBond(person: Person, week: number): Bond {
   return { person, strength: 55, since: week, lastTime: week };
 }
 
 export function spendTime<T extends Bond>(bond: T, week: number, change: number): T {
-  return { ...bond, lastTime: week, strength: Math.max(0, Math.min(100, bond.strength + change)) };
+  return {
+    ...bond, lastTime: week, strength: Math.max(0, Math.min(100, bond.strength + change)),
+    tension: Math.max(0, (bond.tension ?? 0) - (change > 0 ? 1 : 0)),
+  };
+}
+
+export function reactToConflict<T extends Bond>(bond: T, week: number, strength: number, tension: number): T {
+  return {
+    ...spendTime(bond, week, strength),
+    tension: Math.max(0, Math.min(4, (bond.tension ?? 0) + tension)),
+  };
 }
 
 export function endPartner(state: SocialState, outcome: string, week: number): SocialState {
@@ -102,7 +117,7 @@ export function advanceSocial(state: SocialState, week: number) {
   const notices: string[] = [];
   for (const friend of state.friends.map(bond => decay(bond, 8, 6))) {
     if (friend.strength <= 5) {
-      next.history = [{ name: friend.person.name, outcome: "Amitié perdue de vue", week }, ...next.history].slice(0, 12);
+      next.history = [{ name: friend.person.name, outcome: (friend.tension ?? 0) > 0 ? "Amitié rompue après une dispute" : "Amitié perdue de vue", week }, ...next.history].slice(0, 12);
       notices.push("Tu as perdu le contact avec " + friend.person.name + ".");
     } else {
       next.friends.push(friend);
@@ -117,5 +132,6 @@ export function advanceSocial(state: SocialState, week: number) {
       notices.push(partner.person.name + " met fin à la vie de couple." + (married ? " Le divorce reste à régler." : ""));
     }
   }
+  next.weeksAlone = hasActiveRelationships(next) ? 0 : (state.weeksAlone ?? 0) + 1;
   return { next, notices };
 }

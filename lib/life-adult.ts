@@ -3,7 +3,7 @@ import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementA
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
 import { adultEvents, pets } from "./life-weekly-events";
 import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
-import { advanceSocial, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
+import { advanceSocial, hasActiveRelationships, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
 export const weeksPerMonth = 4;
 const monthsPerYear = 12;
@@ -139,7 +139,10 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const sharing = previousPartner && sharesHousehold(previousPartner);
   const partnerWages = (state.partnerWages ?? 0) + (sharing ? Math.round(partnerSalary(previousPartner.person) * (retired ? 0.7 : 1)) / weeksPerMonth : 0);
   const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? partnerMonthlyCosts(life) / weeksPerMonth : 0);
-  const social = advanceSocial(effect?.social ?? socialState(state.social), state.week);
+  const previousSocial = socialState(state.social);
+  const social = advanceSocial(effect?.social ?? previousSocial, state.week);
+  const isolated = hasActiveRelationships(previousSocial) && !hasActiveRelationships(social.next);
+  const aloneWeeks = social.next.weeksAlone ?? 0;
   const wages = state.wages + (employed ? life.pay / weeksPerMonth : 0);
   const pension = (state.pension ?? 0) + (retired ? Math.round(life.pay * 0.7) / weeksPerMonth : 0);
   const benefits = state.benefits + (!retired && !employed && previous.weeksWithoutWork >= 1 && previous.weeksWithoutWork <= 24
@@ -156,7 +159,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
     long: evolveLong(longState(state.long), effect?.long, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
   };
-  let note = [effect?.note ?? choice.note, ...social.notices].join(" ");
+  let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
   if (when.weekInMonth === weeksPerMonth && !adult.ended) {
     const expanded = longState(adult.long);
     const charges = recurringCharges({ ...nextLife, adult }, adult, state.week, sharedCosts);
@@ -198,7 +201,7 @@ export function takeWeek(savedLife: Life, option: number): Life {
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Ta pension simulée commencera le mois prochain.";
   return {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0)),
-    ties: score(life.ties + (choice.ties ?? 0)),
+    ties: score(life.ties + (choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
     journal: [{ age: life.age, week: state.week, event: event.title, note, change: cash - life.cash }, ...life.journal],
   };
 }

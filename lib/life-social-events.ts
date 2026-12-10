@@ -1,4 +1,5 @@
-import { beginBond, createPerson, endPartner, hash, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
+import { conflictEvent } from "./life-conflicts";
+import { beginBond, createPerson, endPartner, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type Friend = SocialState["friends"][number];
@@ -43,6 +44,10 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
     decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { ties: 4, resolve: () => change(12) }),
     decide("Refuser la sortie", "Tu gardes ta soirée. Des refus répétés peuvent distendre le lien.", {
       resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? { ...bond, strength: Math.max(0, bond.strength - 7) } : bond) } }),
+    }),
+    decide("Se moquer de sa proposition", name + " se sent rabaissé. La conversation tourne à la dispute.", {
+      ties: -8,
+      resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
     })));
 }
 
@@ -93,6 +98,10 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
     decide("Prévoir du temps ensemble à la maison", "Vous discutez et passez un bon moment sans dépense.", { well: 3, resolve: () => update(14) }),
     decide("Décliner et garder la soirée pour moi", "Tu prends du temps pour toi. La relation perd un peu de proximité.", {
       resolve: () => ({ social: { ...social, partner: { ...partner, strength: Math.max(0, partner.strength - 9) } } }),
+    }),
+    decide("Répondre que ses envies n’ont aucune importance", "Ton partenaire se sent ignoré et vous vous disputez.", {
+      ties: -9,
+      resolve: () => ({ social: { ...social, partner: reactToConflict(partner, week, -22, 2) } }),
     }), status === "married" ? divorce : split));
 }
 
@@ -111,6 +120,9 @@ export function socialEvent(context: AdultContext) {
   const canMeetFriend = friends.length < 3 && !recent.slice(0, 4).includes("friend-meeting");
   const canGoOut = friends.length > 0 && firstRecent !== "friend-outing";
   if (draw(9201) >= (partner || friends.length ? 0.58 : 0.40)) return;
+
+  const conflict = conflictEvent(context, social);
+  if (conflict) return conflict;
 
   if (partner && partner.status !== "separated" && draw(9203) < 0.55 && firstRecent !== "couple-outing") return coupleEvent(context, social, partner);
   const activity = draw(9205);
