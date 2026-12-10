@@ -1,3 +1,4 @@
+import { careerReply, searchJobs } from "./life-career";
 import { familyAtBirth, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
 import { longEvent } from "./life-long-events";
@@ -83,20 +84,6 @@ const drinks = event("night", "Comment rentrer de soirée ?", "Tu es venu en voi
 const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emploi. Les jours déjà travaillés compteront sur le bilan du mois. Ensuite, le simulateur peut verser une aide temporaire.",
   decide("Démarrer les démarches et revoir mes dépenses", "Tu ouvres une période de recherche et réduis la pression sur ton budget.", { resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 }, stress: -8 }) }),
   decide("Prendre quelques jours avant de candidater", "Tu prends le temps d’encaisser la nouvelle. La recherche reprendra ensuite.", { resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 }, well: 3 }) }));
-
-function jobSearch(context: AdultContext) {
-  const { state, life, draw } = context;
-  const waited = state.work.weeksWithoutWork;
-  const offer = (label: string, payChange: number, chance: number, salt: number) => decide(label, "Tu poursuis les démarches.", {
-    resolve: () => draw(salt) < Math.min(0.9, chance + waited / 65 + life.skills / 500)
-      ? { work: { status: "working", weeksWithoutWork: 0 }, job: payChange > 0 ? "Coordinateur d’équipe" : "Employé polyvalent", pay: Math.max(1050, life.pay + payChange), note: "Ta candidature est acceptée. Le nouveau salaire commence la semaine prochaine.", stress: -14 }
-      : { note: "Les candidatures envoyées n’ont pas encore donné de résultat.", stress: -2 },
-  });
-  return event("job-search", "Retrouver un emploi", "Ton salaire s’est arrêté. Tes démarches peuvent ouvrir des postes aux revenus différents.",
-    offer("Candidater à des postes disponibles rapidement", -110, 0.53, 91),
-    offer("Chercher un poste mieux payé", 105, 0.28, 93),
-    decide("Travailler sur une petite mission cette semaine", "La mission te rapporte un revenu ponctuel. Tu restes en recherche.", { resolve: () => ({ income: 70, label: "Mission ponctuelle" }) }));
-}
 
 const debt = event("debt", "Le découvert s’accumule", "Ton solde est négatif. Au-delà de la limite simulée, les achats de plaisir sont refusés. Les factures essentielles restent dues.",
   decide("Mettre les achats facultatifs en pause", "Tu évites de nouvelles dépenses cette semaine et reprends ton budget.", { skills: 4, resolve: () => ({ stress: -7 }) }),
@@ -191,9 +178,11 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (week === 0) return installation;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
+  const reply = careerReply(context);
+  if (reply) return reply;
   const retired = life.age >= retirementAge;
   if (trip?.due === month && week % 4 === 1) return travelReview(trip);
-  if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return jobSearch(context);
+  if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
   if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
   if (pet && pet.health <= 60 && !recent.slice(0, 1).includes("pet-sick")) return animalCare(pet, context);
   if (pet && week % 5 === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);

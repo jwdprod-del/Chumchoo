@@ -1,0 +1,112 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { adultState } from "../lib/life-adult";
+import { canApply, careerState, planCareer, trainingFunding, vacancies } from "../lib/life-career";
+import { employmentSectors, occupationById } from "../lib/life-career-catalog";
+import type { Life } from "../lib/life-game";
+import { euros } from "./use-local";
+
+const money = (value: number) => euros.format(value);
+
+export function CareerCenter({ life, onSave, onClose }: {
+  life: Life; onSave: (life: Life, message: string) => void; onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const adult = adultState(life);
+  const career = careerState(adult.career);
+  const [sector, setSector] = useState(employmentSectors[0]);
+  const [occupation, setOccupation] = useState("");
+  const offers = vacancies(life, adult).filter(({ role }) => role.sector === sector);
+  const selected = offers.find(({ role }) => role.id === occupation) ?? offers[0];
+  const training = career.training && occupationById.get(career.training.occupation);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (element && !element.open) element.showModal();
+  }, []);
+
+  function submit(plan: Parameters<typeof planCareer>[2], message: string) {
+    const next = planCareer(life, adult, plan);
+    if (next === life) {
+      setError("Cette démarche ne peut pas être lancée dans ta situation actuelle.");
+      return;
+    }
+    dialog.current?.close();
+    onSave(next, message);
+  }
+
+  return <dialog ref={dialog} className="month-dialog expense-review" aria-labelledby="career-title" onClose={onClose}>
+    <header className="month-title">
+      <p className="eyebrow">Vie professionnelle</p>
+      <h2 id="career-title">Métiers et formations</h2>
+      <p>Compare les postes et prépare ta reconversion sans faire avancer la semaine.</p>
+    </header>
+    <div className="expense-review-body">
+      {training && career.training && <p><strong>Formation en cours</strong> · {training.title} · {Math.max(0, career.training.completeWeek - adult.week)} sem. restantes</p>}
+      {career.application && <p><strong>Candidature en cours</strong> · {career.application.offer.title}</p>}
+      {career.qualifications.length > 0 && <p><strong>Qualifications obtenues</strong> · {career.qualifications.map(id => occupationById.get(id)?.title ?? id).join(", ")}</p>}
+      <div className="expense-select">
+        <label htmlFor="career-sector">Secteur</label>
+        <select id="career-sector" value={sector} onChange={event => {
+          setSector(event.target.value);
+          setOccupation("");
+          setError("");
+        }}>{employmentSectors.map(label => <option key={label}>{label}</option>)}</select>
+      </div>
+      {selected && <>
+        <div className="expense-select">
+          <label htmlFor="career-job">Métier</label>
+          <select id="career-job" value={selected.role.id} onChange={event => {
+            setOccupation(event.target.value);
+            setError("");
+          }}>{offers.map(({ role }) => <option key={role.id} value={role.id}>{role.title}</option>)}</select>
+        </div>
+        <JobDetails life={life} selected={selected} submit={submit}/>
+      </>}
+      {error && <p role="status">{error}</p>}
+      <p className="hint">Les offres, salaires, qualifications et financements sont propres au jeu.</p>
+    </div>
+    <div className="expense-review-footer">
+      <button className="button outline" onClick={() => dialog.current?.close()}>Fermer</button>
+    </div>
+  </dialog>;
+}
+
+function JobDetails({ life, selected, submit }: {
+  life: Life; selected: ReturnType<typeof vacancies>[number];
+  submit: (plan: Parameters<typeof planCareer>[2], message: string) => void;
+}) {
+  const adult = adultState(life);
+  const career = careerState(adult.career);
+  const { role, offer } = selected;
+  const grant = trainingFunding(life, adult, role);
+  const remainder = role.fee - grant;
+  const qualified = career.qualifications.includes(role.id);
+  const eligible = canApply(life, career, role);
+  return <>
+    <dl className="game-budget">
+      <div><dt>Poste proposé</dt><dd>{offer.title}</dd></div>
+      <div><dt>Salaire net simulé</dt><dd>{money(offer.salary)}/mois</dd></div>
+      {adult.work.status === "working" && <div><dt>Salaire actuel</dt><dd>{money(life.pay)}/mois</dd></div>}
+    </dl>
+    <button className="button primary" disabled={!eligible || Boolean(career.application)}
+      onClick={() => submit({ kind: "application", occupation: role.id }, "Candidature envoyée. La réponse arrivera au fil des semaines.")}>Postuler</button>
+    {!eligible && <p className="hint">Ce poste demande la qualification correspondante.</p>}
+    {!qualified && <section>
+      <h3>Formation · {role.weeks} semaines</h3>
+      <p>Tu peux garder ton emploi pendant la formation. Une qualification terminée reste acquise.</p>
+      <p>Coût total {money(role.fee)}{grant > 0 && <> · aide possible {money(grant)} · reste à payer {money(remainder)}</>}</p>
+      <div className="actions">
+        {grant > 0 && <button className="button outline" disabled={Boolean(career.training) || remainder > 0 && life.cash < remainder}
+          onClick={() => submit({ kind: "training", occupation: role.id, funding: "grant" }, "Formation financée dans le jeu. Tu peux reprendre ta semaine.")}>Suivre avec l’aide</button>}
+        <button className="button outline" disabled={Boolean(career.training) || life.cash < role.fee}
+          onClick={() => submit({ kind: "training", occupation: role.id, funding: "self" }, "Formation payée avec tes fonds. Tu peux reprendre ta semaine.")}>Payer sur mes fonds</button>
+      </div>
+      {grant === 0 && <p className="hint">Aucune aide disponible pour cette inscription. Le jeu tient compte de ton emploi, de tes ressources et des aides déjà utilisées.</p>}
+      {career.training && <p className="hint">Tu as déjà une formation en cours.</p>}
+      {!career.training && life.cash < role.fee && (!grant || remainder > 0 && life.cash < remainder) && <p className="hint">Ton solde disponible ne couvre pas le coût de la formation.</p>}
+    </section>}
+  </>;
+}

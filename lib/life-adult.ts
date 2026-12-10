@@ -1,3 +1,4 @@
+import { advanceTraining, careerState, type Career } from "./life-career";
 import { ageAtWeek, birthDateFor, weeksPerMonth, weeksPerYear } from "./life-calendar";
 import { birthdayGifts, familyAtBirth } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
@@ -29,6 +30,7 @@ export type AdultLife = {
   sharedCosts?: number;
   social?: SocialState;
   work: Employment;
+  career?: Career;
   birthdayCarReceived?: boolean;
   pet?: Pet;
   trip?: Trip;
@@ -161,15 +163,18 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0));
   const well = score(life.well + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0));
-  const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
+  const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
+  const career = careerState(effect?.career ?? state.career);
+  const completed = !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip, stress,
+    ...state, career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip, stress,
     health: effect?.health ?? state.health, ended: effect?.ended, ending: effect?.ending,
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
     long: evolveLong(longState(state.long), birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
   };
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
+  if (completed) note += " " + completed.note;
   if (gifts) {
     note += gifts.length ? " Pour ton anniversaire, " + gifts.map(gift => gift.from + " · " + (gift.cash ? gift.cash + " €" : gift.description)).join(", ") + "."
       : " Tu passes ton anniversaire sans cadeau cette année.";

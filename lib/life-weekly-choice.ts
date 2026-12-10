@@ -1,3 +1,4 @@
+import type { Career } from "./life-career";
 import type { Family } from "./life-family";
 import type { LongLife } from "./life-long";
 import type { Life } from "./life-game";
@@ -7,7 +8,7 @@ import type { AdultLife, Employment, Pet, Trip } from "./life-adult";
 export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
 type Effects = {
   cost?: number; income?: number; label?: string; note?: string;
-  work?: Employment; job?: string; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
+  work?: Employment; job?: string; jobId?: string; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;
   family?: Family;
   long?: Partial<LongLife>;

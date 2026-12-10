@@ -1,3 +1,4 @@
+import { firstOccupation } from "./life-career";
 import { birthDateFor, type BirthDate } from "./life-calendar";
 import { familyAtBirth, type Family } from "./life-family";
 import type { AdultLife } from "./life-adult";
@@ -5,7 +6,6 @@ import { localNames, traditionalNames } from "./life-names";
 import { newLandscape, type Landscape } from "./life-landscape";
 import { fallbackOrigins, type LifeOrigin } from "./life-origin";
 
-const jobs = ["Employé polyvalent", "Assistant administratif", "Technicien junior", "Agent d’accueil"];
 export const startingAge = 18;
 export { lastAge } from "./life-long";
 
@@ -19,6 +19,7 @@ export type Life = {
   city: string;
   countryCode?: string;
   job: string;
+  jobId?: string;
   age: number;
   birthDate?: BirthDate;
   family?: Family;
@@ -62,9 +63,11 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const companions = available.filter(candidate => candidate !== name);
   const companion = companions[draw(companions.length)];
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
+  const occupation = firstOccupation(seed, previous?.jobId);
   return {
-    seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape), job: jobs[draw(jobs.length)],
-    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth(seed), cash: 80 + 20 * draw(5), pay: 1220 + 25 * draw(12),
+    seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
+    job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
+    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth(seed), cash: 80 + 20 * draw(5),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],
   };

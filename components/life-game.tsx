@@ -8,6 +8,8 @@ import { LifeHousehold } from "./life-household";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
 import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
 import { familyAtBirth, familyLabels, parentalHelp } from "../lib/life-family";
+import { CareerCenter } from "./career-center";
+import { occupationById } from "../lib/life-career-catalog";
 import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
@@ -31,6 +33,7 @@ export function LifeGame() {
   const [pending, setPending] = useState(false);
   const [replayStatement, setReplayStatement] = useState(false);
   const [review, setReview] = useState(false);
+  const [careerOpen, setCareerOpen] = useState(false);
   const [budgetMessage, setBudgetMessage] = useState("");
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
@@ -100,6 +103,7 @@ export function LifeGame() {
           <p className="hint game-turn-balance">Solde disponible · <strong>{money(life.cash)}</strong></p>
           {event && <button className={life.cash < 0 || (statement?.closing ?? 0) < 0 ? "button primary" : "button outline"}
             disabled={pending} onClick={() => setReview(true)}>Réviser mes dépenses</button>}
+          {event && !retired && <button className="button outline" disabled={pending} onClick={() => setCareerOpen(true)}>Métiers et formations</button>}
         </div>
         {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
         {birthday && <div className="game-birthday"><strong>Anniversaire de {life.name}</strong><p>Cette semaine, tes proches peuvent penser à toi. Les cadeaux éventuels apparaîtront après ton choix.</p></div>}
@@ -147,6 +151,8 @@ export function LifeGame() {
         <div><dt>Situation</dt><dd>{retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
         {retired && <div><dt>Pension simulée</dt><dd>{money(Math.round(life.pay * 0.7))} / mois</dd></div>}
         {!retired && adult.work.status === "working" && <div><dt>Salaire net simulé</dt><dd>{money(life.pay)} / mois</dd></div>}
+        {adult.career?.training && <div><dt>Formation en cours</dt><dd>{occupationById.get(adult.career.training.occupation)?.title} · {adult.career.training.completeWeek - adult.week} sem.</dd></div>}
+        {adult.career?.application && <div><dt>Candidature</dt><dd>Réponse en attente</dd></div>}
         <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
@@ -167,6 +173,11 @@ export function LifeGame() {
     {statement && <MonthStatement statement={statement} open={Boolean(unreadStatement || replayStatement)} onReview={event ? () => setReview(true) : undefined} onClose={() => {
       setReplayStatement(false);
       if (unreadStatement) save({ ...life, adult: { ...adult, acknowledgedMonth: statement.month } });
+    }}/>}
+    {careerOpen && <CareerCenter life={life} onClose={() => setCareerOpen(false)} onSave={(changed, message) => {
+      save(changed);
+      setBudgetMessage(message);
+      setCareerOpen(false);
     }}/>}
     {review && <ExpenseReview life={life} onClose={() => setReview(false)} onSave={changed => {
       save(changed);
