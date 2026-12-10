@@ -178,7 +178,7 @@ export function LifeGame() {
       <div className="game-identity"><LifePortrait seed={life.seed}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <SelfProfile person={life}/>
       <dl className="game-budget"><div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div></dl>
-      <LifeFamily life={life}/>
+      <LifeFamily life={life} week={adult.week}/>
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
         <div><dt>Situation</dt><dd>{retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
@@ -190,14 +190,13 @@ export function LifeGame() {
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
           : <div><dt>Loyer</dt><dd>{money(life.rent)} / mois</dd></div>}
-        {adult.pet && <div><dt>Animal</dt><dd>{adult.pet.kind} · santé {adult.pet.health}/100</dd></div>}
         {adult.trip && <div><dt>Vacances · mois {adult.trip.due}</dt><dd>{money(adult.trip.transport + adult.trip.stay + adult.trip.other)}</dd></div>}
       </dl>
       {meters.map(([label, key]) => <div className="game-meter" key={key}>
         <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
-      <LifeHousehold life={long} week={adult.week}/>
+      <LifeHousehold life={long} week={adult.week} pet={adult.pet} seed={life.seed}/>
       <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}/>
       {statement && <button className="button outline" onClick={() => setReplayStatement(true)}>Revoir le dernier bilan</button>}
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>

@@ -1,16 +1,28 @@
+import type { Pet } from "../lib/life-adult";
 import { alcoholLabel, childAge, physique, transportPlans, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
-import { LifePortrait } from "./life-portrait";
+import { LifeFamilyPhoto } from "./life-family-photo";
 
-export function LifeHousehold({ life, week }: { life: LongLife; week: number }) {
+const petPhotos = {
+  chien: { label: "Chien", offset: 0 },
+  chat: { label: "Chat", offset: 3 },
+  lapin: { label: "Lapin", offset: 6 },
+};
+
+export function LifeHousehold({ life, week, pet, seed }: { life: LongLife; week: number; pet?: Pet; seed: number }) {
   const { transport, home, children, arrival, care } = life;
+  const petPhoto = pet ? petPhotos[pet.kind] : undefined;
+  const childPhotos = new Set<number>();
   return <section className="social-panel" aria-label="Famille et quotidien">
     <h3>Famille et quotidien</h3>
     <div className="social-slots">
       {children.map(child => {
         const age = childAge(child, week);
+        let photo = hash(seed ^ child.born) % 8;
+        while (childPhotos.has(photo)) photo = (photo + 1) % 8;
+        childPhotos.add(photo);
         return <details key={child.born} className="social-slot">
-          <summary><LifePortrait seed={hash(child.born + child.name.charCodeAt(0))}/>
+          <summary><LifeFamilyPhoto album="jeunes" cell={photo}/>
             <span><strong>{child.name}</strong><small>{age === 0 ? "Bébé" : age + " ans"}</small></span></summary>
           <div className="social-slot-body">
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
@@ -20,6 +32,10 @@ export function LifeHousehold({ life, week }: { life: LongLife; week: number }) 
       })}
       {children.length < 5 && <div className="social-slot social-empty">
         <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Case enfant disponible"}</p>
+      </div>}
+      {pet && petPhoto && <div className="social-slot household-pet">
+        <LifeFamilyPhoto album="animaux" cell={petPhoto.offset + hash(seed ^ (pet.portraitSeed ?? 0)) % 3}/>
+        <div><strong>{petPhoto.label}</strong><small>Animal de compagnie · Santé {pet.health}/100</small></div>
       </div>}
     </div>
     <dl className="social-facts">

@@ -1,11 +1,13 @@
 import { familyFor, familyLabels, familySituations, parentalHelp } from "../lib/life-family";
+import { ageAtWeek } from "../lib/life-calendar";
 import type { Life } from "../lib/life-game";
+import { LifeFamilyPhoto } from "./life-family-photo";
 
 const atlasStep = 100 / 3;
 
-export function LifeFamily({ life }: { life: Life }) {
+export function LifeFamily({ life, week }: { life: Life; week: number }) {
   const family = familyFor(life);
-  const { situation, parents } = family.background;
+  const { situation, parents, siblings } = family.background;
   return <section className="game-family-panel" aria-labelledby="origin-family-title">
     <h3 id="origin-family-title">Famille d’origine</h3>
     <p className="hint">{familySituations[situation]}</p>
@@ -27,6 +29,21 @@ export function LifeFamily({ life }: { life: Life }) {
         </li>;
       })}
     </ul>
+    <h4 className="origin-siblings-title">Frères et sœurs</h4>
+    {siblings.length ? <ul className="origin-parents origin-siblings">
+      {siblings.map(sibling => {
+        const age = ageAtWeek(sibling.birthDate, week);
+        const sister = sibling.role === "sister";
+        return <li key={sibling.name}>
+          <LifeFamilyPhoto album="jeunes" cell={sibling.portrait}/>
+          <div>
+            <strong>{sibling.name}</strong>
+            <span>{sister ? "Sœur" : "Frère"} · {age} ans</span>
+            <span>{age >= 18 ? sibling.occupation : sister ? "Étudiante" : "Étudiant"}</span>
+          </div>
+        </li>;
+      })}
+    </ul> : <p className="hint">Enfant unique</p>}
     <dl className="game-budget">
       <div><dt>Milieu familial</dt><dd>{familyLabels[family.means]}</dd></div>
       {situation !== "orphan" && <div><dt>Lien avec la famille</dt><dd>{family.bond}/100</dd></div>}

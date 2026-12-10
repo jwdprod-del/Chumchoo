@@ -17,7 +17,7 @@ const overdraftLimit = -350;
 
 export type Employment = { status: "working" | "looking"; weeksWithoutWork: number };
 export type PetKind = "chat" | "chien" | "lapin";
-export type Pet = { kind: PetKind; health: number };
+export type Pet = { kind: PetKind; health: number; portraitSeed?: number };
 export type Trip = { name: string; due: number; transport: number; stay: number; other: number };
 export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number };

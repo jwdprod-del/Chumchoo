@@ -1,5 +1,5 @@
 import type { AdultLife } from "./life-adult";
-import { isBirthdayWeek } from "./life-calendar";
+import { birthDateFor, isBirthdayWeek, type BirthDate } from "./life-calendar";
 import type { Life } from "./life-game";
 import type { Transport } from "./life-long";
 import { occupations } from "./life-career-catalog";
@@ -10,7 +10,9 @@ type Means = "modest" | "middle" | "affluent";
 type FamilySituation = "motherFather" | "twoFathers" | "twoMothers" | "singleMother" | "singleFather" | "divorced" | "bereaved" | "orphan";
 type ParentRole = "mother" | "father";
 export type Parent = { role: ParentRole; name: string; occupation: string; means: Means; portrait: number; deceased: boolean };
-type FamilyBackground = { situation: FamilySituation; parents: Parent[] };
+type Sibling = { name: string; role: "brother" | "sister"; birthDate: BirthDate; occupation: string; portrait: number };
+type FamilyBackground = { situation: FamilySituation; parents: Parent[]; siblings?: Sibling[] };
+type FamilyOrigin = Pick<Life, "seed" | "name" | "countryCode" | "areaNames">;
 export type Family = { means: Means; bond: number; canHelp: boolean; background?: FamilyBackground };
 export const familySituations: Record<FamilySituation, string> = {
   motherFather: "Une mère et un père", twoFathers: "Deux pères", twoMothers: "Deux mères",
@@ -32,15 +34,46 @@ const fallbackNames: Record<ParentRole, string[]> = {
   father: ["Adam", "Amir", "Gabriel", "Samuel", "Elias", "Noé", "David"],
 };
 
-function familyBackground({ seed, name, countryCode, areaNames }: Pick<Life, "seed" | "name" | "countryCode" | "areaNames">,
+function originNames({ countryCode, areaNames }: FamilyOrigin) {
+  return [...new Set([...(countryCode ? traditionalNames[countryCode] ?? [] : []),
+    ...(areaNames ?? (countryCode ? localNames[countryCode] : undefined) ?? [])])];
+}
+
+const siblingCounts = [0, 1, 1, 1, 2, 2, 3];
+const firstJobs = occupations.filter(job => !job.qualified);
+const siblingNames = ["Camille", "Sacha", "Noa", "Charlie", "Lou", "Sam", "Alix", "Robin", "Andrea"];
+
+function siblingsFor(life: FamilyOrigin, parents: Parent[]): Sibling[] {
+  const local = originNames(life);
+  const usedNames = new Set([life.name, ...parents.map(parent => parent.name)]);
+  const portraits = { brother: [8, 10, 12, 14], sister: [9, 11, 13, 15] };
+  const count = siblingCounts[hash(life.seed ^ 78119) % siblingCounts.length];
+
+  return Array.from({ length: count }, (_, index) => {
+    const seed = hash(life.seed ^ Math.imul(index + 1, 78137));
+    const role = hash(seed ^ 78139) % 2 === 0 ? "brother" : "sister";
+    const available = local.filter(name => !usedNames.has(name));
+    const names = available.length ? available : siblingNames.filter(name => !usedNames.has(name));
+    const name = names[hash(seed ^ 78157) % names.length];
+    usedNames.add(name);
+    const faces = portraits[role];
+    const [portrait] = faces.splice(hash(seed ^ 78163) % faces.length, 1);
+    return {
+      name, role, portrait, birthDate: birthDateFor(seed, 15 + hash(seed ^ 78167) % 6),
+      occupation: firstJobs[hash(seed ^ 78173) % firstJobs.length].title,
+    };
+  });
+}
+
+function familyBackground(life: FamilyOrigin,
   means: Means, keepLivingParent: boolean): FamilyBackground {
+  const { seed, name } = life;
   const drawn = scenarios[hash(seed ^ 72601) % scenarios.length];
   const situation = keepLivingParent && drawn === "orphan" ? "bereaved" : drawn;
   const roles: ParentRole[] = situation === "singleMother" ? ["mother"] : situation === "singleFather" ? ["father"]
     : situation === "motherFather" ? pairs[0] : situation === "twoFathers" ? pairs[1] : situation === "twoMothers" ? pairs[2]
       : pairs[hash(seed ^ 72603) % pairs.length];
-  const local = [...new Set([...(countryCode ? traditionalNames[countryCode] ?? [] : []),
-    ...(areaNames ?? (countryCode ? localNames[countryCode] : undefined) ?? [])])];
+  const local = originNames(life);
   const lost = hash(seed ^ 72607) % roles.length;
   const usedNames = new Set([name]);
   const usedPortraits = new Set<number>();
@@ -65,10 +98,10 @@ function familyBackground({ seed, name, countryCode, areaNames }: Pick<Life, "se
     };
   });
 
-  return { situation, parents };
+  return { situation, parents, siblings: siblingsFor(life, parents) };
 }
 
-export function familyAtBirth(life: Pick<Life, "seed" | "name" | "countryCode" | "areaNames">): Family {
+export function familyAtBirth(life: FamilyOrigin): Family {
   const { seed } = life;
   const income = hash(seed ^ 72581) % 100;
   const means = income < 30 ? "modest" : income < 82 ? "middle" : "affluent";
@@ -78,9 +111,10 @@ export function familyAtBirth(life: Pick<Life, "seed" | "name" | "countryCode" |
     canHelp: background.situation !== "orphan" && hash(seed ^ 72589) % 100 < chanceOfHelp };
 }
 
-export function familyFor(life: Life): Family & { background: FamilyBackground } {
+export function familyFor(life: Life): Family & { background: FamilyBackground & { siblings: Sibling[] } } {
   const family = life.family ?? familyAtBirth(life);
-  return { ...family, background: family.background ?? familyBackground(life, family.means, Boolean(life.family)) };
+  const background = family.background ?? familyBackground(life, family.means, Boolean(life.family));
+  return { ...family, background: { ...background, siblings: background.siblings ?? siblingsFor(life, background.parents) } };
 }
 
 export function livingParents(life: Life, family = familyFor(life)) {
