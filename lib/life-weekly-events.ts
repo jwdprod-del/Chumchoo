@@ -1,3 +1,5 @@
+import { longState, retirementAge } from "./life-long";
+import { longEvent } from "./life-long-events";
 import type { AdultLife, Pet, PetKind, Trip } from "./life-adult";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { socialEvent } from "./life-social-events";
@@ -137,6 +139,7 @@ const holidayPlans = [
   { name: "Maison de vacances familiale · voiture", transport: 110, stay: 0, other: 115 },
   { name: "Location partagée · train", transport: 108, stay: 185, other: 125 },
   { name: "Hôtel · train", transport: 142, stay: 320, other: 135 },
+  { name: "Excursion en Norvège", transport: 230, stay: 195, other: 128 },
   { name: "Hôtel · avion", transport: 295, stay: 390, other: 165 },
 ];
 
@@ -170,9 +173,12 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
   if (week === 0) return installation;
+  const interrupt = longEvent(context, true);
+  if (interrupt) return interrupt;
+  const retired = life.age >= retirementAge;
   if (trip?.due === month && week % 4 === 1) return travelReview(trip);
-  if (work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return jobSearch(context);
-  if (work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
+  if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return jobSearch(context);
+  if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
   if (pet && pet.health <= 60 && !recent.slice(0, 1).includes("pet-sick")) return animalCare(pet, context);
   if (pet && week % 5 === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);
   if (state.health === "support" && !recent.slice(0, 2).includes("health")) return mentalHealth(state);
@@ -180,12 +186,15 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     return mentalHealth({ ...state, health: "stable" });
   }
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
+  const extended = longEvent(context);
+  if (extended) return extended;
   const relationship = socialEvent(context);
   if (relationship) return relationship;
-  const pool = [...everyday, ...incidents, drinks, housing];
-  if (!trip && !(life.age === 29 && (month - 1) % 12 >= 10)) pool.push(holidays(month));
+  const pool = [...everyday, ...incidents, drinks];
+  if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
+  if (!trip) pool.push(holidays(month));
   if (!pet) pool.push(adoption);
-  if (work.status === "working") pool.push(promotion);
+  if (!retired && work.status === "working") pool.push(promotion);
   const candidates = pool.filter(item => !recent.includes(item.id));
   return candidates[Math.floor(draw(1) * candidates.length)];
 }

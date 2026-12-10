@@ -58,7 +58,7 @@ const events: Record<Phase, Event[]> = {
 const firstNames = ["Nina", "Ilyes", "Lou", "Tom", "Sofia", "Noé", "Maya", "Sacha", "Alice", "Yanis", "Zoé", "Idris"];
 const jobs = ["Employé polyvalent", "Assistant administratif", "Technicien junior", "Agent d’accueil"];
 export const firstAge = 10;
-export const lastAge = 30;
+export { lastAge } from "./life-long";
 const adultAge = 18;
 
 export type Life = {

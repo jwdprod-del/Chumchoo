@@ -35,9 +35,11 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
   const change = (amount: number) => ({
     social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? spendTime(bond, week, amount) : bond) },
   });
+  const climbing = context.draw(476) < 0.32;
+  const invitation = climbing ? " propose une sortie accrobranche cette semaine." : " te propose de sortir cette semaine.";
   return withPerson(friend.person, event("friend-outing", "Une sortie avec " + name,
-    name + " te propose de sortir cette semaine. Tu peux aussi proposer de vous retrouver gratuitement.",
-    pay("Accepter la sortie", 27, "Cette sortie entretient votre amitié.", { ties: 6, resolve: () => change(17) }),
+    name + invitation + " Tu peux aussi proposer de vous retrouver gratuitement.",
+    pay(climbing ? "Accepter l’accrobranche" : "Accepter la sortie", climbing ? 36 : 27, "Cette sortie entretient votre amitié.", { ties: 6, resolve: () => change(17) }),
     decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { ties: 4, resolve: () => change(12) }),
     decide("Refuser la sortie", "Tu gardes ta soirée. Des refus répétés peuvent distendre le lien.", {
       resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? { ...bond, strength: Math.max(0, bond.strength - 7) } : bond) } }),

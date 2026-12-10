@@ -1,0 +1,37 @@
+import { alcoholLabel, childAge, physique, transportPlans, type LongLife } from "../lib/life-long";
+import { hash } from "../lib/life-social";
+import { LifePortrait } from "./life-portrait";
+
+export function LifeHousehold({ life, week }: { life: LongLife; week: number }) {
+  const { transport, home, children, arrival, care } = life;
+  return <section className="social-panel" aria-label="Famille et quotidien">
+    <h3>Famille et quotidien</h3>
+    <div className="social-slots">
+      {children.map(child => {
+        const age = childAge(child, week);
+        return <details key={child.born} className="social-slot">
+          <summary><LifePortrait seed={hash(child.born + child.name.charCodeAt(0))}/>
+            <span><strong>{child.name}</strong><small>{age === 0 ? "Bébé" : age + " ans"}</small></span></summary>
+          <div className="social-slot-body">
+            <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
+            {age >= 3 && age < 18 && <p className="hint">{child.privateSchool ? "École privée" : "École publique"}</p>}
+          </div>
+        </details>;
+      })}
+      {children.length < 5 && <div className="social-slot social-empty">
+        <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Case enfant disponible"}</p>
+      </div>}
+    </div>
+    <dl className="social-facts">
+      <div><dt>Tenue</dt><dd>{life.clothes}/100{life.warnedAt !== undefined ? " · rappel au travail" : ""}</dd></div>
+      <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
+      <div><dt>Tabac</dt><dd>{life.tobacco ? "Consommation active" : "Aucune habitude"}</dd></div>
+      <div><dt>Alcool</dt><dd>{alcoholLabel(life.alcohol)}</dd></div>
+      {transport && <div><dt>Transport</dt><dd>{transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
+      {home && <div><dt>Immobilier</dt><dd>{home.remaining ? "Propriétaire · " + home.remaining + " mensualités de prêt" : "Propriétaire sans prêt"}</dd></div>}
+      {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
+      {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}
+      {life.yetiFriend && <div><dt>Ami de voyage</dt><dd>Le Yéti</dd></div>}
+    </dl>
+  </section>;
+}

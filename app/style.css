@@ -231,3 +231,9 @@ dialog::backdrop { background: #24213b77; }
 .social-history { margin-top: .6rem; }
 .social-history ul { font-size: .85rem; padding-left: 1.2rem; }
 @media (max-width: 370px) { .social-slots { grid-template-columns: minmax(0, 1fr); } }
+
+.game-turn-balance { margin: -.55rem 0 .65rem; }
+@media (min-width: 721px) {
+  .game-grid > .game-main { grid-column: 2; grid-row: 1; }
+  .game-grid > .game-profile { grid-column: 1; grid-row: 1; }
+}
