@@ -1,3 +1,5 @@
+import { ageAtWeek, birthDateFor, weeksPerMonth, weeksPerYear } from "./life-calendar";
+import { birthdayGifts, familyAtBirth } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
@@ -5,8 +7,7 @@ import { adultEvents, pets } from "./life-weekly-events";
 import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
 import { advanceSocial, hasActiveRelationships, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
-export const weeksPerMonth = 4;
-const monthsPerYear = 12;
+export { weeksPerMonth } from "./life-calendar";
 const overdraftLimit = -350;
 
 export type Employment = { status: "working" | "looking"; weeksWithoutWork: number };
@@ -28,6 +29,7 @@ export type AdultLife = {
   sharedCosts?: number;
   social?: SocialState;
   work: Employment;
+  birthdayCarReceived?: boolean;
   pet?: Pet;
   trip?: Trip;
   stress: number;
@@ -41,7 +43,7 @@ export type AdultLife = {
 
 export function adultState(life: Life): AdultLife {
   return life.adult ?? {
-    week: (Math.max(life.age, startingAge) - startingAge) * monthsPerYear * weeksPerMonth,
+    week: (Math.max(life.age, startingAge) - startingAge) * weeksPerYear,
     opening: life.cash, spend: [], wages: 0, benefits: 0,
     work: { status: "working", weeksWithoutWork: 0 },
     stress: 0, health: "stable", recent: [],
@@ -114,8 +116,9 @@ export function choiceBlocked(life: Life, choice: WeeklyChoice) {
 const score = (value: number) => Math.min(100, Math.max(0, value));
 
 export function takeWeek(savedLife: Life, option: number): Life {
-  const life = startAtAdultAge(savedLife);
-  const state = adultState(life);
+  const resumed = startAtAdultAge(savedLife);
+  const state = adultState(resumed);
+  const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: resumed.family ?? familyAtBirth(resumed.seed) };
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);
   const choice = event.options[option];
@@ -125,8 +128,14 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const effect = choice.resolve?.(context);
   const cost = effect?.cost ?? choice.cost ?? 0;
   const immediate = (effect?.income ?? 0) - cost;
-  const spend = immediate === 0 ? state.spend : [...state.spend, { label: effect?.label ?? choice.expense ?? event.title, amount: immediate }];
-  let cash = life.cash + immediate;
+  const spend = immediate === 0 ? [...state.spend] : [...state.spend, { label: effect?.label ?? choice.expense ?? event.title, amount: immediate }];
+  const gifts = effect?.ended ? undefined : birthdayGifts(life, state, effect?.long?.transport ?? state.long?.transport);
+  for (const gift of gifts ?? []) {
+    if (gift.cash) spend.push({ label: "Anniversaire · " + gift.from, amount: gift.cash });
+  }
+  const birthdayCash = (gifts ?? []).reduce((total, gift) => total + (gift.cash ?? 0), 0);
+  const birthdayCar = gifts?.some(gift => gift.car) ?? false;
+  let cash = life.cash + immediate + birthdayCash;
   const previous = state.work;
   const retired = life.age >= retirementAge;
   const employed = !retired && previous.status === "working";
@@ -152,14 +161,19 @@ export function takeWeek(savedLife: Life, option: number): Life {
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0));
   const well = score(life.well + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0));
-  const nextLife = { ...life, job: effect?.job ?? life.job, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
+  const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
   const adult: AdultLife = {
     ...state, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip, stress,
     health: effect?.health ?? state.health, ended: effect?.ended, ending: effect?.ending,
-    long: evolveLong(longState(state.long), effect?.long, state.week),
+    birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
+    long: evolveLong(longState(state.long), birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
   };
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
+  if (gifts) {
+    note += gifts.length ? " Pour ton anniversaire, " + gifts.map(gift => gift.from + " · " + (gift.cash ? gift.cash + " €" : gift.description)).join(", ") + "."
+      : " Tu passes ton anniversaire sans cadeau cette année.";
+  }
   if (when.weekInMonth === weeksPerMonth && !adult.ended) {
     const expanded = longState(adult.long);
     const charges = recurringCharges({ ...nextLife, adult }, adult, state.week, sharedCosts);
@@ -197,8 +211,8 @@ export function takeWeek(savedLife: Life, option: number): Life {
     adult.partnerWages = 0;
     adult.sharedCosts = 0;
   }
-  const age = startingAge + Math.floor(adult.week / (weeksPerMonth * monthsPerYear));
-  if (age === retirementAge && !retired) note += " Tu passes à la retraite. Ta pension simulée commencera le mois prochain.";
+  const age = ageAtWeek(life.birthDate, adult.week);
+  if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   return {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0)),
     ties: score(life.ties + (choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),

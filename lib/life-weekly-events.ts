@@ -1,3 +1,4 @@
+import { familyAtBirth, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
 import { longEvent } from "./life-long-events";
 import type { AdultLife, Pet, PetKind, Trip } from "./life-adult";
@@ -169,6 +170,21 @@ const housing = event("housing", "Un logement partagé se libère", "{companion}
   pay("Déménager et réduire le loyer de 75 € par mois", 190, "Ton nouveau logement réduit le loyer à venir.", { resolve: ({ life }) => ({ rent: Math.max(265, life.rent - 75), label: "Frais de déménagement" }) }),
   decide("Garder mon logement actuel", "Tu conserves ton logement et ton loyer.", { well: 3 }));
 
+function parentsEvent(context: AdultContext) {
+  const { life } = context;
+  const family = life.family ?? familyAtBirth(life.seed);
+  const help = parentalHelp(life, family) && life.cash < 0;
+  const amount = family.means === "affluent" ? 220 : family.means === "middle" ? 75 : 20;
+  return event("family-contact", "Nouvelles de tes parents", "Tes parents prennent de tes nouvelles. Tu peux entretenir le lien ou leur parler de ton budget.",
+    decide("Prendre le temps de discuter", "Vous échangez et le lien familial se renforce.", { resolve: () => ({ family: { ...family, bond: Math.min(100, family.bond + 9) } }) }),
+    ...(help ? [decide("Demander un coup de pouce", "Tes parents te donnent " + amount + " € pour ce mois-ci.", {
+      resolve: () => ({ income: amount, label: "Aide ponctuelle des parents" }),
+    })] : []),
+    decide("Remettre la conversation à plus tard", "Tu gardes ton temps cette semaine. Le lien familial se relâche un peu.", {
+      resolve: () => ({ family: { ...family, bond: Math.max(0, family.bond - 3) } }),
+    }));
+}
+
 export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
@@ -188,6 +204,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const extended = longEvent(context);
   if (extended) return extended;
+  if (week > 5 && life.age < 66 && !recent.includes("family-contact") && draw(7867) < 0.075) return parentsEvent(context);
   const relationship = socialEvent(context);
   if (relationship) return relationship;
   const pool = [...everyday, ...incidents, drinks];

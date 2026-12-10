@@ -269,3 +269,7 @@ dialog::backdrop { background: #24213b77; }
 .expense-review-footer { position: sticky; bottom: 0; background: #e8ddff; padding: .75rem 1.15rem; border-top: 1px solid #cbb8eb; }
 .expense-totals p { margin: 0 0 .2rem; }
 .expense-review-footer .actions { margin-top: .55rem; }
+
+
+.game-birthday { margin: .7rem 0 1rem; padding: .65rem .85rem; border-inline-start: .25rem solid #8060c9; border-radius: .45rem; background: #f0e5fc; }
+.game-birthday p { margin: .15rem 0 0; font-size: .88rem; }

@@ -6,6 +6,8 @@ import { adultState, calendar, choiceBlocked, situation, takeWeek, weeksPerMonth
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeHousehold } from "./life-household";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
+import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
+import { familyAtBirth, familyLabels, parentalHelp } from "../lib/life-family";
 import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
@@ -71,6 +73,9 @@ export function LifeGame() {
   </section>;
 
   const when = calendar(adult.week);
+  const birth = life.birthDate ?? birthDateFor(life.seed, life.age, adult.week);
+  const family = life.family ?? familyAtBirth(life.seed);
+  const birthday = Boolean(event && isBirthdayWeek(birth, adult.week));
   const long = longState(adult.long);
   const retired = life.age >= retirementAge;
   const last = life.journal.find(entry => entry.week !== undefined);
@@ -97,6 +102,7 @@ export function LifeGame() {
             disabled={pending} onClick={() => setReview(true)}>Réviser mes dépenses</button>}
         </div>
         {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
+        {birthday && <div className="game-birthday"><strong>Anniversaire de {life.name}</strong><p>Cette semaine, tes proches peuvent penser à toi. Les cadeaux éventuels apparaîtront après ton choix.</p></div>}
         <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{event?.title ?? "Bilan de cette vie"}</h2>
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
         {event ? <>
@@ -130,6 +136,12 @@ export function LifeGame() {
     <aside className="card game-profile">
       <div className="game-identity"><LifePortrait seed={life.seed}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <SelfProfile person={life}/>
+      <dl className="game-budget game-family-profile">
+        <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
+        <div><dt>Milieu familial</dt><dd>{familyLabels[family.means]}</dd></div>
+        <div><dt>Lien avec les parents</dt><dd>{family.bond}/100</dd></div>
+        <div><dt>Aide financière familiale</dt><dd>{parentalHelp(life, family) ? "Possible" : "Non disponible"}</dd></div>
+      </dl>
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
         <div><dt>Situation</dt><dd>{retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>

@@ -1,3 +1,4 @@
+import type { Family } from "./life-family";
 import type { LongLife } from "./life-long";
 import type { Life } from "./life-game";
 import type { Person, SocialState } from "./life-social";
@@ -8,6 +9,7 @@ type Effects = {
   cost?: number; income?: number; label?: string; note?: string;
   work?: Employment; job?: string; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;
+  family?: Family;
   long?: Partial<LongLife>;
   ending?: string;
   well?: number; stress?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];

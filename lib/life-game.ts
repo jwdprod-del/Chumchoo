@@ -1,3 +1,5 @@
+import { birthDateFor, type BirthDate } from "./life-calendar";
+import { familyAtBirth, type Family } from "./life-family";
 import type { AdultLife } from "./life-adult";
 import { localNames, traditionalNames } from "./life-names";
 import { newLandscape, type Landscape } from "./life-landscape";
@@ -18,6 +20,8 @@ export type Life = {
   countryCode?: string;
   job: string;
   age: number;
+  birthDate?: BirthDate;
+  family?: Family;
   cash: number;
   pay: number;
   rent: number;
@@ -60,7 +64,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   return {
     seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape), job: jobs[draw(jobs.length)],
-    age: startingAge, cash: 80 + 20 * draw(5), pay: 1220 + 25 * draw(12),
+    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth(seed), cash: 80 + 20 * draw(5), pay: 1220 + 25 * draw(12),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],
   };

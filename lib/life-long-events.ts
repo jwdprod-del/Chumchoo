@@ -1,3 +1,4 @@
+import { ageAtWeek, birthDateFor } from "./life-calendar";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { childAge, lastAge, longState, retirementAge, transportPlans, type Transport } from "./life-long";
 import { sharesHousehold } from "./life-social";
@@ -120,7 +121,8 @@ function laterLife(context: AdultContext) {
   const aging = Math.max(0, life.age - 67);
   const baseRisk = (aging * aging) / 57000;
   const habitsRisk = long.exposures / 210000 + (long.condition ? 0.003 : 0);
-  if (life.age >= lastAge - 1 && state.week % 48 === 47 || life.age >= 65 && draw(9055) < Math.max(0.00015, baseRisk + habitsRisk - long.fitness / 30000)) {
+  const reachesAgeLimit = life.age >= lastAge - 1 && ageAtWeek(life.birthDate ?? birthDateFor(life.seed, life.age, state.week), state.week + 1) >= lastAge;
+  if (reachesAgeLimit || life.age >= 65 && draw(9055) < Math.max(0.00015, baseRisk + habitsRisk - long.fitness / 30000)) {
     const ending = long.condition ? "Complications d’une maladie " + long.condition : "Fin de vie liée à l’âge";
     return event("end-of-life", "Le dernier chapitre", "La vie du personnage arrive à son terme. Le dernier bilan garde une trace des choix qui ont façonné son parcours.",
       decide("Voir le bilan de cette vie", ending + ".", { resolve: () => ({ ended: "life", ending }) }));
