@@ -18,7 +18,7 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
     <header className="top"><div className="wrap header">
       <Link href="/" className="brand"><span aria-hidden="true">✦</span> chumchoo<span className="dot">.</span></Link>
       <nav aria-label="Navigation principale">{navigation.map(([name, path]) => <Link key={path} href={path}>{name}</Link>)}</nav>
-      <Link href="/compte" className="button outline">Mon espace <span aria-hidden="true">↗</span></Link>
+      <Link href="/compte" className="button account-link">Mon espace</Link>
     </div></header>
     <main id="content">{children}</main>
     <footer><div className="wrap footer">

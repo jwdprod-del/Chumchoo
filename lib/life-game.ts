@@ -1,3 +1,5 @@
+import { fallbackOrigins, type LifeOrigin } from "./life-origin";
+
 export type Choice = {
   label: string;
   money?: number;
@@ -14,7 +16,7 @@ type Phase = "childhood" | "teen" | "adult";
 
 const events: Record<Phase, Event[]> = {
   childhood: [
-    { title: "Le vélo de la rue", story: "Ton ami {friend} veut remettre en route un vieux vélo avec toi.", options: [
+    { title: "Le vélo de la rue", story: "{companion} veut remettre en route un vieux vélo avec toi.", options: [
       { label: "Apprendre à le réparer ensemble", skills: 8, ties: 5, note: "Tu apprends à te débrouiller avec quelques outils." },
       { label: "Demander un coup de main et organiser une balade", well: 8, ties: 6, note: "Vous trouvez de l’aide et profitez de la balade." },
     ] },
@@ -24,11 +26,11 @@ const events: Record<Phase, Event[]> = {
     ] },
     { title: "La somme de départ", story: "On te donne un peu d’argent pour ton anniversaire.", options: [
       { label: "Mettre 40 € de côté", money: 40, skills: 3, note: "Tu commences ta première réserve." },
-      { label: "Choisir un souvenir avec {friend}", well: 8, ties: 5, note: "Tu t’offres un moment dont tu te souviendras." },
+      { label: "Choisir un souvenir avec {companion}", well: 8, ties: 5, note: "Tu t’offres un moment dont tu te souviendras." },
     ] },
     { title: "Le repas du samedi", story: "On te propose de choisir le menu et de préparer la liste de courses.", options: [
       { label: "Préparer un repas avec les ingrédients disponibles", skills: 9, ties: 2, note: "Tu apprends à cuisiner avec ce que tu as sous la main." },
-      { label: "Inviter {friend} à cuisiner avec toi", skills: 4, ties: 7, note: "Vous cuisinez ensemble et partagez le repas." },
+      { label: "Inviter {companion} à cuisiner avec toi", skills: 4, ties: 7, note: "Vous cuisinez ensemble et partagez le repas." },
     ] },
   ],
   teen: [
@@ -40,13 +42,13 @@ const events: Record<Phase, Event[]> = {
       { label: "Faire quelques petits services rémunérés", money: 100, skills: 5, well: -3, note: "Tu mets 100 € de côté et apprends à t’organiser." },
       { label: "Préparer un projet avec tes amis", well: 8, ties: 7, note: "Le projet te laisse de bons souvenirs et renforce tes liens." },
     ] },
-    { title: "Une sortie qui coûte cher", story: "{friend} te propose une sortie à 35 € que tu n’avais pas prévue.", options: [
+    { title: "Une sortie qui coûte cher", story: "{companion} te propose une sortie à 35 € que tu n’avais pas prévue.", options: [
       { label: "Proposer une activité gratuite", skills: 5, ties: 4, note: "Vous passez du temps ensemble en gardant ton épargne." },
       { label: "Accepter la sortie et vérifier ta réserve", money: -35, well: 6, ties: 5, note: "Tu profites de la sortie et vois le coût sur ta réserve." },
     ] },
     { title: "Le départ approche", story: "Tu peux commencer à organiser tes papiers et tes dépenses avec un proche.", options: [
       { label: "Préparer une liste et un premier budget", skills: 12, well: 2, note: "Tu commences à distinguer les dépenses régulières et les achats d’installation." },
-      { label: "Demander à {friend} de chercher des solutions avec toi", ties: 10, skills: 4, note: "Tu sais à qui parler si une difficulté arrive." },
+      { label: "Demander à {companion} de chercher des solutions avec toi", ties: 10, skills: 4, note: "Tu sais à qui parler si une difficulté arrive." },
     ] },
   ],
   adult: [
@@ -54,7 +56,7 @@ const events: Record<Phase, Event[]> = {
       { label: "Acheter l’essentiel d’occasion · 160 €", money: -160, skills: 6, note: "Le mobilier d’occasion te permet de couvrir les besoins essentiels." },
       { label: "T’équiper neuf immédiatement · 480 €", money: -480, well: 10, note: "Ton logement est équipé plus vite. La dépense pèse sur ta caisse." },
     ] },
-    { title: "Une proposition de colocation", story: "{friend} te propose un logement partagé qui réduirait ta part de loyer.", options: [
+    { title: "Une proposition de colocation", story: "{companion} te propose un logement partagé qui réduirait ta part de loyer.", options: [
       { label: "Emménager · 180 € de frais, puis −85 €/mois", money: -180, rent: -85, ties: 6, note: "Ta part de loyer baisse durablement et vous partagez les espaces communs." },
       { label: "Garder ton logement", well: 6, note: "Tu conserves ton indépendance et ton loyer actuel." },
     ] },
@@ -82,7 +84,7 @@ const events: Record<Phase, Event[]> = {
       { label: "Prendre le poste · +95 €/mois", pay: 95, well: -10, skills: 6, note: "Ton salaire monte. Le rythme plus soutenu a un effet sur ton bien-être." },
       { label: "Garder ton poste et tes horaires", well: 9, ties: 3, note: "Tu privilégies une organisation qui te laisse du temps." },
     ] },
-    { title: "Un repas qui rassemble", story: "{friend} propose de retrouver la bande après une période chargée.", options: [
+    { title: "Un repas qui rassemble", story: "{companion} propose de retrouver la bande après une période chargée.", options: [
       { label: "Organiser un repas à la maison · 35 €", money: -35, ties: 9, skills: 3, note: "Tu revois tes amis avec un repas simple et un budget maîtrisé." },
       { label: "Prévoir une sortie avec tout le monde · 115 €", money: -115, ties: 9, well: 7, note: "Tout le monde se retrouve. Tu avais réservé une partie du budget à cette sortie." },
     ] },
@@ -102,7 +104,6 @@ const events: Record<Phase, Event[]> = {
 };
 
 const firstNames = ["Nina", "Ilyes", "Lou", "Tom", "Sofia", "Noé", "Maya", "Sacha", "Alice", "Yanis", "Zoé", "Idris"];
-const cities = ["Angers", "Dijon", "Tours", "Brest", "Poitiers", "Limoges"];
 const jobs = ["Employé polyvalent", "Assistant administratif", "Technicien junior", "Agent d’accueil"];
 export const firstAge = 10;
 export const lastAge = 30;
@@ -111,8 +112,10 @@ const adultAge = 18;
 export type Life = {
   seed: number;
   name: string;
-  friend: string;
+  companion?: string;
+  friend?: string; // Saved by the first version of the game.
   city: string;
+  countryCode?: string;
   job: string;
   age: number;
   cash: number;
@@ -133,13 +136,21 @@ function random(seed: number) {
   };
 }
 
-export function startLife(seed: number, previous?: Life): Life {
+export function eventText(text: string, life: Life) {
+  return text.replace(/\{(?:companion|friend)\}/g, (_token, offset: number) =>
+    life.companion ?? life.friend ?? (offset === 0 ? "Quelqu’un" : "quelqu’un"));
+}
+
+export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): Life {
   const draw = random(seed);
-  const names = firstNames.filter(name => name !== previous?.name && name !== previous?.friend);
+  const names = firstNames.filter(name => name !== previous?.name && name !== (previous?.companion ?? previous?.friend));
   const name = names.splice(draw(names.length), 1)[0];
-  const places = cities.filter(city => city !== previous?.city);
+  const companion = names[draw(names.length)];
+  const places = fallbackOrigins.filter(place => place.city !== previous?.city);
+  const fallback = places[draw(places.length)];
+  const place = origin && origin.city !== previous?.city ? origin : fallback;
   return {
-    seed, name, friend: names[draw(names.length)], city: places[draw(places.length)], job: jobs[draw(jobs.length)],
+    seed, name, companion, ...place, job: jobs[draw(jobs.length)],
     age: firstAge, cash: 80 + 20 * draw(5), pay: 1220 + 25 * draw(12),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],

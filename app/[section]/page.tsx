@@ -13,6 +13,10 @@ const contact = contactEmail
   : <span>Adresse e-mail en cours de confirmation.</span>;
 const links = (items: ReadonlyArray<readonly [string, string]>) => <div className="actions">{items.map(([name, path]) => <Link key={path} className="button outline" href={path}>{name} ↗</Link>)}</div>;
 
+const spaceLinks = (items: ReadonlyArray<readonly [string, string]>) => <ul className="space-links">
+  {items.map(([name, path]) => <li key={path}><Link href={path}>{name}</Link></li>)}
+</ul>;
+
 type Section = { title: string; description: string; content: ReactNode; index?: boolean };
 const sections: Record<string, Section> = {
   demarrer: { title: "Prépare ta vie en autonomie", description: "Choisis ce que tu veux préparer, puis lance ta première simulation.", content: <Profile/> },
@@ -30,9 +34,9 @@ const sections: Record<string, Section> = {
     <p className="hint">Les profils publics et les échanges entre membres sont en préparation.</p>
   </section> },
   compte: { title: "Mon espace", description: "Retrouve ta simulation, ta progression et les réglages de ton profil.", content: <div className="grid">
-    <section className="card"><h2>Ma simulation</h2>{links([["Mon profil", "/profil"], ["Ma progression", "/progression"], ["Mode jeu", "/jeu-de-vie"], ["Scénarios", "/scenarios"], ["Mon coach", "/coach"], ["Quiz", "/quiz"], ["Communauté", "/communaute"]])}</section>
-    <section className="card"><h2>Mon compte</h2><p>Le compte en ligne sera disponible après la connexion du service d’authentification.</p>{links([["Créer un compte", "/inscription"], ["Se connecter", "/connexion"]])}</section>
-    <section className="card"><h2>Mon abonnement</h2><p>Tu utilises l’accès gratuit de la version test.</p>{links([["Voir les offres", "/abonnement"], ["Gérer l’abonnement", "/mon-abonnement"]])}</section>
+    <section className="card"><h2>Ma simulation</h2>{spaceLinks([["Mon profil", "/profil"], ["Ma progression", "/progression"], ["Mode jeu", "/jeu-de-vie"], ["Scénarios", "/scenarios"], ["Mon coach", "/coach"], ["Quiz", "/quiz"], ["Communauté", "/communaute"]])}</section>
+    <section className="card"><h2>Mon compte</h2><p>Le compte en ligne sera disponible après la connexion du service d’authentification.</p>{spaceLinks([["Créer un compte", "/inscription"], ["Se connecter", "/connexion"]])}</section>
+    <section className="card"><h2>Mon abonnement</h2><p>Tu utilises l’accès gratuit de la version test.</p>{spaceLinks([["Voir les offres", "/abonnement"], ["Gérer l’abonnement", "/mon-abonnement"]])}</section>
   </div> },
   inscription: { title: "Créer un compte", description: "Retrouve bientôt ton espace Chumchoo sur plusieurs appareils.", content: <section className="card narrow"><h2>Inscription en préparation</h2><p>Pour tester dès maintenant, crée ton profil local directement dans ton navigateur.</p>{links([["Créer mon profil de test", "/demarrer"], ["J’ai déjà un compte", "/connexion"], ["Confidentialité", "/confidentialite"]])}</section> },
   connexion: { title: "Se connecter", description: "Accède à ton espace Chumchoo.", content: <section className="card narrow"><h2>Connexion en ligne en préparation</h2><p>Tu peux accéder à ta simulation enregistrée sur ce navigateur.</p>{links([["Continuer sur cet appareil", "/compte"], ["Mot de passe oublié", "/mot-de-passe-oublie"]])}</section> },

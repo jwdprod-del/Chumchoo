@@ -1,0 +1,57 @@
+import type { CSSProperties } from "react";
+
+const skins = ["#f1bb92", "#d89463", "#a76443", "#74422d", "#f7d1aa", "#bd7951"];
+const hairColors = ["#30253d", "#774235", "#a65432", "#402b29", "#e7b961", "#292834"];
+const shirts = ["#3965dd", "#197457", "#b7476b", "#784fb5", "#a45e13", "#317b8e"];
+const backdrops = ["#fcd783", "#b7e9ae", "#a8dafa", "#efbde5", "#c5bcff", "#ffae91"];
+
+const head = [
+  "............", "............", "...ffffff...", "..ffffffff..",
+  "..ffffffff..", ".ffffffffff.", ".ffffffffff.", "..ffffffff..",
+  "...ffffff...", "....ffff....", "..sssffsss..", ".ssssssssss.",
+];
+const hairstyles = [
+  ["...hhhhhh...", "..hhhhhhhh..", "..hhhhhhhh..", "..hh....hh..", "..h......h..", "..h......h.."],
+  ["....h.hh....", "...hhhhhh...", "..hhhhhhhh..", ".hhhhhhh.h..", "..hh.....h..", "..h......h.."],
+  ["...hhhhhh...", "..hhhhhhhh..", ".hhhhhhhhhh.", ".hh......hh.", ".hh......hh.", ".h........h."],
+  ["....hhhh....", "...hhhhhh...", "..hhhhhhhh..", "..hhhhh.hh..", "..h......h..", "............"],
+  ["...h...h....", "..hhhhhhhh..", ".hhhhhhhhhh.", ".hhhh...hhh.", ".hh......hh.", ".h........h."],
+  ["............", "...hhhhhh...", "..hhhhhhhh..", "..hhhhhhhh..", "..h......h..", "............"],
+];
+
+export function LifePortrait({ seed }: { seed: number }) {
+  const pattern = hairstyles[seed % hairstyles.length];
+  const palette: Record<string, string> = {
+    h: hairColors[Math.floor(seed / 7) % hairColors.length],
+    f: skins[Math.floor(seed / 43) % skins.length],
+    s: shirts[Math.floor(seed / 179) % shirts.length],
+    o: "#24213b",
+    w: "#fff1df",
+    m: "#8d4148",
+    a: "#fff2af",
+  };
+  const glasses = Math.floor(seed / 19) % 4 === 0;
+  const earring = Math.floor(seed / 61) % 3 === 0;
+  const pixels = head.flatMap((row, y) => [...row].flatMap((shade, x) => {
+    let color = pattern[y]?.[x] === "h" ? "h" : shade;
+    if (y === 5 && (x === 4 || x === 7)) color = "o";
+    if (glasses && ((y === 4 || y === 6) && (x === 4 || x === 7) || y === 5 && (x === 3 || x === 5 || x === 6 || x === 8))) color = "o";
+    if (y === 7 && (x === 5 || x === 6)) color = seed % 2 ? "m" : "w";
+    if (earring && x === 10 && y === 6) color = "a";
+    return color === "." ? [] : [`calc(var(--pixel) * ${x}) calc(var(--pixel) * ${y}) 0 ${palette[color]}`];
+  }));
+  const style = {
+    "--portrait-bg": backdrops[Math.floor(seed / 11) % backdrops.length],
+    "--portrait-pixels": pixels.join(", "),
+  } as CSSProperties;
+  return <span aria-hidden="true" className="life-portrait" style={style}><i/></span>;
+}
+
+export function LifeScene({ stage, seed, companion }: { stage: "child" | "teen" | "adult"; seed: number; companion?: number }) {
+  return <div className="life-scene" data-stage={stage} aria-hidden="true">
+    <i className="scene-sun"/><i className="scene-cloud"/>
+    <div className="scene-skyline"><i/><i/><i/><i/><i/><i/><i/></div>
+    <div className="scene-ground"/>
+    <div className="scene-cast"><LifePortrait seed={seed}/>{companion !== undefined && <LifePortrait seed={companion}/>}</div>
+  </div>;
+}
