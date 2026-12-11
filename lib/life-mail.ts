@@ -102,11 +102,11 @@ export function mailEvent({ life, state, draw }: AdultContext): WeeklyEvent | un
   const amount = mail.kind === "credit" ? (mail.subject === "Un petit héritage" ? 350 : 30) + Math.floor(draw(95204) * 11) * 15 : 8 + Math.floor(draw(95205) * 14);
   const title = mail.channel + " · " + mail.subject;
   const archive = (choice: string) => ({ id: mail.id, title, note: mail.story + " " + choice, week: state.week });
-  const reply = (label: string, note: string, well = 0, income = 0, cost?: number, ties = 0, block = false) =>
-    decide(label, note, { well, cost, ties, resolve: () => ({ income, correspondence: archive(note), blockedCorrespondent: block ? ex?.name : undefined }) });
+  const reply = (label: string, note: string, well = 0, income = 0, cost?: number, ties = 0, block = false, karma = 0) =>
+    decide(label, note, { well, cost, ties, karma, resolve: () => ({ income, correspondence: archive(note), blockedCorrespondent: block ? ex?.name : undefined }) });
   const options = {
     credit: [reply("Récupérer " + amount + " €", "Le versement figure au budget.", 3, amount), reply("Classer le message", "Tu classes le message sans demander le versement.")],
-    expense: [reply("Participer", "Tu participes et ta contribution est inscrite dans le budget.", 4, 0, amount, 2), reply("Passer mon tour", "Tu passes ton tour.")],
+    expense: [reply("Participer", "Tu participes et ta contribution est inscrite dans le budget.", 4, 0, amount, 2, false, mail.subject === "Le quartier a besoin d’un coup de main" ? 6 : 0), reply("Passer mon tour", "Tu passes ton tour.")],
     personal: [reply("Répondre au message", "Tu prends le temps de répondre.", 2, 0, undefined, 2), reply("Classer sans répondre", "Tu gardes le message dans tes archives.")],
     spam: [reply("Signaler comme indésirable", "Le message est marqué comme spam."), reply("Supprimer", "Tu supprimes le message.")],
     safety: [reply(mail.channel === "E-mail" ? "Garder une copie et bloquer" : "Garder une copie et signaler", mail.channel === "E-mail" ? "Tu conserves le message et bloques l’adresse." : "Tu conserves la lettre et signales les courriers répétés.", 2, 0, undefined, 0, true), reply("En parler à un proche", "Tu racontes ce qui se passe à une personne de confiance.", 3), reply("Ne pas répondre", "Tu gardes le silence.")],

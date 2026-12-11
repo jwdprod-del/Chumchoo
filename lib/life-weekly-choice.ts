@@ -35,7 +35,7 @@ export type WeeklyChoice = {
   numberPrompt?: boolean;
   dialoguePrompt?: boolean;
   care?: Care;
-  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext, input: string) => Effects;
+  well?: number; skills?: number; ties?: number; karma?: number; resolve?: (context: AdultContext, input: string) => Effects;
 };
 export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; autoChoice?: number };
 

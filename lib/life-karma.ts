@@ -25,7 +25,7 @@ export function karmaEvent({ life, state, draw }: AdultContext) {
       decide(charity ? "Consacrer un peu de temps à la collecte" : "Écouter et proposer une autre forme d’aide", "Tu donnes un peu de ton temps.", {
         ties: 2, resolve: () => ({ karma: 5 }),
       }),
-      decide("Passer mon chemin", "Tu gardes ton argent pour tes autres dépenses."));
+      decide("Passer mon chemin", "Tu ignores la demande et poursuis ton chemin.", { karma: -3 }));
   }
   if (karma >= 20 && !recent.includes("karma-thanks") && draw(92067) < .022 + karma / 1800) {
     return event("karma-thanks", "Un coup de pouce en retour", "Des personnes du quartier ont apprécié ton aide. On te propose une petite mission payée ou une initiation offerte.",

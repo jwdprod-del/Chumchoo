@@ -118,7 +118,7 @@ export function quirkyEvent({ state, draw }: AdultContext, classics: WeeklyEvent
       ["Raconter la scène à un proche", "Vous riez ensemble de cette drôle de journée."],
     ];
     const [label, note] = reactions[index % reactions.length];
-    return event("quirky-" + (index + 1), title, story, decide(label, note, { well: 3 + index % 4 }),
+    return event("quirky-" + (index + 1), title, story, decide(label, note, { well: 3 + index % 4, karma: index % reactions.length === 1 ? 3 : undefined }),
       decide("Passer mon chemin", "Tu gardes un souvenir de la scène et poursuis ta journée."));
   })];
   const fresh = options.filter(item => !seen.has(item.id));

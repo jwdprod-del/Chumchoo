@@ -28,12 +28,17 @@ export function lotteryDraw(numbers: number[], roll: number, seed: number) {
 const format = new Intl.NumberFormat("fr-FR");
 const show = (numbers: number[]) => numbers.join(" · ");
 
-export function lotteryResult({ life, state }: AdultContext) {
-  const long = longState(state.long);
-  const ticket = long.lotteryTicket;
+export function dueLottery(life: AdultContext["life"], state: AdultContext["state"]) {
+  const ticket = state.long?.lotteryTicket;
   if (!ticket || state.week <= ticket.week) return;
   const seed = hash(life.seed ^ Math.imul(ticket.week + 1, 34781));
-  const result = lotteryDraw(ticket.numbers, seed % 100, hash(seed ^ 34783));
+  return { ticket, result: lotteryDraw(ticket.numbers, seed % 100, hash(seed ^ 34783)) };
+}
+
+export function lotteryResult({ life, state }: AdultContext) {
+  const draw = dueLottery(life, state);
+  if (!draw) return;
+  const { ticket, result } = draw;
   return event("lottery-result", "Les résultats du loto", "Ta grille : " + show(ticket.numbers) + ". Tirage : " + show(result.numbers) + ". "
     + (result.prize ? "Gain fictif : " + format.format(result.prize) + " €." : "Cette grille ne rapporte rien."),
   decide("Consulter le résultat", result.prize ? "Ton gain de " + format.format(result.prize) + " € entre dans ton budget." : "Ton ticket ne rapporte aucun gain.", {

@@ -38,7 +38,7 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
       return fantasyPetGift(context, "frimousse", remaining) ?? event("story-yeti-wedding", "Un mariage à flanc de montagne",
         "Tu arrives au mariage du Yéti. Le gâteau fond moins vite que prévu et le DJ a apporté uniquement des cloches de vache.",
         decide("Danser jusqu’au dernier morceau", "Le Yéti te confie le bonnet officiel de la fête.", { well: 10, ties: 7, resolve: () => clear }),
-        decide("Aider à servir le gâteau", "Tu deviens la seule personne de la soirée capable de couper une génoise gelée.", { skills: 5, well: 6, resolve: () => clear }));
+        decide("Aider à servir le gâteau", "Tu deviens la seule personne de la soirée capable de couper une génoise gelée.", { skills: 5, well: 6, karma: 3, resolve: () => clear }));
     case "alien-delivery":
       return fantasyPetGift(context, "bullune", remaining) ?? event("story-alien-delivery", "Un colis venu d’ailleurs",
         "Le martien à qui tu as expliqué le bus t’envoie un composteur marqué « retour sur Terre ». Une pièce jointe demande s’il faut aussi composter les soucoupes.",

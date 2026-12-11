@@ -80,7 +80,7 @@ function chapterEvent({ draw }: AdultContext, arc: Adventure) {
   const condition = conditions[variant];
   const id = "adventure-" + arc.world + "-" + arc.chapter + "-" + variant;
   const finalChapter = arc.chapter === world.chapters.length - 1;
-  const advance = (label: string, note: string, changes: Partial<Adventure>) => decide(label, note, {
+  const advance = (label: string, note: string, changes: Partial<Adventure>, karma?: number) => decide(label, note, { karma,
     resolve: () => {
       const survival = { ...arc, ...changes, chapter: arc.chapter + 1 };
       const vitality = Math.min(100, Math.max(0, survival.vitality));
@@ -112,7 +112,7 @@ function chapterEvent({ draw }: AdultContext, arc: Adventure) {
     items: [...arc.items.filter(item => item !== carrying), ...(arc.items.includes(world.relic) ? [] : [world.relic])],
   }) : advance("Rejoindre " + world.character.split(",")[0] + " et aider le groupe", world.character + ", te guide jusqu’au prochain lieu.", {
     vitality: travelling + 3, supplies: arc.supplies + (variant === 1 ? 0 : 1), allies: arc.allies + 1,
-  });
+  }, 4);
   return event(id, place + " · " + condition.label, scene + " " + condition.situation, explore, rest, trade);
 }
 

@@ -123,7 +123,7 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
     decide("Décliner et garder la soirée pour moi", "Tu prends du temps pour toi. La relation perd un peu de proximité.", {
       resolve: () => ({ social: { ...outing(0).social, partner: { ...partner, strength: Math.max(0, partner.strength - (score >= 75 ? 5 : 9)) } } }),
     }),
-    decide("Répondre que ses envies n’ont aucune importance", "Ton partenaire se sent ignoré et vous vous disputez.", {
+    decide("Répondre que ses envies n’ont aucune importance", "Ton partenaire se sent ignoré et vous vous disputez.", { karma: -5,
       ties: -9,
       resolve: () => ({ social: { ...outing(0).social, partner: reactToConflict(partner, week, -22, 2) } }),
     }), status === "married" ? divorce : split));

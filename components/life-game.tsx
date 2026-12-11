@@ -2,7 +2,9 @@
 import { AdventureStatus, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
 import { investigationClues } from "../lib/life-investigations";
 import type { Landscape } from "../lib/life-landscape";
-import { LotteryDialog } from "./life-lottery";
+import { FitPages } from "./fit-pages";
+import { dueLottery } from "../lib/life-lottery";
+import { LotteryDialog, LotteryResultDialog } from "./life-lottery";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
@@ -138,6 +140,7 @@ export function LifeGame() {
   const justiceFile = adult.justice?.case;
   const trip = adult.trip;
   const vacationWeeks = trip?.returns === undefined ? trip && tripWeeks(trip) : trip.returns - adult.week;
+  const lottery = event?.id === "lottery-result" && dueLottery(life, adult);
   const last = life.journal.find(entry => entry.week !== undefined);
   const gender = personGender(life, life.countryCode);
   const origin = originLabel(life.countryCode ?? "FR");
@@ -211,6 +214,9 @@ export function LifeGame() {
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
         <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}/>
         <p className="eyebrow">{onAdventure ? "Aventure" : adult.investigation || event?.id === "mission-offer" ? "Enquête" : detained ? "Prison" : trip?.returns !== undefined ? "Vacances" : retired ? "Retraite" : "Décision de la semaine"}</p>
+        <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{event?.title ?? "Bilan de cette vie"}</h2>
+        <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
+        <FitPages key={adult.week + "-" + event?.id} label="Pages de la décision">
         {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
         {dailyActions && justiceFile?.stage === "investigation" && adult.week < justiceFile.due && <button className="button outline" onClick={() => {
           if (!window.confirm("Couper les ponts et arrêter ces activités ?")) return;
@@ -218,30 +224,26 @@ export function LifeGame() {
           setBudgetMessage("Tu coupes les ponts. Cette histoire est terminée.");
         }}>Couper les ponts avec {justiceFile.contact?.name ?? "ce contact"}</button>}
         {birthday && <div className="game-birthday"><strong>Anniversaire de {life.name}</strong><p>Cette semaine, tes proches peuvent penser à toi. Les cadeaux éventuels apparaîtront après ton choix.</p></div>}
-        <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{event?.title ?? "Bilan de cette vie"}</h2>
-        <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
         {event ? <>
           <p>{eventText(event.story, life)}</p>
           {dailyActions && (needs.food <= 15 || needs.sleep <= 15 || needs.energy <= 20) &&
             <button type="button" className="button outline game-market-link" onClick={() => setPanel("needs")}>Manger ou dormir avant de continuer</button>}
           {adventure && <AdventureStatus adventure={adventure} active/>}
-          {adult.investigation && adult.investigation.clues.length > 0 && <details className="card" open>
+          {adult.investigation && adult.investigation.clues.length > 0 && <details className="card">
             <summary>Carnet d’enquête</summary>
             <ul>{investigationClues(adult.investigation).map(clue => <li key={clue}>{clue}</li>)}</ul>
           </details>}
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}/>}
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
-          <div className="game-choices">
             {event.options.map((choice, index) => {
               const blocked = choiceBlocked(life, choice);
               const { cost, detail } = choice;
-              return <button key={choice.label} className="button outline" disabled={Boolean(pending || blocked)} onClick={() => choose(index)}>
+              return <div className="game-choices" key={choice.label}><button className="button outline" disabled={Boolean(pending || blocked)} onClick={() => choose(index)}>
                 <span>{eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{blocked && <small className="game-choice-hint">Limite de découvert atteinte</small>}</span>
                 {cost ? <strong>{money(cost)}</strong> : <span aria-hidden="true">↗</span>}
-              </button>;
+              </button></div>;
             })}
-          </div>
           {vacationWeeks && needs.food > 15 && needs.sleep > 15 && (event.id === "holiday-start" || event.id === "holiday-week") && <div className="life-fast-forward">
             <button type="button" className="button outline" disabled={pending || choiceBlocked(life, event.options[0])} onClick={() => {
               const next = advanceVacation(life);
@@ -251,12 +253,12 @@ export function LifeGame() {
               focusTurn.current = true;
               const change = next.well - life.well;
               setBudgetMessage(elapsed + (elapsed === 1 ? " semaine de vacances passée." : " semaines de vacances passées.")
-                + " Bien-être " + (change > 0 ? "+" : "") + change + " · Solde " + money(next.cash) + "."
+                + " Santé " + (change > 0 ? "+" : "") + change + " · Solde " + money(next.cash) + "."
                 + (after.trip?.returns !== undefined ? " Le séjour est toujours en cours." : ""));
               save(next);
             }}>{event.id === "holiday-start" ? "Partir et passer " + vacationWeeks + (vacationWeeks === 1 ? " semaine" : " semaines")
               : vacationWeeks === 1 ? "Passer la dernière semaine de vacances" : "Passer le reste des vacances"}</button>
-            <p className="hint">Tu récupères du bien-être pendant le séjour. Le calendrier et le budget continuent d’avancer.</p>
+            <p className="hint">Ta récupération est appliquée au retour. Le calendrier et le budget continuent d’avancer.</p>
           </div>}
           {detained && justiceFile && (event.id === "justice-custody" || event.id === "justice-separation") && <div className="life-fast-forward">
             <button type="button" className="button outline" onClick={() => {
@@ -285,6 +287,7 @@ export function LifeGame() {
           <p><strong>{life.age} ans</strong> · Solde final {money(life.cash)}{long.children.length ? " · Enfants accueillis " + long.children.length : ""}</p>
           <div className="actions"><button className="button primary" disabled={pending} onClick={newGame}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
         </>}
+        </FitPages>
       </section>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
@@ -476,6 +479,7 @@ export function LifeGame() {
         setGossipOption(undefined);
         commitChoice(gossipOption, input);
       }}/>}
+    {lottery && !unreadStatement && !replayStatement && <LotteryResultDialog {...lottery} onClose={() => commitChoice(0)}/>}
     {lotteryOption !== undefined && <LotteryDialog onClose={() => setLotteryOption(undefined)} onSave={numbers => {
       commitChoice(lotteryOption, numbers.join(","));
       setLotteryOption(undefined);

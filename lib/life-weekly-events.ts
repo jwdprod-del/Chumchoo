@@ -80,16 +80,16 @@ const incidents: WeeklyEvent[] = [
     pay("Faire réparer la monture", 22, "La réparation permet de réutiliser tes lunettes.", { essential: true })),
   event("tablet", "Un ancien appareil au placard", "Un appareil dont tu ne te sers plus intéresse quelqu’un.",
     decide("Revendre l’appareil", "Tu fais de la place et récupères de l’argent.", { resolve: () => ({ income: 75, label: "Revente d’un appareil" }) }),
-    decide("Donner l’appareil à un proche", "Ton ancien appareil rend service à un proche.", { ties: 5 })),
+    decide("Donner l’appareil à un proche", "Ton ancien appareil rend service à un proche.", { ties: 5, karma: 5 })),
   event("help", "Un service rémunéré", "Un voisin cherche de l’aide pour vider une pièce.",
-    decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { resolve: () => ({ income: 45, label: "Service ponctuel", well: -2 }) }),
+    decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { karma: 3, resolve: () => ({ income: 45, label: "Service ponctuel", well: -2 }) }),
     decide("Garder du temps pour me reposer", "Tu gardes du temps pour dormir et souffler.", { well: 5, care: "rest" })),
   event("discount", "Faire les courses autrement", "Tu peux cuisiner avec des amis et répartir le coût du repas.",
     pay("Partager les ingrédients", 10, "Vous partagez le repas et la dépense.", { ties: 5, care: "eat" }),
     decide("Utiliser ce que j’ai déjà", "Tu cuisines avec tes provisions.", { skills: 3, care: "eat" })),
   event("neighbor", "Un voisin a besoin d’aide", "Une personne de ton immeuble déménage ce week-end.",
     decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { ties: 7, resolve: () => ({ karma: 5 }) }),
-    decide("Garder du temps pour moi", "Tu prends le temps de récupérer.", { well: 4 })),
+    decide("Garder du temps pour moi", "Tu laisses le voisin se débrouiller et prends le temps de récupérer.", { well: 4, karma: -2 })),
   event("quiet", "Une soirée calme", "Ta semaine a été chargée et tu n’as rien de prévu ce soir.",
     decide("Me reposer à la maison", "Tu récupères sans engager de dépense.", { well: 6, care: "rest" }),
     pay("M’offrir un bon repas", 24, "Tu profites de ta soirée avec un repas qui te fait plaisir.", { well: 8, care: "eat" })),
@@ -144,13 +144,13 @@ function animalCare(pet: Pet, context: AdultContext) {
   const treatment = specialist?.treatment ?? 128;
   const consultation = specialist ? Math.round(treatment * .45) : 76;
   if (pet.health > 60) return event("pet-routine", pet.name ? "Les soins de " + pet.name : "Les soins de ton animal", "Ton animal a besoin de temps, d’entretien et d’une visite de prévention de temps en temps.",
-    pay("Prévoir une visite de prévention", routineCost, "La visite maintient ton animal en bonne santé.", { essential: true, resolve: () => ({ pet: { ...pet, health: 98 }, label: "Vétérinaire · prévention" }) }),
-    decide("M’occuper de lui et garder un œil sur son état", "Tu fais les soins courants cette semaine.", { resolve: () => ({ pet: { ...pet, health: draw(31) < 0.15 ? 52 : Math.min(95, pet.health + 2) } }) }),
-    decide("Reporter les soins", "Son état se fragilise quand ses besoins sont reportés.", { resolve: () => ({ pet: { ...pet, health: pet.health - 26 } }) }));
+    pay("Prévoir une visite de prévention", routineCost, "La visite maintient ton animal en bonne santé.", { karma: 3, essential: true, resolve: () => ({ pet: { ...pet, health: 98 }, label: "Vétérinaire · prévention" }) }),
+    decide("M’occuper de lui et garder un œil sur son état", "Tu fais les soins courants cette semaine.", { karma: 2, resolve: () => ({ pet: { ...pet, health: draw(31) < 0.15 ? 52 : Math.min(95, pet.health + 2) } }) }),
+    decide("Reporter les soins", "Son état se fragilise quand ses besoins sont reportés.", { karma: -3, resolve: () => ({ pet: { ...pet, health: pet.health - 26 } }) }));
   return event("pet-sick", (pet.name ?? "Ton animal") + " est malade", "Ton animal est moins actif et son état s’est dégradé.",
-    pay("Consulter le vétérinaire et payer les soins", treatment, "Ton animal reçoit des soins et récupère progressivement.", { essential: true, resolve: () => ({ pet: { ...pet, health: 82 }, label: "Vétérinaire · soins" }) }),
-    pay("Prendre une consultation de base", consultation, "Le vétérinaire assure les premiers soins et te propose de surveiller son état.", { essential: true, resolve: () => ({ pet: { ...pet, health: 68 }, label: "Vétérinaire · consultation" }) }),
-    decide("Attendre sans faire soigner l’animal", "L’état de ton animal continue de se dégrader.", {
+    pay("Consulter le vétérinaire et payer les soins", treatment, "Ton animal reçoit des soins et récupère progressivement.", { karma: 5, essential: true, resolve: () => ({ pet: { ...pet, health: 82 }, label: "Vétérinaire · soins" }) }),
+    pay("Prendre une consultation de base", consultation, "Le vétérinaire assure les premiers soins et te propose de surveiller son état.", { karma: 3, essential: true, resolve: () => ({ pet: { ...pet, health: 68 }, label: "Vétérinaire · consultation" }) }),
+    decide("Attendre sans faire soigner l’animal", "L’état de ton animal continue de se dégrader.", { karma: -8,
       resolve: () => pet.health <= 28
         ? { pet: null, cost: petFarewellCost(pet.kind), label: "Derniers soins et adieu", note: "Ton animal n’a pas survécu. Les frais liés à son départ sont inscrits dans le budget.", well: -16 }
         : { pet: { ...pet, health: pet.health - 28 }, well: -5 },
@@ -173,6 +173,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (inCustody(state) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
   const judicial = justiceEvent(context);
   if (judicial) return judicial;
+  const winningNumbers = lotteryResult(context);
+  if (winningNumbers) return winningNumbers;
   const mission = investigationEvent(context);
   if (state.investigation && mission) return mission;
   const adventure = adventureEvent(context);
@@ -185,8 +187,6 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (approach) return approach;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
-  const winningNumbers = lotteryResult(context);
-  if (winningNumbers) return winningNumbers;
   const date = courtshipEvent(context);
   if (date) return date;
   if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {

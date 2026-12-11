@@ -108,7 +108,7 @@ export function relationshipDrama({ state, draw }: AdultContext): WeeklyEvent | 
   const strengthen = (label: string, note: string, amount: number) => decide(label, note, {
     resolve: () => ({ social: { ...social, partner: spendTime(partner, state.week, amount) } }),
   });
-  const argue = (label: string, note: string) => decide(label, note, {
+  const argue = (label: string, note: string) => decide(label, note, { karma: -4,
     well: -3, resolve: () => ({ social: { ...social, partner: reactToConflict(partner, state.week, -8, 12) } }),
   });
   const intimacy = event("drama-intimacy", "Un moment intime", name + " te demande si tu as envie de passer un moment intime ensemble. Tu peux dire oui, proposer autre chose ou dire non.",

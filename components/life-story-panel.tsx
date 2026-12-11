@@ -1,3 +1,4 @@
+import { FitPages } from "./fit-pages";
 import { useState } from "react";
 import type { Adventure } from "../lib/life-adventure";
 import { adventureLength, adventureName } from "../lib/life-adventure";
@@ -15,27 +16,24 @@ export function GossipPanel({ dialogue, person, player, country, onClose, onFini
   function finish(action: string) {
     onFinish([action, ...asked].join(","));
   }
-  return <GamePanel title={dialogue.witnessed ? "Raconter ce que tu as vu" : "Une conversation avec " + person.name} onClose={onClose}>
-    <div className="game-story-speaker"><ContactPortrait person={person} country={country}/><strong>{person.name}</strong></div>
-    <div aria-live="polite">
-      <p className="game-story-message"><strong>{dialogue.witnessed ? player : person.name}</strong><br/>{dialogue.opening}</p>
-      {asked.map(index => {
-        const [question, answer] = dialogue.questions[index];
-        return <div key={index}>
-          <p><strong>{player}</strong> · {question}</p>
-          <p className="game-story-message"><strong>{person.name}</strong> · {answer}</p>
-        </div>;
-      })}
-    </div>
-    <div className="game-choices">
+  const last = asked.at(-1);
+  const previous = asked.slice(0, -1);
+  return <GamePanel paged title={dialogue.witnessed ? "Raconter ce que tu as vu" : "Une conversation avec " + person.name} onClose={onClose}>
+    <FitPages key={asked.length} label="Pages de la conversation">
+      <div className="game-story-speaker"><ContactPortrait person={person} country={country}/><strong>{person.name}</strong></div>
+      <p className="game-story-message" aria-live="polite">{last === undefined ? dialogue.opening : dialogue.questions[last][1]}</p>
       {dialogue.questions.map(([question], index) => !asked.includes(index) &&
-        <button type="button" className="button outline" key={question} onClick={() => setAsked([...asked, index])}>{question}</button>)}
-    </div>
-    <div className="actions game-story-actions">
+        <div className="game-choices" key={question}><button type="button" className="button outline" onClick={() => setAsked([...asked, index])}>{question}</button></div>)}
       {dialogue.witnessed && <button className="button outline" onClick={() => finish("spread")}>Raconter à quelqu’un d’autre</button>}
       <button className="button outline" onClick={() => finish("confirm")}>Vérifier avant d’en parler</button>
       <button className="button outline" onClick={() => finish("private")}>Garder la conversation pour moi</button>
-    </div>
+      {last !== undefined && <details>
+        <summary>Relire la conversation</summary>
+        <p>{dialogue.opening}</p>
+        {[...previous, last].map(index => <div key={index}><p><strong>{player}</strong> · {dialogue.questions[index][0]}</p>
+          <p><strong>{person.name}</strong> · {dialogue.questions[index][1]}</p></div>)}
+      </details>}
+    </FitPages>
   </GamePanel>;
 }
 

@@ -25,7 +25,7 @@ export function LifeTour({ index, onNext, onExit }: { index: number; onNext: (ne
 
 export function MotelImage({ wide = false }: { wide?: boolean }) {
   return <Image className={wide ? "life-motel-scene" : "life-motel-thumb"} src="/images/chumchoo-motel.webp"
-    alt="Un petit studio vide avec un coin cuisine et un carton de déménagement" width={wide ? 900 : 100} height={wide ? 550 : 76}/>;
+    alt="Photo du studio du motel, avec un coin cuisine et un carton de déménagement" width={wide ? 900 : 100} height={wide ? 550 : 76}/>;
 }
 
 export function LifeArrival({ life, onClose }: { life: Life; onClose: () => void }) {

@@ -96,7 +96,7 @@ export function rentalTaxEvent(context: AdultContext) {
           { label: "Frais et solde du crédit", amount: -sale.fees - sale.balance },
           { label: "Redressement fiscal", amount: -due },
         ], note: title + " est saisi. Le produit de la vente rembourse le crédit et l’impôt.", stress: 24 };
-      } }) : decide("Ignorer l’avis d’impôt", "La dette reste inscrite et peut déclencher un contrôle.", {
+      } }) : decide("Ignorer l’avis d’impôt", "La dette reste inscrite et peut déclencher un contrôle.", { karma: -3,
         resolve: () => ({ long: { taxes: { ...taxes, bills: [{ ...tax, recoveryAt: week + 5 + Math.floor(draw(97519) * 7) }, ...rest] } } }),
       }));
   }

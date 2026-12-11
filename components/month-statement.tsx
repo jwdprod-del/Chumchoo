@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Statement } from "../lib/life-adult";
+import { FitPages } from "./fit-pages";
 import { euros } from "./use-local";
 
 function signed(amount: number) {
@@ -21,7 +22,7 @@ export function MonthStatement({ statement, open, onClose, onReview }: {
 
   const income = statement.entries.filter(entry => entry.amount > 0);
   const expenses = statement.entries.filter(entry => entry.amount < 0);
-  return <dialog ref={dialog} className="month-dialog" aria-labelledby="month-title" onClose={() => {
+  return <dialog ref={dialog} className="month-dialog month-statement" aria-labelledby="month-title" onClose={() => {
     onClose();
     if (reviewRequested.current) {
       reviewRequested.current = false;
@@ -33,13 +34,12 @@ export function MonthStatement({ statement, open, onClose, onReview }: {
       <h2 id="month-title">{income.length ? "Tes revenus sont arrivés !" : "Aucun revenu ce mois-ci"}</h2>
       <p>Solde au début du mois · {euros.format(statement.opening)}</p>
     </header>
-    {statement.notices?.length ? <ul className="month-entries">{statement.notices.map(message => <li key={message}>{message}</li>)}</ul> : null}
-    <dl className="month-entries">
-      {[...income, ...expenses].map((entry, index) => <div key={index} data-credit={entry.amount > 0}
-        style={{ animationDelay: Math.min(index, 9) * 60 + "ms" }}>
-        <dt>{entry.label}</dt><dd>{signed(entry.amount)}</dd>
-      </div>)}
-    </dl>
+    {open && <FitPages key={statement.month} label="Pages du bilan mensuel">
+      {[...income, ...expenses].map((entry, index) => <dl key={index} className="month-entries">
+        <div data-credit={entry.amount > 0}><dt>{entry.label}</dt><dd>{signed(entry.amount)}</dd></div>
+      </dl>)}
+      {statement.notices?.map((message, index) => <p className="month-notice" key={index}>{message}</p>)}
+    </FitPages>}
     <div className="month-closing" data-negative={statement.closing < 0}>
       <strong>{statement.closing < 0 ? "Solde à découvert" : "Solde de fin de mois"}</strong>
       <strong>{euros.format(statement.closing)}</strong>

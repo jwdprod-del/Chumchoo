@@ -8,13 +8,15 @@ export type Trip = {
   weeks?: 2 | 3; reviewed?: boolean; returns?: number;
 };
 
+const localBreak = { name: "Camping près de chez moi · bus", transport: 32, lodging: 38, daily: 70 };
+const premiumBreak = { name: "Barcelone · avion et hôtel", transport: 190, lodging: 260, daily: 145 };
+
 const holidayPlans = [
   { name: "Chez mes parents · train", transport: 82, lodging: 0, daily: 85, family: true },
   { name: "Maison de vacances familiale · voiture", transport: 110, lodging: 0, daily: 105, family: true },
   { name: "Côte Atlantique · location partagée", transport: 108, lodging: 130, daily: 120 },
   { name: "Alpes · randonnée et camping", transport: 95, lodging: 85, daily: 105 },
   { name: "Norvège · train et auberge", transport: 235, lodging: 190, daily: 125 },
-  { name: "Barcelone · avion et hôtel", transport: 190, lodging: 260, daily: 145 },
   { name: "Bretagne · maison au bord de l’eau", transport: 85, lodging: 155, daily: 115 },
 ];
 
@@ -26,6 +28,16 @@ export function tripTotal(trip: Trip) {
   return trip.transport + trip.stay + trip.other;
 }
 
+export function tripRecovery(trip: Trip) {
+  const price = tripTotal(trip);
+  return price >= 1100 ? 100 : price >= 750 ? 50 : price >= 400 ? 25 : 10;
+}
+
+function recoveryLabel(trip: Trip) {
+  const recovery = tripRecovery(trip);
+  return recovery === 100 ? "Santé, énergie et nourriture à 100" : "+" + recovery + " en santé, énergie et nourriture";
+}
+
 export function vacationInProgress(trip: Trip | undefined, week: number) {
   return trip?.returns !== undefined && trip.returns > week;
 }
@@ -34,12 +46,12 @@ export function holidays({ life, month, draw }: AdultContext) {
   const canVisit = availableParents(life).length > 0;
   const available = holidayPlans.filter(plan => canVisit || !plan.family);
   const start = Math.floor(draw(13107) * available.length);
-  const picks = [available[start], available[(start + 2) % available.length], available[(start + 4) % available.length]];
+  const picks = [localBreak, available[start], premiumBreak];
   return event("holiday", "Des vacances à préparer", "Choisis deux ou trois semaines. Le trajet est payé une fois, l’hébergement et les dépenses sur place augmentent avec la durée. Départ dans deux mois.",
     ...picks.flatMap(plan => ([2, 3] as const).map(weeks => {
       const trip: Trip = { name: plan.name, due: month + 2, transport: plan.transport, stay: plan.lodging * weeks, other: plan.daily * weeks, weeks };
       return decide(trip.name + " · " + weeks + " semaines · " + tripTotal(trip) + " €", "Le voyage est noté. Ton budget sera débité au départ.", {
-        detail: "Trajet " + trip.transport + " € · Logement " + trip.stay + " € · Sur place " + trip.other + " €",
+        detail: "Trajet " + trip.transport + " € · Logement " + trip.stay + " € · Sur place " + trip.other + " € · Au retour : " + recoveryLabel(trip),
         resolve: () => ({ trip }),
       });
     })),
@@ -51,7 +63,7 @@ export function holidayEvent({ state, month }: AdultContext) {
   if (!trip) return;
   if (vacationInProgress(trip, week)) return event("holiday-week", trip.name,
     "Semaine " + (tripWeeks(trip) - ((trip.returns ?? week) - week) + 1) + " sur " + tripWeeks(trip) + ". Tes dépenses habituelles continuent et tu profites du séjour.",
-    decide("Prendre une semaine de repos", "Tu lèves le pied et tu récupères de l’énergie.", { care: "rest" }),
+    decide("Prendre une semaine de repos", "Tu lèves le pied. La récupération du séjour sera appliquée au retour."),
     decide("Participer aux activités prévues", "Tu profites des activités déjà comprises dans ton budget.", { ties: 2 }));
   if (trip.returns !== undefined || month < trip.due || month === trip.due && week % weeksPerMonth < 2) return;
   const duration = tripWeeks(trip);
@@ -62,7 +74,7 @@ export function holidayEvent({ state, month }: AdultContext) {
       resolve: () => ({ trip: { ...trip, reviewed: true, stay: Math.ceil(trip.stay * .55) } }),
     }),
     decide("Annuler mon séjour", "Le voyage est retiré de tes dépenses prévues.", { resolve: () => ({ trip: null }) }));
-  return event("holiday-start", "Départ en vacances", trip.name + " · " + duration + (duration === 1 ? " semaine" : " semaines") + ". Le transport, l’hébergement et les activités sont débités au départ.",
+  return event("holiday-start", "Départ en vacances", trip.name + " · " + duration + (duration === 1 ? " semaine" : " semaines") + ". Le transport, l’hébergement et les activités sont débités au départ. Au retour : " + recoveryLabel(trip) + ".",
     pay("Partir en vacances", tripTotal(trip), "Tu commences ton séjour. Les frais figurent dans ton bilan.", {
       resolve: () => ({
         trip: { ...trip, due: month, returns: week + duration },
