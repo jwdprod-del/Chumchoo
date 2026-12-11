@@ -5,6 +5,7 @@ import { longState, retirementAge } from "./life-long";
 import { fantasyPetGift } from "./life-fantasy-pets";
 
 export type FollowUp = { type: "referral"; due: number; person: Person }
+  | { type: "conversation"; due: number; topic: string; speaker: string; message: string; person?: Person }
   | { type: "yeti-invite" | "yeti-wedding" | "alien-delivery"; due: number };
 
 export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
@@ -15,6 +16,15 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
   const clear = { followUps: remaining };
 
   switch (next.type) {
+    case "conversation":
+      return { ...event("discussion-follow-up", "Des nouvelles · " + next.topic,
+        next.speaker + " revient sur votre discussion. « " + next.message + " »",
+        decide("Prendre des nouvelles", "Cette conversation a eu une suite.", {
+          ties: 2, well: 3, resolve: () => ({ ...clear, correspondence: {
+            id: "discussion-suite-" + next.due + "-" + next.topic, week: state.week,
+            title: "Suite · " + next.topic, note: next.speaker + " · " + next.message,
+          } }),
+        })), person: next.person };
     case "referral": {
       const friend = state.social?.friends.find(bond => bond.person.seed === next.person.seed && bond.strength >= 30);
       if (!friend || life.age >= retirementAge) return event("story-referral-lost", "Un service qui refait surface",

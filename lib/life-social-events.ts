@@ -1,3 +1,4 @@
+import { stagedConversation } from "./life-conversations";
 import { startCourtship } from "./life-courtship";
 import { casualMeeting, friendRomance } from "./life-approaches";
 import { localContact, meetPerson, meetingPlace, meetingSource, socialTemperament } from "./life-meetings";
@@ -107,11 +108,11 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
   }
 
   if ((status === "together" || status === "pacs") && partner.strength >= 54 && week - partner.since >= 8 && !recent.includes("commitment")) {
-    return withPerson(person, event("commitment", "Quel avenir à deux ?", name + " te propose de discuter du statut de votre couple. Vous partagez déjà les revenus et les charges du foyer.",
+    return stagedConversation(event("commitment", "Quel avenir à deux ?", name + " te propose de discuter du statut de votre couple. Vous partagez déjà les revenus et les charges du foyer.",
       ...(status === "together" ? [pay("Se pacser", 45, "Vous choisissez le Pacs dans la simulation.", { expense: "Organisation du Pacs", resolve: () => update(9, "pacs") })] : []),
       pay("Se marier avec une petite réception", 410, "Vous vous mariez. La réception apparaît dans le bilan.", { expense: "Réception de mariage", resolve: () => update(12, "married") }),
       decide(status === "pacs" ? "Rester pacsés" : "Rester en concubinage", "Vous conservez l’organisation qui vous convient aujourd’hui.", { resolve: () => update(6) }),
-      split));
+      split), person);
   }
 
   const { activity, reset } = pickOuting(context.life, person, social.outingsSeen ?? [], context.draw(7531));

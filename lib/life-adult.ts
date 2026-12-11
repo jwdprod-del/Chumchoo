@@ -341,7 +341,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   }
   const age = ageAtWeek(life.birthDate, adult.week);
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
-  const pivotal = Boolean(missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
+  const pivotal = Boolean(event.conversation || event.birthdayNotice || missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
     || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || inAdventure
   ));

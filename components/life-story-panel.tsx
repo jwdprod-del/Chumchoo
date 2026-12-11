@@ -2,6 +2,7 @@ import { FitPages } from "./fit-pages";
 import { useState } from "react";
 import type { Adventure } from "../lib/life-adventure";
 import { adventureLength, adventureName } from "../lib/life-adventure";
+import type { Conversation } from "../lib/life-conversations";
 import type { Gossip } from "../lib/life-gossip";
 import type { Person } from "../lib/life-social";
 import type { Correspondence } from "../lib/life-weekly-choice";
@@ -64,4 +65,31 @@ export function AdventureStatus({ adventure, active }: { adventure: Adventure; a
       {adventure.clues.length > 0 && <ul>{adventure.clues.map(clue => <li key={clue}>{clue}</li>)}</ul>}
     </details>
   </section>;
+}
+
+export function ConversationPanel({ conversation, person, country, playerSeed, week, labels, disabled, onClose, onFinish }: {
+  conversation: Conversation;
+  person?: Person; country?: string; playerSeed: number; week: number;
+  labels?: string[]; disabled?: boolean[]; onClose: () => void; onFinish: (index: number) => void;
+}) {
+  const [picked, setPicked] = useState<number>();
+  const reaction = picked === undefined ? undefined : conversation.reactions[picked];
+  return <GamePanel paged title={"Discuter avec " + conversation.speaker} onClose={onClose}>
+    <FitPages key={picked ?? "story"} label="Pages de la discussion">
+      {person && <EncounterProfile person={person} country={country} playerSeed={playerSeed} week={week}/>}
+      {reaction ? <>
+        <p className="game-story-message">Ta réponse · {reaction.label}</p>
+        <p>{conversation.staged ? reaction.reply : conversation.speaker + " · " + reaction.reply}</p>
+        <button type="button" className="button primary" onClick={() => picked !== undefined && onFinish(picked)}>Confirmer ma réponse</button>
+        <button type="button" className="button outline" onClick={() => setPicked(undefined)}>Choisir une autre réponse</button>
+      </> : <>
+        <p className="game-story-message">{conversation.topic && <><strong>{conversation.topic}</strong><br/></>}{conversation.opening}</p>
+        {conversation.reactions.map((item, index) => <div className="game-choices" key={item.label}>
+          <button type="button" className="button outline" disabled={disabled?.[index]} onClick={() => setPicked(index)}>
+            {labels?.[index] ?? item.label}
+          </button>
+        </div>)}
+      </>}
+    </FitPages>
+  </GamePanel>;
 }

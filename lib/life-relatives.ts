@@ -7,9 +7,12 @@ export function friendBirthday(friend: Bond) {
   return birthDateFor(friend.person.seed, socialIdentity(friend.person.seed, friend.person.meetingAge).age, friend.person.metWeek ?? friend.since);
 }
 
+function parentBirthday(parent: Parent, seed: number) {
+  return birthDateFor(seed ^ Math.imul(parent.portrait + 1, 77003), 39 + hash(seed ^ parent.portrait) % 17);
+}
+
 export function parentAge(parent: Parent, seed: number, week: number) {
-  return ageAtWeek(birthDateFor(seed ^ Math.imul(parent.portrait + 1, 77003), 39 + hash(seed ^ parent.portrait) % 17),
-    parent.deathWeek ?? week);
+  return ageAtWeek(parentBirthday(parent, seed), parent.deathWeek ?? week);
 }
 
 export function relativeEvent(context: AdultContext) {
@@ -48,16 +51,50 @@ export function relativeEvent(context: AdultContext) {
       pay("Passer voir et donner un coup de main", 35, "Tu participes aux déplacements et à quelques courses.", { ties: 6, expense: "Aide à la fratrie", karma: 6, resolve: () => update({ accidentWeek: week }) }),
       decide("Prendre des nouvelles à distance", "Tu prends le temps d’écouter et de proposer ton soutien.", { ties: 3, karma: 3, resolve: () => update({ accidentWeek: week }) }));
   }
+}
+
+export function birthdayEvent({ life, state }: AdultContext) {
+  const { week } = state;
   const social = socialState(state.social);
-  const birthdays = social.friends.filter(friend => isBirthdayWeek(friendBirthday(friend), week));
-  if (!birthdays.length) return;
+  const family = familyFor(life);
+  const { parents, siblings } = family.background;
+  const friends = social.friends.filter(friend => isBirthdayWeek(friendBirthday(friend), week));
+  const partner = social.partner;
+  const partnerCelebrates = Boolean(partner && partner.status !== "separated" && isBirthdayWeek(friendBirthday(partner), week));
+  const familyCloseness = family.bond >= 65 ? "vous êtes proches" : family.bond >= 35 ? "vous gardez le contact" : "vous vous parlez peu en ce moment";
+  const relatives = [
+    ...parents.filter(parent => !parent.deceased && isBirthdayWeek(parentBirthday(parent, life.seed), week))
+      .map(parent => ({ name: parent.name, reason: (parent.role === "mother" ? "ta mère" : "ton père") + " · " + familyCloseness })),
+    ...siblings.filter(sibling => isBirthdayWeek(sibling.birthDate, week))
+      .map(sibling => ({ name: sibling.name, reason: (sibling.role === "sister" ? "ta sœur" : "ton frère") + " · " + familyCloseness })),
+  ];
+  const people = [
+    ...(partnerCelebrates && partner ? [{ name: partner.person.name, reason: "ton ou ta partenaire · " + (partner.strength >= 65 ? "vous êtes très proches" : "vous partagez une histoire ensemble") }] : []),
+    ...friends.map(bond => ({ name: bond.person.name,
+      reason: (bond.strength >= 70 ? "amitié proche" : "amitié") + " depuis " + Math.max(1, week - bond.since)
+        + (week - bond.since <= 1 ? " semaine" : " semaines") + (bond.source === "work" ? " · vous vous êtes rencontrés au travail"
+          : bond.source === "neighbor" ? " · vous vous êtes rencontrés dans le quartier"
+          : bond.source === "outing" ? " · vous vous êtes rencontrés lors d’une sortie" : "") })),
+    ...relatives,
+  ];
+  if (!people.length) return;
   const change = (amount: number) => ({
-    social: { ...social, friends: social.friends.map(item => birthdays.includes(item) ? spendTime(item, week, amount) : item) },
+    social: {
+      ...social,
+      partner: partnerCelebrates && partner ? spendTime(partner, week, amount) : partner,
+      friends: social.friends.map(item => friends.includes(item) ? spendTime(item, week, amount) : item),
+    },
+    family: relatives.length ? { ...family, bond: Math.min(100, family.bond + amount) } : undefined,
   });
-  const title = birthdays.length === 1 ? "L’anniversaire de " + birthdays[0].person.name : "Des anniversaires cette semaine";
-  const names = new Intl.ListFormat("fr-FR").format(birthdays.map(friend => friend.person.name));
-  return { ...event("friend-birthday", title, names + (birthdays.length > 1 ? " fêtent leur anniversaire" : " fête son anniversaire") + " cette semaine.",
-    pay("Participer aux cadeaux", 27 * birthdays.length, "Ton attention fait plaisir.", { karma: 3, ties: 4, resolve: () => change(12) }),
+  const title = people.length === 1 ? "L’anniversaire de " + people[0].name : "Des anniversaires cette semaine";
+  const names = new Intl.ListFormat("fr-FR").format(people.map(person => person.name));
+  return { ...event("friend-birthday", title, names + (people.length > 1 ? " fêtent leur anniversaire" : " fête son anniversaire")
+    + " cette semaine. Tu peux participer au cadeau, envoyer un message ou passer ton tour.",
+    pay(people.length === 1 ? "Participer au cadeau" : "Participer aux cadeaux", 27 * people.length, "Ton attention fait plaisir.", {
+      karma: 3, ties: 4, resolve: () => change(12),
+    }),
     decide("Souhaiter un bon anniversaire sans cadeau", "Tu prends des nouvelles et partages un bon moment.", { ties: 3, resolve: () => change(7) }),
-    decide("Passer mon tour", "Vous aurez d’autres occasions de vous voir.")), person: birthdays.length === 1 ? birthdays[0].person : undefined };
+    decide("Passer mon tour", "Vous aurez d’autres occasions de vous voir.")),
+    birthdayNotice: { title, reasons: people.map(({ name, reason }) => name + " · " + reason) },
+    person: people.length !== 1 ? undefined : partnerCelebrates ? partner?.person : friends[0]?.person };
 }

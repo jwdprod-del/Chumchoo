@@ -1,3 +1,4 @@
+import { stagedConversation } from "./life-conversations";
 import { createPerson, reactToConflict, socialState, spendTime } from "./life-social";
 import { decide, event, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
@@ -98,10 +99,10 @@ export function relationshipDrama({ state, draw }: AdultContext): WeeklyEvent | 
       resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed
         ? reactToConflict(bond, state.week, amount, tension) : bond) } }),
     });
-    return { ...event("drama-friend", "Un secret de trop", name + " a appris que vous aviez entendu des choses sur sa vie dans le quartier. Cette personne te demande ce que tu as raconté.",
+    return stagedConversation(event("drama-friend", "Un secret de trop", name + " a appris que vous aviez entendu des choses sur sa vie dans le quartier. Cette personne te demande ce que tu as raconté.",
       respond("Dire ce que je sais et écouter sa version", "Vous clarifiez ce qui a circulé. La conversation vous rapproche.", 6, -6),
       respond("Proposer d’en parler plus tard, en privé", "Vous choisissez un moment pour en parler au calme.", 1, -2),
-      respond("Éluder et changer de sujet", name + " repart avec le sentiment que tu lui caches quelque chose.", -6, 9)), person: friend.person };
+      respond("Éluder et changer de sujet", name + " repart avec le sentiment que tu lui caches quelque chose.", -6, 9)), friend.person);
   }
   if (!partner || partner.status === "separated") return;
   const name = partner.person.name;
@@ -123,5 +124,6 @@ export function relationshipDrama({ state, draw }: AdultContext): WeeklyEvent | 
     strengthen("Reconnaître le malentendu et reprogrammer", "Vous convenez d’une nouvelle heure et la tension baisse.", 6),
     decide("Faire une pause avant d’en reparler", "Vous convenez de reprendre la discussion quand chacun aura retrouvé son calme."),
     argue("Rejeter toute la faute sur l’autre", "Les reproches prennent le dessus et le désaccord s’envenime."));
-  return { ...[intimacy, routine, clash][Math.floor(draw(95261) * 3)], person: partner.person };
+  const scene = [intimacy, routine, clash][Math.floor(draw(95261) * 3)];
+  return scene === intimacy ? { ...scene, person: partner.person } : stagedConversation(scene, partner.person);
 }

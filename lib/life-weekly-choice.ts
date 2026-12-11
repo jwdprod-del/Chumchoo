@@ -1,3 +1,4 @@
+import type { Conversation } from "./life-conversations";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import type { Gossip } from "./life-gossip";
@@ -38,7 +39,7 @@ export type WeeklyChoice = {
   exertion?: number;
   well?: number; skills?: number; ties?: number; karma?: number; resolve?: (context: AdultContext, input: string) => Effects;
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; autoChoice?: number };
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; conversation?: Conversation; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };

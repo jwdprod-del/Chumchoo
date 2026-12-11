@@ -478,3 +478,4 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .npc-card-dialog .game-panel-header h2 { font-size: clamp(1.05rem, 3.75vw, 1.45rem); overflow-wrap: anywhere; }
 .npc-card-identity { display: flex; align-items: center; gap: .65rem; margin-bottom: .6rem; }
 .npc-card-identity p { margin: 0; }
+.birthday-relationships { max-height: 34dvh; overflow-y: auto; margin: 0 0 .65rem; padding-left: 1.15rem; }

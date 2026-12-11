@@ -1,5 +1,5 @@
 "use client";
-import { AdventureStatus, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
+import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
 import { investigationClues } from "../lib/life-investigations";
 import type { Landscape } from "../lib/life-landscape";
 import { TravelMarket, FurnitureMarket } from "./life-markets";
@@ -88,6 +88,7 @@ export function LifeGame() {
   const [nameDialog, setNameDialog] = useState<NameDialog>();
   const [propertyOpen, setPropertyOpen] = useState(false);
   const [healthNoticeWeek, setHealthNoticeWeek] = useState<number>();
+  const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<"eat" | "rest">();
   const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute">();
@@ -123,6 +124,7 @@ export function LifeGame() {
     setPanel(undefined);
     setHealthNoticeWeek(undefined);
     setBirthdayNoticeWeek(undefined);
+    setContactBirthdayWeek(undefined);
     save(startLife(crypto.getRandomValues(new Uint32Array(1))[0], life ?? undefined, origin));
     starting.current = false;
     setPending(false);
@@ -157,7 +159,8 @@ export function LifeGame() {
   const critical = [life.well <= 10 && "Ta santé est au plus bas.", needs.sleep <= 10 && "Tu manques de sommeil.",
     needs.energy <= 10 && "Tu es trop fatigué pour tenir le rythme.", needs.food <= 10 && "Tu as besoin de manger."].filter(Boolean).join(" ");
   const healthNotice = noticesReady && dailyActions && healthNoticeWeek !== adult.week && critical;
-  const birthdayNotice = noticesReady && !healthNotice && birthday && birthdayNoticeWeek !== adult.week;
+  const contactBirthday = noticesReady && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
+  const birthdayNotice = noticesReady && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
   function recoverThrough(action: "eat" | "rest" | "travel") {
     if (!adult) return;
     setHealthNoticeWeek(adult.week);
@@ -217,6 +220,7 @@ export function LifeGame() {
     focusTurn.current = true;
     setHealthNoticeWeek(undefined);
     setBirthdayNoticeWeek(undefined);
+    setContactBirthdayWeek(undefined);
     setBudgetMessage("");
     setReplayStatement(false);
     setJournalLimit(24);
@@ -268,7 +272,9 @@ export function LifeGame() {
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {(event.id === "holiday" || event.id === "holiday-start") && <button className="button outline game-market-link" onClick={() => setPanel("travel")}>Voir les offres de l’agence de voyages</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
-            {event.options.map((choice, index) => {
+            {event.conversation?.staged
+              ? <div className="game-choices"><button type="button" className="button outline" onClick={() => setGossipOption(0)}>Accepter de discuter</button></div>
+              : event.options.map((choice, index) => {
               const blocked = choiceBlocked(life, choice);
               const { cost, detail } = choice;
               return <div className="game-choices" key={choice.label}><button className="button outline" disabled={Boolean(pending || blocked)} onClick={() => choose(index)}>
@@ -535,6 +541,11 @@ export function LifeGame() {
         <button className="button outline" onClick={() => setHealthNoticeWeek(adult.week)}>Continuer quand même</button>
       </div>
     </WeekNotice>}
+    {contactBirthday && <WeekNotice title={contactBirthday.title} onClose={() => setContactBirthdayWeek(adult.week)}>
+      <ul className="birthday-relationships">{contactBirthday.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
+      <p>Un cadeau peut marquer le coup. Tu peux aussi envoyer un message si tu préfères garder ton budget.</p>
+      <button className="button primary" onClick={() => setContactBirthdayWeek(adult.week)}>Voir les choix</button>
+    </WeekNotice>}
     {birthdayNotice && <WeekNotice title={"Anniversaire de " + life.name} onClose={() => setBirthdayNoticeWeek(adult.week)}>
       <p>Cette semaine, tu fêtes tes {life.age} ans. Tes proches peuvent penser à toi. Les surprises éventuelles apparaîtront après ton choix de la semaine.</p>
       <button className="button primary" onClick={() => setBirthdayNoticeWeek(adult.week)}>Continuer</button>
@@ -563,6 +574,15 @@ export function LifeGame() {
       setBudgetMessage("Dépenses mises à jour pour le prochain bilan.");
       setReview(false);
     }}/>}
+    {gossipOption !== undefined && event?.conversation && <ConversationPanel
+      conversation={event.conversation} person={event.person} country={life.countryCode} playerSeed={life.seed} week={adult.week}
+      labels={event.conversation.staged ? event.options.map(item => item.label + (item.cost ? " · " + money(item.cost) : "")) : undefined}
+      disabled={event.conversation.staged ? event.options.map(item => choiceBlocked(life, item)) : undefined}
+      onClose={() => setGossipOption(undefined)} onFinish={index => {
+        setGossipOption(undefined);
+        if (event.conversation?.staged) commitChoice(index);
+        else commitChoice(gossipOption, String(index));
+      }}/>}
     {gossipOption !== undefined && event?.dialogue && event.person && <GossipPanel
       dialogue={event.dialogue} person={event.person} player={life.name} country={life.countryCode} playerSeed={life.seed} week={adult.week} onClose={() => setGossipOption(undefined)}
       onFinish={input => {

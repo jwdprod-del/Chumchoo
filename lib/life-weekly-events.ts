@@ -1,3 +1,4 @@
+import { conversationEvent } from "./life-conversations";
 import { commuteEvent } from "./life-commute";
 import { sharedRental } from "./life-housing";
 import { adventureEvent } from "./life-adventure";
@@ -21,7 +22,7 @@ import { holidayEvent, holidays } from "./life-holidays";
 import { familySupportEvent } from "./life-support";
 import { licenseResult } from "./life-vehicles";
 import { socialStory } from "./life-social-stories";
-import { relativeEvent } from "./life-relatives";
+import { birthdayEvent, relativeEvent } from "./life-relatives";
 import { drivingEvent } from "./life-driving";
 import { rentalTaxEvent } from "./life-rentals";
 import type { AdultLife, Pet } from "./life-adult";
@@ -190,6 +191,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (unexpected) return unexpected;
   const child = unexpectedChildEvent(context);
   if (child) return child;
+  const celebration = birthdayEvent(context);
+  if (celebration) return celebration;
   const approach = approachEvent(context);
   if (approach) return approach;
   const interrupt = longEvent(context, true);
@@ -255,6 +258,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const extended = longEvent(context);
   if (extended) return extended;
+  const chat = conversationEvent(context);
+  if (chat) return chat;
   const newStory = mailEvent(context) ?? gossipEvent(context) ?? relationshipDrama(context);
   if (newStory) return newStory;
   const news = contactLetter(context);
