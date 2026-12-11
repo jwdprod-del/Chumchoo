@@ -4,7 +4,7 @@ import { hash, socialIdentity, socialState, spendTime, type Bond } from "./life-
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
 export function friendBirthday(friend: Bond) {
-  return birthDateFor(friend.person.seed, socialIdentity(friend.person.seed).age, friend.since);
+  return birthDateFor(friend.person.seed, socialIdentity(friend.person.seed, friend.person.meetingAge).age, friend.person.metWeek ?? friend.since);
 }
 
 export function parentAge(parent: Parent, seed: number, week: number) {

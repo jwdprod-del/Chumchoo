@@ -193,7 +193,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? partnerMonthlyCosts(life) / weeksPerMonth : 0);
   const previousSocial = socialState(state.social);
   const remainingSocial = detained && hasActiveRelationships(previousSocial)
-    ? { ...endPartner(previousSocial, "Rupture à l’entrée en prison", state.week), friends: [], pendingFlirt: undefined, affair: undefined }
+    ? { ...endPartner(previousSocial, "Rupture à l’entrée en prison", state.week), friends: [], pendingFlirt: undefined, pendingApproach: undefined, affair: undefined }
     : effect?.social ?? previousSocial;
   const social = advanceSocial(remainingSocial, state.week, life.seed);
   const isolated = hasActiveRelationships(previousSocial) && !hasActiveRelationships(social.next);

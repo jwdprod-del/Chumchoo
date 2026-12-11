@@ -33,6 +33,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
           <summary><LifeFamilyPhoto album="jeunes" cell={photo}/>
             <span><strong>{child.name}</strong><small>{age === 0 ? "Bébé" : age + " ans"}</small></span></summary>
           <div className="social-slot-body">
+            {child.otherParent && <p className="hint">Autre parent · {child.otherParent}</p>}
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
             {level && <p className="hint">{level} · {child.privateSchool ? "École privée" : "École publique"}</p>}
             {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}

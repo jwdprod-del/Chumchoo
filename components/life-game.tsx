@@ -18,7 +18,7 @@ import { GamePanel } from "./game-panel";
 import { CloseOneLoans, FamilyBudget, VehicleMarket } from "./life-money-tools";
 import { borrowFromCloseOne, requestFamilyAllowance } from "../lib/life-support";
 import { changeVehicle, selectTransit, sellVehicle, startLicense } from "../lib/life-vehicles";
-import { proposeFlirt } from "../lib/life-social-stories";
+import { queueApproach } from "../lib/life-approaches";
 import { PetPlacementMenu } from "./life-pet-placement";
 import { placePet } from "../lib/life-pet-placement";
 import { PropertyMarket } from "./life-property";
@@ -282,9 +282,8 @@ export function LifeGame() {
       <ProfileTransport transport={long.transport} week={adult.week} onMarket={event && !detained ? () => setPanel("vehicles") : undefined}/>
       <KarmaRecord adult={adult}/>
       <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}
-        onPursue={event && !detained && adult.social?.partner && adult.social.partner.status !== "separated"
-          && !adult.social.pendingFlirt && !adult.social.affair && !adult.recent.includes("affair-offer") ? seed => {
-            const next = proposeFlirt(life, adult, seed);
+        onApproach={event && !detained ? (seed, kind) => {
+            const next = queueApproach(life, adult, seed, kind);
             if (next === life) return;
             save(next);
             setPanel(undefined);

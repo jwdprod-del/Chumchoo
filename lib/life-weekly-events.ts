@@ -1,3 +1,4 @@
+import { approachEvent, unexpectedChildEvent } from "./life-approaches";
 import { karmaEvent } from "./life-karma";
 import { budgetSurprise } from "./life-budget-surprises";
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
@@ -195,6 +196,10 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (judicial) return judicial;
   const unexpected = earlyLifeEnding(context);
   if (unexpected) return unexpected;
+  const child = unexpectedChildEvent(context);
+  if (child) return child;
+  const approach = approachEvent(context);
+  if (approach) return approach;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
   if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {

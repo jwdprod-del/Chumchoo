@@ -1,24 +1,15 @@
+import { retirementAge } from "./life-long";
+import { localContact, meetPerson, socialTemperament } from "./life-meetings";
 import { reentryPenalty } from "./life-justice";
-import type { Life } from "./life-game";
-import type { AdultLife } from "./life-adult";
-import { beginBond, createPerson, friendLimit, hash, reactToConflict, separatePartners, socialState, spendTime } from "./life-social";
+import { beginBond, friendLimit, reactToConflict, separatePartners, socialState, spendTime } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
-
-export function proposeFlirt(life: Life, state: AdultLife, friendSeed: number) {
-  const social = socialState(state.social);
-  const friend = social.friends.find(bond => bond.person.seed === friendSeed);
-  if (!friend || !social.partner || social.partner.status === "separated" || social.pendingFlirt || social.affair
-    || state.ended || state.justice?.case?.stage === "custody" || state.recent.includes("affair-offer")) return life;
-  return { ...life, adult: { ...state, social: { ...social, pendingFlirt: friend.person } } };
-}
 
 export function socialStory(context: AdultContext) {
   const { life, state, draw } = context;
   const { week, recent } = state;
   const social = socialState(state.social);
   const partner = social.partner?.status === "separated" ? undefined : social.partner;
-  const person = () => createPerson(hash(life.seed ^ Math.imul(week + 1, 7273)),
-    [life.name, social.partner?.person.name ?? "", ...social.friends.map(friend => friend.person.name)], life.areaNames);
+  const temperament = socialTemperament(life.seed);
   if (social.affair && week >= social.affair.due) {
     const affair = social.affair;
     if (!partner) return event("affair-result", "Mettre fin à une histoire en suspens",
@@ -40,7 +31,7 @@ export function socialStory(context: AdultContext) {
     }));
   const candidate = social.pendingFlirt;
   if (partner && !social.affair && (candidate || week >= 10 && !recent.includes("affair-offer") && draw(7441) < .024)) {
-    const contact = candidate ?? person();
+    const contact = candidate ?? meetPerson(context, social, 7273, true);
     const clean = { ...social, pendingFlirt: undefined };
     return { ...event("affair-offer", candidate ? "Faire des avances à " + contact.name + " ?" : "Une proposition qui te fait hésiter",
       candidate ? "Tu as envie de proposer un rendez-vous à " + contact.name + " alors que tu es déjà en couple."
@@ -57,7 +48,7 @@ export function socialStory(context: AdultContext) {
       })), person: contact };
   }
   if (week >= 9 && !recent.includes("social-boundaries") && draw(7451) < .025) {
-    const contact = person();
+    const contact = meetPerson(context, social, 7273);
     const scenes = [
       "Quelqu’un te surveille régulièrement en sortant du travail et insiste pour connaître tes horaires.",
       "Une connaissance recommence à t’écrire alors que tu as déjà demandé de garder tes distances.",
@@ -67,13 +58,15 @@ export function socialStory(context: AdultContext) {
       decide("Poser une limite et en parler à une personne de confiance", "Tu clarifies ce qui te met mal à l’aise et cherches du soutien.", { ties: 5, resolve: () => ({ stress: -8 }) }),
       decide("Garder mes distances", "Tu limites les contacts. La situation continue de te préoccuper.", { resolve: () => ({ stress: 5 }) })), person: contact };
   }
-  if (state.work.status === "working" && week >= 6 && social.friends.length < friendLimit && !recent.includes("work-friend") && draw(7463) < (reentryPenalty(state) ? .02 : .065)) {
-    const colleague = person();
+  if (life.age < retirementAge && state.work.status === "working" && week >= 6 && social.friends.length < friendLimit && !recent.includes("work-friend") && draw(7463) < (reentryPenalty(state) ? .02 : temperament.goesOut ? .03 : .075)) {
+    const { person: colleague, remaining, remembered } = localContact(context, social, "work", 7273);
     return { ...event("work-friend", "Un lien se crée au travail",
       colleague.name + " te propose de prendre le déjeuner ensemble après une matinée animée.",
       decide("Déjeuner ensemble", "Tu te fais un ami au travail.", {
-        ties: 4, resolve: () => ({ social: { ...social, friends: [...social.friends, { ...beginBond(colleague, week), source: "work" }] } }),
+        ties: 4, resolve: () => ({ social: { ...social, acquaintances: remaining, friends: [...social.friends, { ...beginBond(colleague, week), source: "work" }] } }),
       }),
-      decide("Décliner poliment", "Les rapports restent professionnels.")), person: colleague };
+      decide("Décliner poliment", "Les rapports restent professionnels.", {
+        resolve: () => ({ social: { ...social, acquaintances: remembered } }),
+      })), person: colleague };
   }
 }

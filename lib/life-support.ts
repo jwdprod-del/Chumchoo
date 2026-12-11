@@ -42,7 +42,7 @@ export function custodyAfterSeparation(long: LongLife, previous: Partner | undef
     social.history[0]?.week === week && social.history[0].outcome === "Décès") return long;
   if (!sharesHousehold(previous) && previous.status !== "separated") return long;
   const existing = new Set(long.custody?.flatMap(rule => rule.children));
-  const children = long.children.filter(child => child.born >= previous.since && childAge(child, week) < 18 && !existing.has(child.born)).map(child => child.born);
+  const children = long.children.filter(child => child.born >= previous.since && (!child.otherParent || child.otherParent === previous.person.name) && childAge(child, week) < 18 && !existing.has(child.born)).map(child => child.born);
   if (!children.length) return long;
   const current = long.custody?.find(rule => rule.other === previous.person.name);
   const custody = current

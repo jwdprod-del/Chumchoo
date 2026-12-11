@@ -21,7 +21,7 @@ export const transportPlans = {
 };
 
 export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean; listing?: number; acquired?: number; label?: string; running?: number; payment?: number; balance?: number; rate?: number };
-export type Child = { name: string; born: number; privateSchool?: boolean; unwell?: boolean; schoolScore?: number };
+export type Child = { name: string; born: number; otherParent?: string; privateSchool?: boolean; unwell?: boolean; schoolScore?: number };
 export type Home = Installment & { price: number; listing?: number; upkeep?: number };
 export type LongLife = {
   clothes: number;

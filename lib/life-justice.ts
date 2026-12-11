@@ -27,6 +27,7 @@ export type Justice = {
   rehabilitation?: boolean;
   changedAt?: number;
   reentryUntil?: number;
+  complaints?: { due: number; count: number; name: string }[];
   petCases?: { kind: PetOffense; due: number }[];
 };
 
@@ -136,8 +137,12 @@ export function sentenceLength(weeks: number) {
 export function justiceEvent({ state, draw }: AdultContext) {
   const { week, justice } = state;
   const animalCases = justice?.petCases ?? [];
-  const animalCase = !justice?.case ? animalCases.filter(entry => entry.due <= week).sort((a, b) => a.due - b.due)[0] : undefined;
-  const file: JusticeCase | undefined = justice?.case ?? (animalCase && {
+  const complaint = !justice?.case ? justice?.complaints?.filter(item => item.due <= week).sort((a, b) => a.due - b.due)[0] : undefined;
+  const animalCase = !justice?.case && !complaint ? animalCases.filter(entry => entry.due <= week).sort((a, b) => a.due - b.due)[0] : undefined;
+  const file: JusticeCase | undefined = justice?.case ?? (complaint ? {
+    stage: "investigation", due: complaint.due, count: complaint.count, severity: 3,
+    offenses: [{ label: "Harcèlement après refus répétés", count: complaint.count }],
+  } : animalCase && {
     stage: "investigation", due: animalCase.due, count: 1, severity: animalCase.kind === "kill" ? 8 : 5, petOffense: animalCase.kind,
   });
   if (!file && justice?.convictions && !justice.rehabilitation && !state.recent.includes("justice-rebuild") && draw(87953) < .05) {
@@ -150,11 +155,12 @@ export function justiceEvent({ state, draw }: AdultContext) {
   if (!file || file.stage !== "custody" && file.due > week) return;
   if (file.stage === "investigation") {
     return event("justice-police", "La police t’interpelle",
-      (file.petOffense ? file.petOffense === "abandon" ? "La police enquête sur l’abandon de ton animal." : "La police enquête sur la mort de ton animal."
+      (complaint ? complaint.name + " a signalé tes sollicitations répétées après avoir refusé tes avances." : file.petOffense ? file.petOffense === "abandon" ? "La police enquête sur l’abandon de ton animal." : "La police enquête sur la mort de ton animal."
         : "Une enquête a relié ton personnage à " + (file.count === 1 ? "l’infraction" : file.count + " infractions") + ".") + " Tu es convoqué au tribunal.",
       decide("Prendre connaissance de la convocation", "Le tribunal examinera le dossier dans deux semaines.", {
         resolve: () => ({ justice: { ...justice, case: { ...file, stage: "court", due: week + 2 },
-          petCases: animalCase ? animalCases.filter(entry => entry !== animalCase) : justice?.petCases }, stress: 22 }),
+          petCases: animalCase ? animalCases.filter(entry => entry !== animalCase) : justice?.petCases,
+          complaints: complaint ? justice?.complaints?.filter(entry => entry !== complaint) : justice?.complaints }, stress: 22 }),
       }));
   }
   if (file.stage === "court") {
@@ -168,7 +174,7 @@ export function justiceEvent({ state, draw }: AdultContext) {
       : file.petOffense === "kill" ? "Mort d’un animal causée volontairement" : "Infraction (détail indisponible)", count: file.count }];
     const record = [{ week, offenses, fine, months: prison ? months : 0 }, ...(justice?.record ?? [])];
     const formerSocial = socialState(state.social);
-    const lostSocial = { ...endPartner(formerSocial, "Rupture à l’entrée en prison", week), friends: [], pendingFlirt: undefined, affair: undefined };
+    const lostSocial = { ...endPartner(formerSocial, "Rupture à l’entrée en prison", week), friends: [], pendingFlirt: undefined, pendingApproach: undefined, affair: undefined };
     return event("justice-court", "Le tribunal rend son jugement",
       "Le jugement prévoit une amende simulée de " + fine + " €" + (prison ? " et " + months + " mois de prison." : "."),
       decide("Prendre connaissance du jugement", "Tu prends connaissance des conséquences.", {

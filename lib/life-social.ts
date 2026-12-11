@@ -23,7 +23,7 @@ const profiles = [
 
 const temperaments = ["Calme", "Enthousiaste", "Réfléchi", "Réservé", "Aventurier", "Chaleureux", "Énergique"];
 
-export type Person = { seed: number; name: string };
+export type Person = { seed: number; name: string; meetingAge?: number; metWeek?: number };
 export function hash(value: number) {
   value = Math.imul(value ^ (value >>> 16), 0x21f0aaad);
   value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
@@ -46,10 +46,11 @@ const socialAgeBands = [
 
 const orientations = ["Hétérosexuelle", "Gay ou lesbienne", "Bisexuelle", "Pansexuelle", "Asexuelle"] as const;
 
-export function socialIdentity(seed: number) {
+export function socialIdentity(seed: number, meetingAge?: number) {
   const ageGroup = hash(seed ^ 54991) % 100;
-  const band = socialAgeBands[ageGroup < 35 ? 0 : ageGroup < 57 ? 1 : ageGroup < 76 ? 2 : ageGroup < 91 ? 3 : 4];
-  return { age: band.minimum + hash(seed ^ 55001) % (band.maximum - band.minimum + 1),
+  const randomBand = socialAgeBands[ageGroup < 35 ? 0 : ageGroup < 57 ? 1 : ageGroup < 76 ? 2 : ageGroup < 91 ? 3 : 4];
+  const band = socialAgeBands.find(band => meetingAge !== undefined && meetingAge <= band.maximum) ?? randomBand;
+  return { age: meetingAge ?? band.minimum + hash(seed ^ 55001) % (band.maximum - band.minimum + 1),
     portrait: band.first + hash(seed ^ 55009) % band.count, orientation: orientations[hash(seed ^ 55021) % orientations.length] };
 }
 
@@ -83,13 +84,22 @@ export function partnerSalary(person: Person) { return 1160 + (hash(person.seed 
 
 export type CoupleStatus = "dating" | "together" | "pacs" | "married" | "separated";
 export const friendLimit = 30;
-export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number; source?: "work" };
-export type Partner = Bond & { status: CoupleStatus; separationReason?: string };
+export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number; romanceDeclined?: boolean; source?: "work" | "neighbor" | "outing" };
+export type Acquaintance = { person: Person; source: "work" | "neighbor"; lastOffer: number };
+export type Partner = Bond & { status: CoupleStatus; separationReason?: string; engaged?: boolean };
+export type ApproachKind = "date" | "couple" | "casual" | "marriage";
+export type Approach = { person: Person; kind: ApproachKind };
+export type Boundary = { pressure: number; kind: ApproachKind; closed?: boolean };
+export type UnexpectedChild = { person: Person; birth: number; reveal: number };
 export type SocialState = {
   partner?: Partner;
   friends: Bond[];
+  acquaintances?: Acquaintance[];
   outingsSeen?: number[];
   pendingFlirt?: Person;
+  pendingApproach?: Approach;
+  boundaries?: Record<number, Boundary>;
+  unexpectedChildren?: UnexpectedChild[];
   affair?: { person: Person; due: number };
   weeksAlone?: number;
   history: { name: string; outcome: string; week: number }[];
