@@ -29,7 +29,7 @@ small, .hint { font-size: .88rem; }
 .header nav a, .footer nav a { text-decoration: none; font-weight: 650; }
 .header nav a:hover, .footer nav a:hover { text-decoration: underline; }
 .brand { display: inline-flex; gap: .3rem; align-items: center; font-weight: 900; font-size: 1.45rem; line-height: 1; letter-spacing: -.07em; text-decoration: none; }
-.brand span:first-child { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; color: var(--mint); background: var(--ink); margin-right: .25rem; }
+.brand-mark { flex: none; width: 2rem; height: 2rem; margin-right: .25rem; background: url("/icon.svg") center / contain no-repeat; }
 .dot { color: #6838bd; margin-left: -.25rem; }
 footer { border-top: 1px solid var(--line); background: #f0edf8; margin-top: 2rem; }
 .footer { min-height: 104px; }

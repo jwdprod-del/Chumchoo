@@ -16,13 +16,13 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
   return <html lang="fr"><body>
     <a className="skip" href="#content">Aller au contenu</a>
     <header className="top"><div className="wrap header">
-      <Link href="/" className="brand"><span aria-hidden="true">✦</span> chumchoo<span className="dot">.</span></Link>
+      <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true" /> chumchoo<span className="dot">.</span></Link>
       <nav aria-label="Navigation principale">{navigation.map(([name, path]) => <Link key={path} href={path}>{name}</Link>)}</nav>
       <Link href="/compte" className="button account-link">Mon espace</Link>
     </div></header>
     <main id="content">{children}</main>
     <footer><div className="wrap footer">
-      <Link href="/" className="brand"><span aria-hidden="true">✦</span> chumchoo<span className="dot">.</span></Link>
+      <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true" /> chumchoo<span className="dot">.</span></Link>
       <nav aria-label="Liens de pied de page">{[["Abonnement", "/abonnement"], ...legalLinks].map(([name, path]) => <Link key={path} href={path}>{name}</Link>)}<Cookies /></nav>
     </div></footer>
   </body></html>;
