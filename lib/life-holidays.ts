@@ -51,7 +51,7 @@ export function holidayEvent({ state, month }: AdultContext) {
   if (!trip) return;
   if (vacationInProgress(trip, week)) return event("holiday-week", trip.name,
     "Semaine " + (tripWeeks(trip) - ((trip.returns ?? week) - week) + 1) + " sur " + tripWeeks(trip) + ". Tes dépenses habituelles continuent et tu profites du séjour.",
-    decide("Prendre une semaine de repos", "Tu lèves le pied. Le séjour te fait du bien."),
+    decide("Prendre une semaine de repos", "Tu lèves le pied et tu récupères de l’énergie.", { care: "rest" }),
     decide("Participer aux activités prévues", "Tu profites des activités déjà comprises dans ton budget.", { ties: 2 }));
   if (trip.returns !== undefined || month < trip.due || month === trip.due && week % weeksPerMonth < 2) return;
   const duration = tripWeeks(trip);

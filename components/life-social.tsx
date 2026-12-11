@@ -1,3 +1,4 @@
+import { courtshipLength } from "../lib/life-courtship";
 import { approachLabels, availableApproaches } from "../lib/life-approaches";
 import { socialTemperament } from "../lib/life-meetings";
 import { ageAtWeek, birthDateFor, birthdayLabel } from "../lib/life-calendar";
@@ -90,12 +91,16 @@ function EmptySlot({ label }: { label: string }) {
 
 export function SocialPanel({ playerSeed, week, stored, onApproach }: { playerSeed: number; week: number; stored?: SocialState; onApproach?: (seed: number, kind: ApproachKind) => void }) {
   const state = socialState(stored);
-  const { partner, friends, history, acquaintances } = state;
+  const { partner, courtship, friends, history, acquaintances } = state;
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
       {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed}/>
-        : <EmptySlot label="Sans partenaire"/>}
+        : courtship ? <div className="social-slot">
+          <div className="game-identity"><ContactPortrait person={courtship.person}/><div>
+            <strong>{courtship.person.name}</strong><p>Flirt en cours · {courtship.steps}/{courtshipLength} rendez-vous</p>
+          </div></div>
+        </div> : <EmptySlot label="Sans partenaire"/>}
     </section>
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
       <div className="social-slots">

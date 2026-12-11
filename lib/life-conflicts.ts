@@ -39,7 +39,7 @@ function directConflict(context: AdultContext, state: SocialState, bond: Bond, p
   const tense = (bond.tension ?? 0) >= 2;
   const stories = partner
     ? [name + " trouve que vous ne vous répartissez pas les tâches comme prévu.", name + " a mal pris le ton de votre dernière conversation.", "Tu avais promis de libérer ta soirée. " + name + " découvre que tu as fait d’autres projets."]
-    : [name + " t’attendait à la sortie et n’a pas reçu de message.", name + " a mal pris une blague dans la conversation du groupe.", "Un changement de programme à la dernière minute a contrarié " + name + "."];
+    : ["Vous aviez prévu de vous retrouver devant le cinéma. " + name + " a attendu devant l’entrée sans savoir que tu avais changé de programme.", "Dans votre groupe de discussion, tu as plaisanté sur un sujet sensible pour " + name + ". Cette personne aimerait t’expliquer ce qui l’a blessée.", "Vous aviez prévu de déjeuner ensemble. Tu as déplacé le rendez-vous au dernier moment et " + name + " avait déjà réservé sa pause."];
   return { ...event(partner ? "couple-conflict" : "friend-conflict",
     tense ? "Un conflit à désamorcer avec " + name : "Un désaccord avec " + name,
     tense ? "Le ton est monté la dernière fois. " + name + " veut savoir si vous pouvez repartir sur de meilleures bases."

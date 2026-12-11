@@ -1,3 +1,4 @@
+import type { Courtship } from "./life-courtship";
 const signs = [
   ["Bélier", "Feu", "spontané", "audacieux"],
   ["Taureau", "Terre", "patient", "persévérant"],
@@ -93,6 +94,7 @@ export type Boundary = { pressure: number; kind: ApproachKind; closed?: boolean 
 export type UnexpectedChild = { person: Person; birth: number; reveal: number };
 export type SocialState = {
   partner?: Partner;
+  courtship?: Courtship;
   friends: Bond[];
   acquaintances?: Acquaintance[];
   outingsSeen?: number[];

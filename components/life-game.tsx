@@ -198,6 +198,8 @@ export function LifeGame() {
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
         {event ? <>
           <p>{eventText(event.story, life)}</p>
+          {!detained && (needs.food <= 15 || needs.sleep <= 15 || needs.energy <= 20) &&
+            <button type="button" className="button outline game-market-link" onClick={() => setPanel("needs")}>Manger ou dormir avant de continuer</button>}
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social}/>}
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
@@ -211,7 +213,7 @@ export function LifeGame() {
               </button>;
             })}
           </div>
-          {vacationWeeks && (event.id === "holiday-start" || event.id === "holiday-week") && <div className="life-fast-forward">
+          {vacationWeeks && needs.food > 15 && needs.sleep > 15 && (event.id === "holiday-start" || event.id === "holiday-week") && <div className="life-fast-forward">
             <button type="button" className="button outline" disabled={pending || choiceBlocked(life, event.options[0])} onClick={() => {
               const next = advanceVacation(life);
               const after = adultState(next);

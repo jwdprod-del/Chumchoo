@@ -195,7 +195,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const sharedCosts = (state.sharedCosts ?? 0) + (sharing ? partnerMonthlyCosts(life) / weeksPerMonth : 0);
   const previousSocial = socialState(state.social);
   const remainingSocial = detained && hasActiveRelationships(previousSocial)
-    ? { ...endPartner(previousSocial, "Rupture à l’entrée en prison", state.week), friends: [], pendingFlirt: undefined, pendingApproach: undefined, affair: undefined }
+    ? { ...endPartner(previousSocial, "Rupture à l’entrée en prison", state.week), friends: [], courtship: undefined, pendingFlirt: undefined, pendingApproach: undefined, affair: undefined }
     : effect?.social ?? previousSocial;
   const social = advanceSocial(remainingSocial, state.week, life.seed);
   const isolated = hasActiveRelationships(previousSocial) && !hasActiveRelationships(social.next);
@@ -217,7 +217,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   }
   const trip = effect?.trip === null ? undefined : effect?.trip ?? state.trip;
   const onVacation = !frozen && !effect?.ended && vacationInProgress(trip, state.week);
-  const needs = needsWeek(state, Boolean(onVacation), frozen, Boolean(state.practice?.focus));
+  const needs = needsWeek(state, Boolean(onVacation), frozen, Boolean(state.practice?.focus), choice.care);
   const practice = practiceWeek(state.practice, frozen ? 0 : needs.energy, life.ties >= 85 && hasActiveRelationships(previousSocial));
   const collapsed = needs.energy === 0;
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
@@ -300,7 +300,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const age = ageAtWeek(life.birthDate, adult.week);
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
-    ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
+    ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
     || event.id.startsWith("couple-crisis-")
   ));
   const next: Life = {
@@ -340,7 +340,8 @@ export function advanceVacation(life: Life) {
   let next = life;
   for (let count = 0; count < 3; count++) {
     const before = adultState(next);
-    if (before.ended || next.age >= lastAge) break;
+    const needs = needsFor(before);
+    if (before.ended || next.age >= lastAge || needs.food <= 15 || needs.sleep <= 15) break;
     const scene = situation(next);
     if ((scene.id !== "holiday-start" && scene.id !== "holiday-week") || choiceBlocked(next, scene.options[0])) break;
     const advanced = takeWeek(next, 0);

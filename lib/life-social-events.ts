@@ -1,3 +1,4 @@
+import { startCourtship } from "./life-courtship";
 import { casualMeeting, friendRomance } from "./life-approaches";
 import { localContact, meetPerson, meetingPlace, meetingSource, socialTemperament } from "./life-meetings";
 import { pickOuting } from "./life-outings";
@@ -25,14 +26,14 @@ function meeting(context: AdultContext, social: SocialState, romantic: boolean) 
   const decline = decide(romantic ? "Refuser les avances" : "Décliner la proposition", "Tu déclines la proposition de " + person.name + ".",
     local ? { resolve: () => ({ social: { ...social, acquaintances: local.remembered } }) } : {});
   return withPerson(person, romantic
-    ? event("romance", "Une rencontre amoureuse", person.name + " t’a rencontré " + place + " et te propose un rendez-vous.",
-      decide("Accepter le rendez-vous et se mettre en couple", "Ton histoire avec " + person.name + " commence. Pour le moment, chacun garde son budget.", {
-        ties: 4, resolve: () => ({ social: { ...social, partner: { ...beginBond(person, week), status: "dating", source } } }),
+    ? event("romance", "Une invitation à faire connaissance", "Vous vous êtes croisés " + place + ". " + person.name + " aimerait te revoir en tête à tête.",
+      decide("Accepter un premier rendez-vous", "Vous convenez de vous revoir et de prendre le temps de faire connaissance.", {
+        ties: 3, resolve: () => ({ social: startCourtship(social, person, week, source) }),
       }), ...(social.friends.length < friendLimit ? [friendship] : []), decline)
     : event("friend-meeting", afterPrison ? "Un contact de la réinsertion" : source === "work" ? "Une amitié au travail ?" : source === "neighbor" ? "Une rencontre de voisinage" : "Une nouvelle amitié ?",
       afterPrison ? person.name + " connaît quelqu’un rencontré pendant ta détention. Cette personne aimerait garder le contact."
         : local?.person.metWeek !== undefined && local.person.metWeek < week ? person.name + " te propose à nouveau de faire connaissance " + place + "."
-          : person.name + " t’a rencontré " + place + " et aimerait garder le contact.", friendship, decline));
+          : "Vous vous êtes croisés " + place + ". " + person.name + " aimerait garder le contact.", friendship, decline));
 }
 
 function friendOuting(context: AdultContext, social: SocialState, friend: Friend) {
@@ -136,11 +137,11 @@ export function socialEvent(context: AdultContext) {
   const { week, recent } = state;
   const { sociable, goesOut } = socialTemperament(context.life.seed);
   if (week === 1 && !friends.length && (sociable || draw(84131) < .45)) return meeting(context, social, false);
-  if (week === 3 && !partner && goesOut) return meeting(context, social, true);
+  if (week === 3 && !partner && !social.courtship && goesOut) return meeting(context, social, true);
   if (partner?.status === "separated" && !recent.slice(0, 3).includes("divorce")) return coupleEvent(context, social, partner);
 
   const firstRecent = recent[0];
-  const canMeetPartner = !partner && !recent.includes("romance");
+  const canMeetPartner = !partner && !social.courtship && !recent.includes("romance");
   const canMeetFriend = friends.length < friendLimit && !recent.slice(0, 4).includes("friend-meeting")
     && (reentryPenalty(state) === 0 || draw(73711) < .32);
   const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");

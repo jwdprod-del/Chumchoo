@@ -61,7 +61,7 @@ export function socialStory(context: AdultContext) {
   if (life.age < retirementAge && state.work.status === "working" && week >= 6 && social.friends.length < friendLimit && !recent.includes("work-friend") && draw(7463) < (reentryPenalty(state) ? .02 : temperament.goesOut ? .03 : .075)) {
     const { person: colleague, remaining, remembered } = localContact(context, social, "work", 7273);
     return { ...event("work-friend", "Un lien se crée au travail",
-      colleague.name + " te propose de prendre le déjeuner ensemble après une matinée animée.",
+      colleague.name + " te propose de déjeuner ensemble après une matinée chargée.",
       decide("Déjeuner ensemble", "Tu te fais un ami au travail.", {
         ties: 4, resolve: () => ({ social: { ...social, acquaintances: remaining, friends: [...social.friends, { ...beginBond(colleague, week), source: "work" }] } }),
       }),

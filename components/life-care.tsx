@@ -1,6 +1,6 @@
 import type { AdultLife } from "../lib/life-adult";
 import { lastAge, startingAge } from "../lib/life-game";
-import type { Needs } from "../lib/life-needs";
+import { mealCost, mealRecovery, sleepRecovery, type Needs } from "../lib/life-needs";
 import { disciplines, skillBonus, type Discipline } from "../lib/life-training";
 import { euros } from "./use-local";
 
@@ -25,14 +25,22 @@ export function LifeTimeline({ age, needs, onNeeds }: { age: number; needs: Need
 export function NeedsPanel({ needs, week, cash, locked, onCare }: {
   needs: Needs; week: number; cash: number; locked: boolean; onCare: (action: "eat" | "rest") => void;
 }) {
+  const affordable = cash - mealCost >= -350;
   return <>
     <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{needs[key]}/100</dd></div>)}</dl>
-    {(needs.food < 20 || needs.sleep < 20) && <p>Il est temps de manger et de dormir. Si tu négliges les deux pendant plusieurs semaines, ton énergie peut tomber à zéro et mettre fin à la partie.</p>}
+    {(needs.food < 20 || needs.sleep < 20) && <p>Ton personnage manque de nourriture ou de sommeil. Pense à t’en occuper avant de poursuivre la semaine.</p>}
     <div className="game-choices">
-      <button className="button outline" disabled={locked || needs.ate === week || cash < -341} onClick={() => onCare("eat")}>Préparer un repas · 9 €{needs.ate === week && " · Déjà pris"}</button>
-      <button className="button outline" disabled={locked || needs.rested === week} onClick={() => onCare("rest")}>Faire une pause et dormir{needs.rested === week && " · Déjà fait"}</button>
+      <button className="button outline" disabled={locked || needs.ate === week || needs.food >= 100} onClick={() => onCare("eat")}>
+        <span>{affordable ? "Préparer un repas · " + euros.format(mealCost) : "Cuisiner avec mes provisions"}
+          <small className="game-choice-hint">+{mealRecovery} nourriture</small></span>
+      </button>
+      <button className="button outline" disabled={locked || needs.rested === week || (needs.sleep >= 100 && needs.energy >= 100)} onClick={() => onCare("rest")}>
+        <span>Faire une pause et dormir<small className="game-choice-hint">+{sleepRecovery} sommeil · énergie à 100</small></span>
+      </button>
     </div>
-    <p className="hint">Ces actions se font une fois par semaine sans avancer le calendrier. Dormir rend de l’énergie et ouvre l’appétit.</p>
+    <p className="hint" role="status">{needs.ate === week || needs.rested === week
+      ? [needs.ate === week && "Repas pris", needs.rested === week && "Repos pris, énergie rechargée"].filter(Boolean).join(" · ")
+      : "Tu peux manger et dormir une fois par semaine sans avancer le calendrier."}</p>
   </>;
 }
 

@@ -1,3 +1,4 @@
+import type { Care } from "./life-needs";
 import type { FollowUp } from "./life-stories";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
@@ -25,6 +26,7 @@ export type WeeklyChoice = {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
   namePrompt?: "child" | PetKind;
   numberPrompt?: boolean;
+  care?: Care;
   well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext, input: string) => Effects;
 };
 export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; autoChoice?: number };

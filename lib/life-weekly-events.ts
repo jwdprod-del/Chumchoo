@@ -1,3 +1,5 @@
+import { courtshipEvent } from "./life-courtship";
+import { contactLetter } from "./life-contact-letters";
 import { habitScene } from "./life-habits";
 import { lotteryOffer, lotteryResult } from "./life-lottery";
 import { approachEvent, unexpectedChildEvent } from "./life-approaches";
@@ -5,7 +7,6 @@ import { karmaEvent } from "./life-karma";
 import { budgetSurprise } from "./life-budget-surprises";
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
-import { availableParents, familyFor, livingParents, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
 import { childArrival, longEvent } from "./life-long-events";
 import { inCustody, justiceEvent, repeatRiskyInvitation } from "./life-justice";
@@ -46,14 +47,16 @@ const desires: Desire[] = [
   ["gifts", "Un cadeau spontané", "Tu as envie de faire plaisir à un proche avec un cadeau imprévu.", "Acheter le cadeau en boutique", 35, "Préparer un petit cadeau toi-même", 8],
 ];
 
+const meals = new Set(["delivery", "lunch", "friends", "weekend"]);
+
 const everyday = desires.map(([id, title, story, item, cost, cheaper, alternative], index) =>
-  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4 }),
-    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1 }), pass), autoChoice: 2 }));
+  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4, care: meals.has(id) ? "eat" : undefined }),
+    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1, care: meals.has(id) ? "eat" : undefined }), pass), autoChoice: 2 }));
 
 const routine: WeeklyEvent = {
   ...event("routine", "Une semaine tranquille", "Tu suis ton rythme habituel. Aucun achat imprévu ne s’impose cette semaine.",
     decide("Continuer ma routine", "La semaine passe sans achat supplémentaire."),
-    decide("Prendre du temps pour me reposer", "Tu souffles un peu et tu termines la semaine reposé.", { well: 3 })),
+    decide("Prendre du temps pour me reposer", "Tu dors davantage. Ton énergie remonte à 100.", { well: 3, care: "rest" })),
   autoChoice: 0,
 };
 
@@ -75,19 +78,19 @@ const incidents: WeeklyEvent[] = [
     decide("Donner l’appareil à un proche", "Ton ancien appareil rend service à un proche.", { ties: 5 })),
   event("help", "Un service rémunéré", "Un voisin cherche de l’aide pour vider une pièce.",
     decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { resolve: () => ({ income: 45, label: "Service ponctuel", well: -2 }) }),
-    decide("Garder du temps pour me reposer", "Tu gardes ton temps libre cette semaine.", { well: 5 })),
+    decide("Garder du temps pour me reposer", "Tu gardes du temps pour dormir et souffler.", { well: 5, care: "rest" })),
   event("discount", "Faire les courses autrement", "Tu peux cuisiner avec des amis et répartir le coût du repas.",
-    pay("Partager les ingrédients", 10, "Vous partagez le repas et la dépense.", { ties: 5 }),
-    decide("Utiliser ce que j’ai déjà", "Tu cuisines avec tes provisions.", { skills: 3 })),
+    pay("Partager les ingrédients", 10, "Vous partagez le repas et la dépense.", { ties: 5, care: "eat" }),
+    decide("Utiliser ce que j’ai déjà", "Tu cuisines avec tes provisions.", { skills: 3, care: "eat" })),
   event("neighbor", "Un voisin a besoin d’aide", "Une personne de ton immeuble déménage ce week-end.",
     decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { ties: 7, resolve: () => ({ karma: 5 }) }),
     decide("Garder du temps pour moi", "Tu prends le temps de récupérer.", { well: 4 })),
   event("quiet", "Une soirée calme", "Ta semaine a été chargée et tu n’as rien de prévu ce soir.",
-    decide("Me reposer à la maison", "Tu récupères sans engager de dépense.", { well: 6 }),
-    pay("M’offrir un bon repas", 24, "Tu profites de ta soirée avec un repas qui te fait plaisir.", { well: 8 })),
+    decide("Me reposer à la maison", "Tu récupères sans engager de dépense.", { well: 6, care: "rest" }),
+    pay("M’offrir un bon repas", 24, "Tu profites de ta soirée avec un repas qui te fait plaisir.", { well: 8, care: "eat" })),
 ];
 
-const installation = event("install", "Les premiers achats du logement", "Ton emploi, ton loyer et tes charges sont fixés. Il manque quelques équipements dans le logement.",
+const installation = event("install", "Équiper ton premier logement", "Tu viens d’emménager. Le logement est à toi pour la durée du bail, mais il te manque de quoi cuisiner et t’installer. Avec ton salaire et ton loyer déjà fixés, à toi de choisir comment t’équiper.",
   pay("Trouver l’essentiel d’occasion", 85, "Tu équipes le logement avec de l’occasion.", { skills: 4 }),
   pay("Tout acheter neuf", 310, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7 }),
   decide("Emprunter le nécessaire", "Tes proches te prêtent de quoi passer le premier mois.", { ties: 4 }));
@@ -157,24 +160,6 @@ const housing = event("housing", "Un logement partagé se libère", "{companion}
   pay("Déménager et réduire le loyer de 75 € par mois", 190, "Ton nouveau logement réduit le loyer à venir.", { resolve: ({ life }) => ({ rent: Math.max(265, life.rent - 75), label: "Frais de déménagement" }) }),
   decide("Garder mon logement actuel", "Tu conserves ton logement et ton loyer.", { well: 3 }));
 
-function parentsEvent(context: AdultContext) {
-  const { life } = context;
-  const family = familyFor(life);
-  const parents = livingParents(life, family);
-  const names = parents.map(parent => parent.name).join(" et ");
-  const alone = parents.length === 1;
-  const help = parentalHelp(life, family) && life.cash < 0;
-  const amount = family.means === "veryAffluent" ? 440 : family.means === "affluent" ? 220 : family.means === "middle" ? 75 : 20;
-  return event("family-contact", "Des nouvelles de la famille", names + (alone ? " prend" : " prennent") + " de tes nouvelles. Tu peux entretenir le lien ou parler de ton budget.",
-    decide("Prendre le temps de discuter", "Vous échangez et le lien familial se renforce.", { resolve: () => ({ family: { ...family, bond: Math.min(100, family.bond + 9) } }) }),
-    ...(help ? [decide("Demander un coup de pouce", "Tu reçois " + amount + " € pour ce mois-ci.", {
-      resolve: () => ({ income: amount, label: "Aide ponctuelle des parents" }),
-    })] : []),
-    decide("Remettre la conversation à plus tard", "Tu gardes ton temps cette semaine. Le lien familial se relâche un peu.", {
-      resolve: () => ({ family: { ...family, bond: Math.max(0, family.bond - 3) } }),
-    }));
-}
-
 export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
@@ -192,6 +177,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (interrupt) return interrupt;
   const winningNumbers = lotteryResult(context);
   if (winningNumbers) return winningNumbers;
+  const date = courtshipEvent(context);
+  if (date) return date;
   if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {
     return mentalHealth({ ...state, health: state.health === "support" ? "support" : "stable" });
   }
@@ -250,7 +237,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const extended = longEvent(context);
   if (extended) return extended;
-  if (week > 5 && !recent.includes("family-contact") && draw(7867) < 0.075 && livingParents(life).length > 0) return parentsEvent(context);
+  const news = contactLetter(context);
+  if (news) return news;
   const socialTwist = socialStory(context);
   if (socialTwist) return socialTwist;
   const relationship = socialEvent(context);

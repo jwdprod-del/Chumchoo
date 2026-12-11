@@ -1,8 +1,9 @@
+import { startCourtship } from "./life-courtship";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { longState } from "./life-long";
 import { meetPerson, socialTemperament } from "./life-meetings";
-import { affinity, beginBond, friendLimit, hash, partnerSalary, reactToConflict, separatePartners, socialIdentity, socialState, spendTime,
+import { affinity, hash, partnerSalary, reactToConflict, separatePartners, socialIdentity, socialState, spendTime,
   type ApproachKind, type Bond, type Person, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
@@ -24,8 +25,7 @@ export function availableApproaches(social: SocialState, bond: Bond, week: numbe
   }
   if (bond.strength < 72 || !established) return [];
   if (social.partner) return social.partner.status === "separated" ? [] : ["date", "casual"];
-  return bond.strength >= 94 && week - bond.since >= 36
-    ? ["date", "couple", "casual", "marriage"] : ["date", "couple", "casual"];
+  return social.courtship ? ["casual"] : ["date", "casual"];
 }
 
 export function queueApproach(life: Life, state: AdultLife, seed: number, kind: ApproachKind): Life {
@@ -82,7 +82,8 @@ export function approachEvent(context: AdultContext) {
   const social = socialState(state.social);
   const proposal = social.pendingApproach;
   if (!proposal) return;
-  const { person, kind } = proposal;
+  const { person } = proposal;
+  const kind = proposal.kind === "couple" && !social.boundaries?.[person.seed] ? "date" : proposal.kind;
   const withinCouple = social.partner?.person.seed === person.seed;
   const bond = withinCouple ? social.partner : social.friends.find(friend => friend.person.seed === person.seed);
   const clean = { ...social, pendingApproach: undefined };
@@ -128,15 +129,13 @@ export function approachEvent(context: AdultContext) {
           if (social.partner && !withinCouple) {
             return { social: { ...clean, affair: { person, due: week + 6 } }, note: person.name + " accepte le rendez-vous. Cette rencontre peut avoir des conséquences sur ton couple." };
           }
-          if (kind === "date") {
-            return { social: { ...clean, friends: clean.friends.map(friend => friend.person.seed === person.seed ? spendTime(friend, week, 9) : friend) },
-              note: person.name + " accepte le rendez-vous. Vous prenez le temps de voir ce que vous ressentez." };
+          if (!withinCouple) {
+            const contact = { ...person, metWeek: person.metWeek ?? bond.since };
+            return { social: startCourtship(clean, contact, week, bond.source),
+              note: person.name + " accepte le rendez-vous. Vous allez prendre le temps de faire connaissance." };
           }
-          const relationship = withinCouple && clean.partner ? spendTime(clean.partner, week, 12)
-            : { ...beginBond({ ...person, metWeek: person.metWeek ?? bond.since }, week), strength: Math.max(65, bond.strength - 8), status: "dating" as const };
-          return { social: { ...clean, friends: clean.friends.filter(friend => friend.person.seed !== person.seed),
-            partner: { ...relationship, engaged: kind === "marriage" || (withinCouple && clean.partner?.engaged) } },
-            note: kind === "marriage" ? person.name + " accepte tes fiançailles. Le mariage pourra être organisé ensuite." : person.name + " accepte de se mettre en couple." };
+          return { social: { ...clean, partner: clean.partner && { ...spendTime(clean.partner, week, 12), engaged: true } },
+            note: person.name + " accepte tes fiançailles. Le mariage pourra être organisé ensuite." };
         },
       }), cancel,
     ])), person };
@@ -145,17 +144,16 @@ export function approachEvent(context: AdultContext) {
 export function friendRomance(context: AdultContext) {
   const { state, life, draw } = context;
   const social = socialState(state.social);
-  if (social.partner || state.recent.includes("friend-romance") || draw(84331) >= .055) return;
-  const friend = social.friends.find(bond => availableApproaches(social, bond, state.week, false).includes("couple")
+  if (social.partner || social.courtship || state.recent.includes("friend-romance") || draw(84331) >= .055) return;
+  const friend = social.friends.find(bond => availableApproaches(social, bond, state.week, false).includes("date")
     && bond.strength >= 87 && !bond.romanceDeclined && !social.boundaries?.[bond.person.seed] && affinity(life.seed, bond.person.seed).score > 58
     && hash(life.seed ^ bond.person.seed ^ 84319) % 100 < 45);
   if (!friend) return;
   const person = friend.person;
   return { ...event("friend-romance", "Une amitié qui pourrait changer",
-    person.name + " se demande si vous pourriez devenir un couple et te propose d’en discuter.",
-    decide("Essayer de se mettre en couple", "Vous décidez ensemble de tenter une relation.", {
-      resolve: () => ({ social: { ...social, friends: social.friends.filter(item => item !== friend),
-        partner: { ...beginBond({ ...person, metWeek: person.metWeek ?? friend.since }, state.week), status: "dating", strength: friend.strength } } }),
+    person.name + " se demande si votre amitié pourrait évoluer et te propose un rendez-vous.",
+    decide("Accepter un premier rendez-vous", "Vous allez découvrir ce que vous ressentez, un rendez-vous à la fois.", {
+      resolve: () => ({ social: startCourtship(social, { ...person, metWeek: person.metWeek ?? friend.since }, state.week, friend.source) }),
     }),
     decide("Proposer de rester amis", "Tu tiens à cette amitié. La personne respecte ta décision.", {
       resolve: () => ({ social: { ...social, friends: social.friends.map(item => item === friend ? { ...item, romanceDeclined: true } : item) } }),

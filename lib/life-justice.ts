@@ -174,7 +174,7 @@ export function justiceEvent({ state, draw }: AdultContext) {
       : file.petOffense === "kill" ? "Mort d’un animal causée volontairement" : "Infraction (détail indisponible)", count: file.count }];
     const record = [{ week, offenses, fine, months: prison ? months : 0 }, ...(justice?.record ?? [])];
     const formerSocial = socialState(state.social);
-    const lostSocial = { ...endPartner(formerSocial, "Rupture à l’entrée en prison", week), friends: [], pendingFlirt: undefined, pendingApproach: undefined, affair: undefined };
+    const lostSocial = { ...endPartner(formerSocial, "Rupture à l’entrée en prison", week), friends: [], courtship: undefined, pendingFlirt: undefined, pendingApproach: undefined, affair: undefined };
     return event("justice-court", "Le tribunal rend son jugement",
       "Le jugement prévoit une amende simulée de " + fine + " €" + (prison ? " et " + months + " mois de prison." : "."),
       decide("Prendre connaissance du jugement", "Tu prends connaissance des conséquences.", {
