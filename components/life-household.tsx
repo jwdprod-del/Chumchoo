@@ -1,3 +1,6 @@
+import { rentalPhotos, starterMotel } from "../lib/life-housing";
+import { MotelImage } from "./life-onboarding";
+import { euros } from "./use-local";
 import { nameStyle } from "../lib/life-identity";
 import { adultPortrait } from "../lib/life-social";
 import { ContactPortrait } from "./life-social";
@@ -13,13 +16,19 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, country, onNameChild, onNamePet, onPlacePet, onProperty }: {
-  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
+export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onNamePet, onPlacePet, onProperty }: {
+  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; rent: number; startsAtMotel?: boolean; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
   onPlacePet?: () => void;
 }) {
   const { transport, home, children, arrival, care } = life;
+  const atMotel = !home && !life.rental && startsAtMotel;
+  const title = care === "residence" ? "Maison de retraite" : home ? propertyName(home)
+    : life.rental ?? (atMotel ? starterMotel.title : "Logement en location");
+  const housingCell = care === "residence" ? 17 : home ? home.listing ?? 4 : rentalPhotos[title] ?? 14;
+  const estate = [...(home ? [{ id: "primary", home, status: care === "residence" ? "Bien détenu" : "Résidence principale" }] : []),
+    ...(life.investments ?? []).map(item => ({ id: item.id, home: item.home, status: item.tenant ? "Loué · " + euros.format(item.tenant.rent) + "/mois" : "Disponible à la location" }))];
   const petInfo = pet ? petCatalog[pet.kind] : undefined;
   const fantasy = pet && isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
   const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
@@ -69,15 +78,30 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, onName
       {!pet && memorial && <div className="social-slot social-empty household-pet">
         <p>En souvenir de <strong>{memorial.name}</strong>{memorial.oldAge ? " · Parti de vieillesse" : ""}</p>
       </div>}
-      {home && <div className="social-slot household-property">
-        <PropertyPhoto cell={home.listing ?? 4} title={propertyName(home)}/>
-        <div>
-          <strong>{propertyName(home)}</strong>
-          <small>{home.remaining ? "Propriétaire · " + home.remaining + " mensualités de prêt" : "Propriétaire sans prêt"}</small>
-          {onProperty && <button type="button" className="text-button hint" onClick={onProperty}>Gérer mon bien</button>}
-        </div>
-      </div>}
     </div>
+    <section aria-label="Logement actuel">
+      <h4>Logement actuel</h4>
+      <div className="social-slot household-property">
+        {atMotel && care !== "residence" ? <MotelImage/> : <PropertyPhoto cell={housingCell} title={title}/>}
+        <div>
+          <strong>{title}</strong>
+          <small>{care === "residence" ? "Résidence de retraite" : home ? "Propriétaire" : "Locataire · " + euros.format(rent) + "/mois"}</small>
+          {onProperty && <button type="button" className="text-button hint" onClick={onProperty}>Gérer mes logements</button>}
+        </div>
+      </div>
+    </section>
+    <section aria-label="Patrimoine immobilier">
+      <h4>Patrimoine immobilier</h4>
+      {estate.length ? <ul className="life-estate">{estate.map(item => {
+        const name = propertyName(item.home);
+        return <li className="social-slot household-property" key={item.id}>
+          <PropertyPhoto cell={item.home.listing ?? 4} title={name}/>
+          <div><strong>{name}</strong><small>{item.status}</small>
+            {item.home.remaining > 0 && <small>{item.home.remaining} mensualités de prêt restantes</small>}
+          </div>
+        </li>;
+      })}</ul> : <p className="hint">Aucun bien immobilier détenu pour le moment.</p>}
+    </section>
     <dl className="social-facts">
       <div><dt>Tenue</dt><dd>{life.clothes}/100{life.warnedAt !== undefined ? " · rappel au travail" : ""}</dd></div>
       <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>

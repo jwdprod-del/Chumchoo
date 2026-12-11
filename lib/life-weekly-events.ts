@@ -1,3 +1,4 @@
+import { sharedRental } from "./life-housing";
 import { adventureEvent } from "./life-adventure";
 import { investigationEvent } from "./life-investigations";
 import { gossipEvent, relationshipDrama } from "./life-gossip";
@@ -161,13 +162,13 @@ const promotion = event("promotion", "Un poste se libère", "Tu peux prendre dav
   decide("Rester à mon poste", "Tu gardes ton rythme de travail et ton salaire.", { well: 5 }));
 
 const housing = event("housing", "Un logement partagé se libère", "{companion} a repéré une colocation. Emménager coûte de l’argent, puis le loyer mensuel diminue.",
-  pay("Déménager et réduire le loyer de 75 € par mois", 190, "Ton nouveau logement réduit le loyer à venir.", { resolve: ({ life }) => ({ rent: Math.max(265, life.rent - 75), label: "Frais de déménagement" }) }),
+  pay("Déménager et réduire le loyer de 75 € par mois", 190, "Ton nouveau logement réduit le loyer à venir.", { resolve: ({ life }) => ({ rent: Math.max(265, life.rent - 75), long: { rental: sharedRental }, label: "Frais de déménagement" }) }),
   decide("Garder mon logement actuel", "Tu conserves ton logement et ton loyer.", { well: 3 }));
 
 export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
-  if (week === 0) return installation;
+  if (week === 0) return life.startsAtMotel ? { ...installation, story: "Il y a un coin cuisine, de la lumière et tes cartons. Il te manque encore un lit, une table et de quoi préparer tes repas. Comment vas-tu équiper ton studio ?" } : installation;
   if (state.adventure) return adventureEvent(context)!;
   if (inCustody(state) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
   const judicial = justiceEvent(context);

@@ -1,3 +1,4 @@
+import { starterMotel } from "./life-housing";
 import { openingOf, type Checkpoint, type Opening, type Replay } from "./life-replay";
 import type { Project } from "./life-projects";
 import { firstOccupation } from "./life-career";
@@ -33,6 +34,8 @@ export type Life = {
   cash: number;
   pay: number;
   rent: number;
+  startsAtMotel?: boolean;
+  introPending?: boolean;
   bills: number;
   well: number;
   skills: number;
@@ -75,11 +78,13 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const companion = createPerson(seed ^ 73411, [...exclusions, name], areaNames, countryCode).name;
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   const occupation = firstOccupation(seed, previous?.jobId);
+  const cash = 80 + 20 * draw(5);
+  draw(15); // Keep the remaining starting draws stable with the fixed motel rent.
   const life: Life = {
     seed, luck: luckFromSeed(seed), name, gender, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
     job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
-    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash: 80 + 20 * draw(5),
-    rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),
+    age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash,
+    rent: starterMotel.rent, startsAtMotel: true, introPending: true, bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],
   };
   return { ...life, opening: openingOf(life) };

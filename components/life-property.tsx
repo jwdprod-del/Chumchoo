@@ -66,6 +66,7 @@ export function PropertyMarket({ life, onTrade, onTenant, onClose }: {
           const title = propertyName(item.home);
           const resale = propertySale(life, state, item.home);
           return <article className="card" key={item.id}>
+            <PropertyPhoto cell={item.home.listing ?? 4} title={title}/>
             <h4>{title}</h4>
             <p className="hint">Entretien · {money(item.home.upkeep ?? 95)}/mois{item.home.remaining > 0 && " · Crédit · " + item.home.remaining + " mensualités"}</p>
             {item.tenant ? <p>{item.tenant.name} · {money(item.tenant.rent)}/mois{Boolean(item.arrears) && " · Impayés " + money(item.arrears ?? 0)}</p> : <>

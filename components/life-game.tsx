@@ -12,6 +12,8 @@ import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
+import { LifeArrival, LifeTour } from "./life-onboarding";
+import { starterMotel } from "../lib/life-housing";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
 import { LifeTimeline, NeedsPanel, TrainingPanel } from "./life-care";
@@ -60,6 +62,8 @@ type NameDialog = {
 
 export function LifeGame() {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
+  const { value: tourSeen, ready: tourReady, save: saveTour } = useLocal(keys.lifeTour, false);
+  const [tourStep, setTourStep] = useState<number>();
   const life = savedLife && startAtAdultAge(savedLife);
   const turnHeading = useRef<HTMLHeadingElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -105,12 +109,13 @@ export function LifeGame() {
     setReplayStatement(false);
     setJournalLimit(24);
     setBudgetMessage("");
+    setPanel(undefined);
     save(startLife(crypto.getRandomValues(new Uint32Array(1))[0], life ?? undefined, origin));
     starting.current = false;
     setPending(false);
   }
 
-  if (!ready) return <p role="status">Chargement de la partie…</p>;
+  if (!ready || !tourReady) return <p role="status">Chargement de la partie…</p>;
 
   if (!life || !adult) return <section className="game-start card">
     <div><h2>Une vie à inventer</h2><p>Ton personnage a {startingAge} ans et commence sa vie active dès la première semaine. Chaque décision fait avancer d’une semaine. Toutes les quatre semaines, tu fais le bilan du mois. La partie se poursuit jusqu’à la fin de vie ou une autre fin de partie.</p>
@@ -118,6 +123,8 @@ export function LifeGame() {
     <LifeScene seed={1972} landscape="countryside"/>
   </section>;
 
+  const arrival = Boolean(life.introPending && adult.week === 0);
+  const tourActive = tourStep !== undefined || arrival && !tourSeen;
   const when = calendar(adult.week);
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, adult.week);
   const birthday = Boolean(event && !adult.adventure && event.id !== "adventure-start" && isBirthdayWeek(birth, adult.week));
@@ -193,9 +200,9 @@ export function LifeGame() {
         <header className="game-hud">
           <div className="game-hud-identity"><LifePortrait seed={life.seed} gender={gender}/><div><strong>{life.name}</strong>
             <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></div></div>
-          <KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/>
+          <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/></span>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
-          <Link className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
+          <Link id="game-tour-quit" className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
         </header>
         <LifeTimeline age={life.age} needs={needs} onNeeds={() => setPanel("needs")}/>
       </div>
@@ -281,11 +288,11 @@ export function LifeGame() {
       </section>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
-      <button type="button" aria-haspopup="dialog" onClick={() => setPanel("profile")}><span aria-hidden="true">◉</span>Profil</button>
-      <button type="button" aria-haspopup="dialog" onClick={() => setPanel("budget")}><span aria-hidden="true">€</span>Budget</button>
+      <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => setPanel("profile")}><span aria-hidden="true">◉</span>Profil</button>
+      <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => setPanel("budget")}><span aria-hidden="true">€</span>Budget</button>
       {adult.pet && dailyActions && <button type="button" aria-haspopup="dialog" onClick={() => setPanel("pet")}><span aria-hidden="true">♥</span>Animal</button>}
-      <button type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
-      <button type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
+      <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
+      <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
     </nav>
     {panel === "profile" && <GamePanel title="Profil du personnage" onClose={() => setPanel(undefined)}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
@@ -301,7 +308,7 @@ export function LifeGame() {
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
       {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
-      <LifeHousehold country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
+      <LifeHousehold rent={life.rent} startsAtMotel={life.startsAtMotel} country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
         onProperty={dailyActions ? () => { setPanel(undefined); setPropertyOpen(true); } : undefined}
         onPlacePet={dailyActions ? () => setPanel("pet") : undefined}
         onNameChild={onAdventure ? undefined : child => { setPanel(undefined); setNameDialog({
@@ -340,7 +347,7 @@ export function LifeGame() {
         <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
-          : <div><dt>{long.rental ?? "Loyer"}</dt><dd>{money(life.rent)} / mois</dd></div>}
+          : <div><dt>{long.rental ?? (life.startsAtMotel ? starterMotel.title : "Loyer")}</dt><dd>{money(life.rent)} / mois</dd></div>}
         {long.home && <div><dt>Entretien du logement</dt><dd>{money(long.home.upkeep ?? 95)} / mois</dd></div>}
         {Boolean(long.home?.remaining) && <div><dt>Crédit immobilier</dt><dd>{long.home?.remaining} mensualités restantes · {money(long.home?.payment ?? 0)}/mois</dd></div>}
         {Boolean(long.transport?.remaining) && <div><dt>{long.transport?.lease ? "Leasing véhicule" : "Crédit véhicule"}</dt><dd>{long.transport?.remaining} mensualités restantes</dd></div>}
@@ -384,6 +391,7 @@ export function LifeGame() {
             setBudgetMessage("Ton séjour commence. Les frais d’installation sont inscrits au budget.");
           }
         } : undefined}/>}
+      <button type="button" className="text-button" onClick={() => { setPanel(undefined); setTourStep(0); }}>Revoir le tutoriel du jeu</button>
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
       {life.opening && adult.week > 0 && <button className="text-button" disabled={pending} onClick={sameStart}>Rejouer les mêmes conditions</button>}
     </GamePanel>}
@@ -438,6 +446,15 @@ export function LifeGame() {
         setPanel(undefined);
       }}/>
     </GamePanel>}
+    {tourActive && <LifeTour index={tourStep ?? 0} onNext={setTourStep} onExit={() => {
+      saveTour(true);
+      setTourStep(undefined);
+      if (!arrival) turnHeading.current?.focus({ preventScroll: true });
+    }}/>}
+    {arrival && !tourActive && <LifeArrival life={life} onClose={() => {
+      focusTurn.current = true;
+      save({ ...life, introPending: false });
+    }}/>}
     {error && <p className="game-save-error" role="status">La sauvegarde locale est indisponible sur ce navigateur.</p>}
     {statement && <MonthStatement statement={statement} open={Boolean(unreadStatement || replayStatement)} onReview={dailyActions ? () => setReview(true) : undefined} onClose={() => {
       setReplayStatement(false);

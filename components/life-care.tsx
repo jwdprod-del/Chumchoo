@@ -15,7 +15,7 @@ export function LifeTimeline({ age, needs, onNeeds }: { age: number; needs: Need
       <span className="life-age-marker" aria-hidden="true" style={{ left: `clamp(7px, ${agePosition(age)}%, calc(100% - 7px))` }}/>
       {[startingAge, 40, 65, lastAge].map(mark => <span className="life-age-label" key={mark} style={{ left: `${agePosition(mark)}%` }}>{mark} ans</span>)}
     </div>
-    <div className="life-needs">{gauges.map(([label, key]) =>
+    <div id="game-tour-needs" className="life-needs">{gauges.map(([label, key]) =>
       <button key={key} type="button" aria-haspopup="dialog" aria-label={label + " · " + needs[key] + "/100"} onClick={onNeeds}>
         <span>{label} <strong>{needs[key]}</strong></span><progress max={100} value={needs[key]} aria-label={label}/>
       </button>)}</div>
