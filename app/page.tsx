@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HomeTour } from "../components/home-tour";
+import { InstallChumchoo } from "../components/install-chumchoo";
 import { description, siteUrl } from "../lib/site";
 
 const features = [
@@ -20,7 +21,7 @@ export default function Home() {
         <h1>Ta vie en solo.<br/><em>Fais le test.</em></h1>
         <p className="lead">Un premier appart, un budget à tenir, une vie à organiser. Entraîne-toi à devenir autonome, à ton rythme.</p>
         <div className="actions"><Link id="tour-simulation" className="button primary" href="/demarrer">Démarrer ma simulation <span aria-hidden="true">↗</span></Link><Link className="button outline" href="/jeu-de-vie">Jouer une autre vie</Link></div>
-        <HomeTour />
+        <div className="actions"><HomeTour /><InstallChumchoo /></div>
       </div>
       <div className="hero-visual">
         <span className="orbit" aria-hidden="true">✳</span>

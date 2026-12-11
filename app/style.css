@@ -105,6 +105,8 @@ input[aria-invalid="true"] { border-color: #ab2d30; }
 dialog { width: min(520px, calc(100% - 24px)); border: 1px solid var(--line); border-radius: 1rem; color: var(--ink); padding: 1.25rem; }
 dialog::backdrop { background: #24213b77; }
 .tour-launch { margin-top: .55rem; }
+.install-dialog .install-steps { padding-left: 1.4rem; }
+.install-steps li + li { margin-top: .5rem; }
 .tour-overlay { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: hidden; }
 .tour-overlay::backdrop { background: transparent; }
 .tour-spotlight { position: absolute; border: 2px solid #6b3cd2; border-radius: .75rem; box-shadow: 0 0 0 200vmax #24213b9c; }
