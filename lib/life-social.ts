@@ -36,13 +36,22 @@ export function persona(seed: number) {
   return { group, sign, element, traits, temperament: temperaments[hash(seed ^ 5981) % temperaments.length] };
 }
 
+const hobbies = ["Plein air", "Cuisine", "Musique", "Sport", "Jeux", "Création", "Culture", "Voyage", "Photo", "Solidarité",
+  "Écriture", "Astronomie", "Jardinage", "Couture", "Mécanique", "Vidéo", "Lecture", "Langues"] as const;
+
+export function hobbiesFor(seed: number) {
+  return [...hobbies].sort((a, b) => hash(seed ^ Math.imul(hobbies.indexOf(a) + 1, 71713))
+    - hash(seed ^ Math.imul(hobbies.indexOf(b) + 1, 71713))).slice(0, 3 + hash(seed ^ 71717) % 2);
+}
+
 export function affinity(left: number, right: number) {
-  const a = persona(left).element;
-  const b = persona(right).element;
-  if (a === b) return "Même élément · points communs";
-  const elements = [a, b].sort().join("/");
-  if (elements === "Air/Feu" || elements === "Eau/Terre") return "Éléments complémentaires";
-  return "Éléments différents · façons de réagir variées";
+  const a = signs.findIndex(sign => sign[0] === persona(left).sign);
+  const b = signs.findIndex(sign => sign[0] === persona(right).sign);
+  const distance = Math.min(Math.abs(a - b), 12 - Math.abs(a - b));
+  const astro = [74, 46, 74, 20, 84, 36, 57][distance];
+  const otherHobbies = hobbiesFor(right);
+  const shared = hobbiesFor(left).filter(hobby => otherHobbies.includes(hobby)).sort();
+  return { astro, shared, score: Math.min(98, astro + shared.length * 7) };
 }
 
 export function createPerson(seed: number, existingNames: string[], areaNames?: string[]): Person {
@@ -62,6 +71,7 @@ export type Partner = Bond & { status: CoupleStatus; separationReason?: string }
 export type SocialState = {
   partner?: Partner;
   friends: Bond[];
+  outingsSeen?: number[];
   pendingFlirt?: Person;
   affair?: { person: Person; due: number };
   weeksAlone?: number;
@@ -120,7 +130,7 @@ export function separatePartners(state: SocialState, reason: string, week: numbe
   };
 }
 
-export function advanceSocial(state: SocialState, week: number) {
+export function advanceSocial(state: SocialState, week: number, playerSeed?: number) {
   function decay<T extends Bond>(bond: T, delay: number, amount: number): T {
     const elapsed = week - bond.lastTime;
     return elapsed >= delay && elapsed % 2 === delay % 2
@@ -142,7 +152,8 @@ export function advanceSocial(state: SocialState, week: number) {
     }
   }
   if (next.partner && next.partner.status !== "separated") {
-    const partner = decay(next.partner, 5, 9);
+    const match = playerSeed === undefined ? 50 : affinity(playerSeed, next.partner.person.seed).score;
+    const partner = decay(next.partner, match >= 75 ? 11 : 5, match >= 75 ? 3 : match < 40 ? 11 : 7);
     next.partner = partner;
     if (partner.strength <= 10) {
       const married = partner.status === "married";

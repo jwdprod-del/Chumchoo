@@ -1,25 +1,11 @@
+import { pickOuting } from "./life-outings";
 import { coupleCrisis } from "./life-couple-crises";
 import { conflictEvent } from "./life-conflicts";
-import { riskyInvitation } from "./life-justice";
-import { beginBond, createPerson, endPartner, friendLimit, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
+import { reentryPenalty, riskyInvitation } from "./life-justice";
+import { affinity, beginBond, createPerson, endPartner, friendLimit, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type Friend = SocialState["friends"][number];
-const outings = [
-  { id: "climbing", name: "Accrobranche", invitation: "une sortie accrobranche", cost: 36 },
-  { id: "park", name: "Parc d’attractions", invitation: "une journée au parc d’attractions", cost: 54 },
-  { id: "dinner", name: "Restaurant", invitation: "un dîner au restaurant", cost: 32 },
-  { id: "club", name: "Discothèque", invitation: "une soirée en discothèque", cost: 29 },
-  { id: "escape", name: "Escape game", invitation: "un escape game", cost: 26 },
-  { id: "concert", name: "Concert", invitation: "d’aller voir un concert", cost: 38 },
-  { id: "bowling", name: "Bowling", invitation: "une partie de bowling", cost: 17 },
-  { id: "laser", name: "Laser game", invitation: "une partie de laser game", cost: 22 },
-  { id: "karaoke", name: "Karaoké", invitation: "une soirée karaoké", cost: 19 },
-  { id: "exhibit", name: "Expo", invitation: "une expo interactive", cost: 14 },
-  { id: "skating", name: "Patinoire", invitation: "une sortie à la patinoire", cost: 16 },
-  { id: "treasure", name: "Chasse au trésor", invitation: "une chasse au trésor en ville", cost: 11 },
-];
-
 function withPerson(person: Person, scene: WeeklyEvent): WeeklyEvent {
   return { ...scene, person };
 }
@@ -33,6 +19,7 @@ function newFace({ life, state }: AdultContext, social: SocialState) {
 
 function meeting(context: AdultContext, social: SocialState, person: Person, romantic: boolean) {
   const { week } = context.state;
+  const afterPrison = reentryPenalty(context.state) > 0;
   const place = ["à une soirée", "dans une association", "pendant une sortie de groupe", "à un atelier"][Math.floor(context.draw(811) * 4)];
   const friendship = decide("Accepter de devenir amis", "Tu ajoutes " + person.name + " à ton cercle d’amis.", {
     ties: 5, resolve: () => ({ social: { ...social, friends: [...social.friends, beginBond(person, week)] } }),
@@ -43,7 +30,9 @@ function meeting(context: AdultContext, social: SocialState, person: Person, rom
       decide("Accepter le rendez-vous et se mettre en couple", "Ton histoire avec " + person.name + " commence. Pour le moment, chacun garde son budget.", {
         ties: 4, resolve: () => ({ social: { ...social, partner: { ...beginBond(person, week), status: "dating" } } }),
       }), ...(social.friends.length < friendLimit ? [friendship] : []), decline)
-    : event("friend-meeting", "Une nouvelle amitié ?", person.name + " t’a rencontré " + place + " et aimerait garder le contact.", friendship, decline));
+    : event("friend-meeting", afterPrison ? "Un contact de la réinsertion" : "Une nouvelle amitié ?",
+      afterPrison ? person.name + " connaît quelqu’un rencontré pendant ta détention. Cette personne aimerait garder le contact."
+        : person.name + " t’a rencontré " + place + " et aimerait garder le contact.", friendship, decline));
 }
 
 function friendOuting(context: AdultContext, social: SocialState, friend: Friend) {
@@ -61,20 +50,20 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
       }),
       decide("Garder mon samedi", "Tu déclines poliment. Ton ami s’organise autrement.")));
   }
-  const available = outings.filter(outing => !context.state.recent.includes("friend-outing-" + outing.id));
-  const activity = available[Math.floor(context.draw(476) * available.length)];
+  const { activity, reset } = pickOuting(context.life, friend.person, social.outingsSeen ?? [], context.draw(476));
+  const outing = (amount: number) => ({ social: { ...change(amount).social, outingsSeen: [...(reset ? [] : social.outingsSeen ?? []), activity.id] } });
   return withPerson(friend.person, event("friend-outing-" + activity.id, activity.name + " avec " + name,
-    name + " te propose " + activity.invitation + " cette semaine. Tu peux aussi proposer de vous retrouver gratuitement.",
+    name + " a une idée pour vous retrouver. Tu peux aussi proposer une activité gratuite.",
     pay("Accepter · " + activity.name, activity.cost, "Cette sortie entretient votre amitié.", {
-      ties: 6, expense: "Sortie entre amis · " + activity.name, resolve: () => change(17),
+      ties: 6, well: 4, expense: "Sortie entre amis · " + activity.name, resolve: () => outing(17),
     }),
-    decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { ties: 4, resolve: () => change(12) }),
+    decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { ties: 4, resolve: () => outing(12) }),
     decide("Refuser la sortie", "Tu gardes ta soirée. Des refus répétés peuvent distendre le lien.", {
-      resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? { ...bond, strength: Math.max(0, bond.strength - 7) } : bond) } }),
+      resolve: () => ({ social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? { ...bond, strength: Math.max(0, bond.strength - 7) } : bond) } }),
     }),
     decide("Se moquer de sa proposition", name + " se sent rabaissé. La conversation tourne à la dispute.", {
       ties: -8,
-      resolve: () => ({ social: { ...social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
+      resolve: () => ({ social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
     })));
 }
 
@@ -98,13 +87,15 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
     "Vous vivez séparément. Le budget du foyer est déjà séparé et le mariage reste en cours dans le jeu.",
     divorce, decide("Rester séparés et reporter le divorce", "Vous restez séparés. Les frais ne sont pas engagés cette semaine.")));
 
-  if (week - partner.since > 12 && context.draw(7301) < 0.008) {
-    return withPerson(person, event("grief", "Une nouvelle difficile", name + " est décédé à la suite d’un événement soudain. Vous ne partagez plus les revenus du foyer.",
+  const risk = .0008 + Math.max(0, context.life.age - 62) * .00058;
+  if (week - partner.since > 12 && context.draw(7301) < risk) {
+    return withPerson(person, event("grief", "Une nouvelle difficile", name + (context.life.age > 61 || context.draw(7309) < .41 ? " est décédé après une maladie." : " est décédé dans un accident.") + " Tu traverses un deuil.",
       decide("Demander du soutien", "Tu t’entoures pour traverser cette période.", { ties: 6, resolve: () => ({ social: endPartner(social, "Décès", week), well: -14 }) }),
       decide("Prendre du temps pour moi", "Tu fais une pause pour encaisser la nouvelle.", { resolve: () => ({ social: endPartner(social, "Décès", week), well: -21 }) })));
   }
 
-  const crisis = coupleCrisis(context, social, partner);
+  const score = affinity(context.life.seed, person.seed).score;
+  const crisis = context.draw(7393) < (score >= 75 ? .36 : score < 40 ? 1 : .72) ? coupleCrisis(context, social, partner) : undefined;
   if (crisis) return crisis;
 
   if (status === "dating" && partner.strength >= 44 && week - partner.since >= 4 && !recent.includes("move-together")) {
@@ -122,16 +113,18 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
       split));
   }
 
-  return withPerson(person, event("couple-outing", "Un moment avec " + name,
+  const { activity, reset } = pickOuting(context.life, person, social.outingsSeen ?? [], context.draw(7531));
+  const outing = (change: number) => ({ social: { ...update(change).social, outingsSeen: [...(reset ? [] : social.outingsSeen ?? []), activity.id] } });
+  return withPerson(person, event("couple-outing", activity.name + " avec " + name,
     partner.strength < 35 ? name + " a l’impression que vous ne prenez plus de temps ensemble." : name + " propose de passer du temps ensemble cette semaine.",
-    pay("Accepter une sortie à deux", 46, "La sortie vous rapproche et elle figure dans le bilan du mois.", { well: 5, resolve: () => update(19) }),
-    decide("Prévoir du temps ensemble à la maison", "Vous discutez et passez un bon moment sans dépense.", { well: 3, resolve: () => update(14) }),
+    pay("Accepter · " + activity.name, activity.cost, "La sortie vous rapproche.", { well: 5, resolve: () => outing(16 + Math.floor(score / 20)) }),
+    decide("Prévoir du temps ensemble à la maison", "Vous discutez et passez un bon moment sans dépense.", { well: 3, resolve: () => outing(14) }),
     decide("Décliner et garder la soirée pour moi", "Tu prends du temps pour toi. La relation perd un peu de proximité.", {
-      resolve: () => ({ social: { ...social, partner: { ...partner, strength: Math.max(0, partner.strength - 9) } } }),
+      resolve: () => ({ social: { ...outing(0).social, partner: { ...partner, strength: Math.max(0, partner.strength - (score >= 75 ? 5 : 9)) } } }),
     }),
     decide("Répondre que ses envies n’ont aucune importance", "Ton partenaire se sent ignoré et vous vous disputez.", {
       ties: -9,
-      resolve: () => ({ social: { ...social, partner: reactToConflict(partner, week, -22, 2) } }),
+      resolve: () => ({ social: { ...outing(0).social, partner: reactToConflict(partner, week, -22, 2) } }),
     }), status === "married" ? divorce : split));
 }
 
@@ -147,13 +140,14 @@ export function socialEvent(context: AdultContext) {
 
   const firstRecent = recent[0];
   const canMeetPartner = !partner && !recent.includes("romance");
-  const canMeetFriend = friends.length < friendLimit && !recent.slice(0, 4).includes("friend-meeting");
+  const canMeetFriend = friends.length < friendLimit && !recent.slice(0, 4).includes("friend-meeting")
+    && (reentryPenalty(state) === 0 || draw(73711) < .32);
   const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");
   if (friends[0] && state.justice?.case?.stage !== "investigation") {
-    const risky = riskyInvitation(context, social, friends[0]);
+    const risky = draw(7319) < .96 - context.life.ties / 125 ? riskyInvitation(context, social, friends[0]) : undefined;
     if (risky) return risky;
   }
-  if (draw(9201) >= (partner || friends.length ? 0.58 : 0.40)) return;
+  if (draw(9201) >= (partner || friends.length ? .48 : .22) + context.life.ties / 460) return;
 
   const conflict = conflictEvent(context, social);
   if (conflict) return conflict;
@@ -161,6 +155,15 @@ export function socialEvent(context: AdultContext) {
   if (partner && partner.status !== "separated" && draw(9203) < 0.55 && firstRecent !== "couple-outing") return coupleEvent(context, social, partner);
   const activity = draw(9205);
   if (canMeetPartner && activity < 0.45) return meeting(context, social, newFace(context, social), true);
+  if (canMeetFriend && !friends.length && context.life.ties <= 24 && draw(73621) < .45) {
+    const contact = newFace(context, social);
+    return withPerson(contact, event("uncertain-contact", "Une proposition qui te met le doute",
+      contact.name + " promet de l’argent facile, sans expliquer clairement d’où viendrait le paiement.",
+      decide("Écouter et garder le contact", "Tu as désormais une relation de plus, aux intentions incertaines.", {
+        resolve: () => ({ social: { ...social, friends: [...friends, beginBond(contact, week)] } }),
+      }),
+      decide("Prendre mes distances", "Tu déclines la proposition.")));
+  }
   if (canMeetFriend && (activity < 0.65 || !canGoOut)) return meeting(context, social, newFace(context, social), false);
   if (canGoOut) {
     const ordered = [...friends].sort((a, b) => a.lastTime - b.lastTime);

@@ -1,3 +1,4 @@
+import { reentryPenalty } from "./life-justice";
 import type { Life } from "./life-game";
 import type { AdultLife } from "./life-adult";
 import { beginBond, createPerson, friendLimit, hash, reactToConflict, separatePartners, socialState, spendTime } from "./life-social";
@@ -66,7 +67,7 @@ export function socialStory(context: AdultContext) {
       decide("Poser une limite et en parler à une personne de confiance", "Tu clarifies ce qui te met mal à l’aise et cherches du soutien.", { ties: 5, resolve: () => ({ stress: -8 }) }),
       decide("Garder mes distances", "Tu limites les contacts. La situation continue de te préoccuper.", { resolve: () => ({ stress: 5 }) })), person: contact };
   }
-  if (state.work.status === "working" && week >= 6 && social.friends.length < friendLimit && !recent.includes("work-friend") && draw(7463) < .065) {
+  if (state.work.status === "working" && week >= 6 && social.friends.length < friendLimit && !recent.includes("work-friend") && draw(7463) < (reentryPenalty(state) ? .02 : .065)) {
     const colleague = person();
     return { ...event("work-friend", "Un lien se crée au travail",
       colleague.name + " te propose de prendre le déjeuner ensemble après une matinée animée.",

@@ -3,6 +3,8 @@ import { mortgageRate } from "./life-property";
 import { settleInstallment, type Installment } from "./life-credit";
 import { childCareShare, type Allowance, type Custody, type PersonalLoan } from "./life-support";
 import type { License } from "./life-vehicles";
+import type { Driving } from "./life-driving";
+import type { Investment, Taxes } from "./life-rentals";
 
 export const retirementAge = 65;
 export const lastAge = 105;
@@ -31,6 +33,9 @@ export type LongLife = {
   allowance?: Allowance;
   licenses?: License[];
   licenseExam?: { kind: License; due: number };
+  driving?: Driving;
+  investments?: Investment[];
+  taxes?: Taxes;
   children: Child[];
   arrival?: number;
   fitness: number;

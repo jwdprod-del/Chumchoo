@@ -56,7 +56,7 @@ export function startLicense(life: Life, state: AdultLife, kind: License) {
   const long = longState(state.long);
   const plan = licenses[kind];
   if (!plan || life.cash < plan.cost || life.age < plan.minimumAge || state.ended ||
-    state.justice?.case?.stage === "custody" || long.licenseExam || long.licenses?.includes(kind) ||
+    state.justice?.case?.stage === "custody" || long.driving?.suspended && kind !== "caces" || long.licenseExam || long.licenses?.includes(kind) ||
     kind === "c" && !long.licenses?.includes("b")) return life;
   return { ...life, cash: life.cash - plan.cost, adult: { ...state,
     spend: [...state.spend, { label: plan.title + " · inscription", amount: -plan.cost }],

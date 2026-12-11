@@ -1,4 +1,4 @@
-import { hasActiveRelationships, reactToConflict, type Bond, type Partner, type SocialState } from "./life-social";
+import { affinity, hasActiveRelationships, reactToConflict, type Bond, type Partner, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
 type Reaction = [strength: number, tension: number];
@@ -59,7 +59,8 @@ export function conflictEvent(context: AdultContext, state: SocialState) {
   const tension = Math.max(partner?.tension ?? 0, friend?.tension ?? 0);
   if (context.draw(5243) >= (tension >= 2 ? 0.34 : 0.19)) return;
   const kind = context.draw(5249);
-  if (friend && partner && kind < 0.28) return conflictBetween(context, state, friend, partner);
-  if (partner && (!friend || kind < 0.64)) return directConflict(context, state, partner, partner);
+  const coupleConflict = partner && context.draw(5251) < 1 - affinity(context.life.seed, partner.person.seed).score / 145;
+  if (friend && partner && coupleConflict && kind < 0.28) return conflictBetween(context, state, friend, partner);
+  if (partner && coupleConflict && (!friend || kind < 0.64)) return directConflict(context, state, partner, partner);
   if (friend) return directConflict(context, state, friend);
 }

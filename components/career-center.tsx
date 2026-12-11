@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adultState } from "../lib/life-adult";
-import { canApply, careerState, planCareer, requiredLicense, trainingFunding, vacancies } from "../lib/life-career";
+import { canApply, careerState, planCareer, requiredLicense, requiredPractice, trainingFunding, vacancies } from "../lib/life-career";
+import { disciplines, skillBonus } from "../lib/life-training";
 import { licenses } from "../lib/life-vehicles";
 import { employmentSectors, occupationById } from "../lib/life-career-catalog";
 import type { Life } from "../lib/life-game";
@@ -87,16 +88,18 @@ function JobDetails({ life, selected, submit }: {
   const qualified = career.qualifications.includes(role.id);
   const eligible = canApply(life, career, role);
   const permit = requiredLicense(role);
+  const practice = requiredPractice(role);
   return <>
     <dl className="game-budget">
       <div><dt>Poste proposé</dt><dd>{offer.title}</dd></div>
       <div><dt>Salaire net simulé</dt><dd>{money(offer.salary)}/mois</dd></div>
-      {adult.work.status === "working" && <div><dt>Salaire actuel</dt><dd>{money(life.pay)}/mois</dd></div>}
+      {adult.work.status === "working" && <div><dt>Salaire actuel</dt><dd>{money(life.pay + skillBonus(life.skills))}/mois</dd></div>}
     </dl>
     <button className="button primary" disabled={!eligible || Boolean(career.application)}
       onClick={() => submit({ kind: "application", occupation: role.id }, "Candidature envoyée. La réponse arrivera au fil des semaines.")}>Postuler</button>
-    {!eligible && <p className="hint">{permit ? "Ce poste demande « " + licenses[permit].title + " », disponible dans les outils du jeu." : "Ce poste demande la qualification correspondante."}</p>}
-    {!qualified && !permit && <section>
+    {practice && <p className="hint">Entraînement requis · {disciplines[practice.discipline].label} à {practice.level}/100. Niveau actuel · {adult.practice?.levels[practice.discipline] ?? 0}/100.</p>}
+    {!eligible && !practice && <p className="hint">{permit ? "Ce poste demande « " + licenses[permit].title + " », disponible dans les outils du jeu." : "Ce poste demande la qualification correspondante."}</p>}
+    {!qualified && !permit && !practice && <section>
       <h3>Formation · {role.weeks} semaines</h3>
       <p>Tu peux garder ton emploi pendant la formation. Une qualification terminée reste acquise.</p>
       <p>Coût total {money(role.fee)}{grant > 0 && <> · aide possible {money(grant)} · reste à payer {money(remainder)}</>}</p>

@@ -1,15 +1,22 @@
-import { affinity, coupleLabels, friendLimit, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
+import { birthdayLabel } from "../lib/life-calendar";
+import { friendBirthday } from "../lib/life-relatives";
+import { affinity, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { LifePortrait } from "./life-portrait";
 import { euros } from "./use-local";
 
 function ProfileFacts({ profile, playerSeed }: { profile: Person; playerSeed?: number }) {
   const { group, sign, temperament, traits } = persona(profile.seed);
+  const match = playerSeed === undefined ? undefined : affinity(playerSeed, profile.seed);
   return <dl className="social-facts">
     <div><dt>Genre</dt><dd>{group.gender}</dd></div>
     <div><dt>Signe astrologique</dt><dd>{sign}</dd></div>
     <div><dt>Tempérament</dt><dd>{temperament}</dd></div>
     <div><dt>Traits associés</dt><dd>{traits.join(", ")}</dd></div>
-    {playerSeed !== undefined && <div><dt>Affinité astro avec toi</dt><dd>{affinity(playerSeed, profile.seed)}</dd></div>}
+    <div><dt>Hobbies</dt><dd>{hobbiesFor(profile.seed).join(", ")}</dd></div>
+    {match && <>
+      <div><dt>Affinité avec toi</dt><dd><strong>{match.score} %</strong> · {match.astro} % liés aux signes</dd></div>
+      <div><dt>Hobbies en commun</dt><dd>{match.shared.length}{match.shared.length > 0 && " · " + match.shared.join(", ")}</dd></div>
+    </>}
   </dl>;
 }
 
@@ -17,6 +24,7 @@ export function SelfProfile({ person }: { person: Person }) {
   const { group, sign, temperament, traits } = persona(person.seed);
   return <div className="social-self">
     <p><strong>{sign}</strong> · {temperament} · {group.gender}</p>
+    <p><strong>Hobbies</strong> · {hobbiesFor(person.seed).join(", ")}</p>
     <p className="hint">Traits associés au signe · {traits.join(", ")}</p>
   </div>;
 }
@@ -25,7 +33,6 @@ export function EncounterProfile({ person, playerSeed }: { person: Person; playe
   return <details className="social-encounter">
     <summary><LifePortrait seed={person.seed}/><span>Fiche de {person.name}<small>{persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
     <ProfileFacts profile={person} playerSeed={playerSeed}/>
-    <p className="hint">L’affinité astrologique est un clin d’œil du jeu. L’évolution du lien dépend de vos interactions.</p>
   </details>;
 }
 
@@ -40,6 +47,7 @@ function PersonSlot({ bond, title, playerSeed, week, partner, onPursue }: {
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
       <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
       <ProfileFacts profile={person} playerSeed={playerSeed}/>
+      <p className="hint">Anniversaire · {birthdayLabel(friendBirthday(bond))}</p>
       {partner?.separationReason && <p className="hint">{partner.separationReason}</p>}
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
       {onPursue && <button className="text-button" type="button" onClick={() => onPursue(person.seed)}>Envisager de faire des avances</button>}

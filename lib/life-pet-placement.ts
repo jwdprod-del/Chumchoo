@@ -18,7 +18,7 @@ export type PetPlacement = { kind: "sell" | "abandon" | "kill" } | { kind: "gift
 
 export function placePet(life: Life, state: AdultLife, action: PetPlacement) {
   const pet = state.pet;
-  if (!pet || state.ended) return;
+  if (!pet || state.ended || state.justice?.case?.stage === "custody") return;
   const name = pet.name ?? petCatalog[pet.kind].label;
   const social = socialState(state.social);
   const friend = action.kind === "gift" ? social.friends.find(bond => bond.person.seed === action.friend) : undefined;

@@ -9,7 +9,7 @@ import type { AdultLife, Employment, Entry, Pet, PetKind, Trip } from "./life-ad
 
 export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
 type Effects = {
-  cost?: number; income?: number; label?: string; note?: string;
+  cost?: number; income?: number; taxableIncome?: number; label?: string; note?: string;
   spendEntries?: Entry[];
   work?: Employment; job?: string; jobId?: string; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;

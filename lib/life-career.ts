@@ -1,3 +1,4 @@
+import type { Discipline } from "./life-training";
 import type { AdultContext, WeeklyEvent } from "./life-weekly-choice";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
@@ -11,6 +12,16 @@ import type { License } from "./life-vehicles";
 const requiredLicenses: Record<string, License> = { "transport-q0": "c", "transport-q2": "caces", "transport-e3": "b", "transport-moto": "a" };
 export function requiredLicense(role: Occupation) {
   return requiredLicenses[role.id];
+}
+
+const practiceRequirements: Record<string, { discipline: Discipline; level: number }> = {
+  "tech-q4": { discipline: "technique", level: 70 },
+  "sport-pro": { discipline: "sport", level: 80 },
+  "culture-q2": { discipline: "creation", level: 55 },
+};
+
+export function requiredPractice(role: Occupation) {
+  return practiceRequirements[role.id];
 }
 
 const workplaces = ["petite structure", "entreprise régionale", "organisation nationale"];
@@ -42,8 +53,11 @@ export function firstOccupation(seed: number, previous?: string): Offer {
 
 export function canApply(life: Life, career: Career, role: Occupation) {
   const permit = requiredLicense(role);
-  return life.jobId === role.id || Boolean(permit ? life.adult?.long?.licenses?.includes(permit)
-    : !role.qualified || career.qualifications.includes(role.id));
+  if (life.jobId === role.id || career.qualifications.includes(role.id)) return true;
+  const practice = requiredPractice(role);
+  if (practice) return (life.adult?.practice?.levels[practice.discipline] ?? 0) >= practice.level;
+  return Boolean(permit ? life.adult?.long?.licenses?.includes(permit)
+    : !role.qualified);
 }
 
 export function vacancies(life: Life, state: AdultLife, eligibleOnly = false) {
@@ -76,7 +90,7 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
     const application = { offer, resultWeek: state.week + 2, accepted };
     return { ...life, adult: { ...state, career: { ...career, application } } };
   }
-  if (career.training || career.qualifications.includes(role.id) || requiredLicense(role)) return life;
+  if (career.training || career.qualifications.includes(role.id) || requiredLicense(role) || requiredPractice(role)) return life;
   const grant = plan.funding === "grant" ? trainingFunding(life, state, role) : 0;
   const cost = role.fee - grant;
   if (plan.funding === "grant" && !grant || cost > 0 && life.cash < cost) return life;

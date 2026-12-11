@@ -9,8 +9,8 @@ import { hash } from "./life-social";
 type Means = "modest" | "middle" | "affluent" | "veryAffluent";
 type FamilySituation = "motherFather" | "twoFathers" | "twoMothers" | "singleMother" | "singleFather" | "divorced" | "bereaved" | "orphan";
 type ParentRole = "mother" | "father";
-export type Parent = { role: ParentRole; name: string; occupation: string; means: Means; portrait: number; deceased: boolean; incarcerated?: boolean };
-type Sibling = { name: string; role: "brother" | "sister"; birthDate: BirthDate; occupation: string; portrait: number };
+export type Parent = { role: ParentRole; name: string; occupation: string; means: Means; portrait: number; deceased: boolean; incarcerated?: boolean; deathWeek?: number };
+type Sibling = { name: string; role: "brother" | "sister"; birthDate: BirthDate; occupation: string; portrait: number; married?: boolean; accidentWeek?: number };
 type FamilyBackground = { situation: FamilySituation; parents: Parent[]; siblings?: Sibling[] };
 type FamilyOrigin = Pick<Life, "seed" | "name" | "countryCode" | "areaNames">;
 export type Family = { means: Means; bond: number; canHelp: boolean; background?: FamilyBackground };
@@ -123,7 +123,7 @@ export function familyFor(life: Life): Family & { background: FamilyBackground &
 }
 
 export function livingParents(life: Life, family = familyFor(life)) {
-  return life.age < 66 ? family.background.parents.filter(parent => !parent.deceased) : [];
+  return family.background.parents.filter(parent => !parent.deceased);
 }
 
 export function parentalHelp(life: Life, family = familyFor(life)) {

@@ -1,7 +1,7 @@
 import type { AdultLife } from "./life-adult";
 import { weeksPerMonth } from "./life-calendar";
 import type { Life } from "./life-game";
-import { separatePartners, socialState, spendTime, type Bond, type Person, type SocialState } from "./life-social";
+import { endPartner, socialState, spendTime, type Bond, type Person, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
 type PetOffense = "abandon" | "kill";
@@ -132,6 +132,8 @@ export function justiceEvent({ state, draw }: AdultContext) {
     const prison = severity >= 5 || file.count >= 3;
     const months = severity >= 16 ? 60 : severity >= 11 ? 48 : severity >= 7 ? 18 : 6;
     const duration = months * weeksPerMonth;
+    const formerSocial = socialState(state.social);
+    const lostSocial = { ...endPartner(formerSocial, "Rupture à l’entrée en prison", week), friends: [], pendingFlirt: undefined, affair: undefined };
     return event("justice-court", "Le tribunal rend son jugement",
       "Le jugement prévoit une amende simulée de " + fine + " €" + (prison ? " et " + months + " mois de prison." : "."),
       decide("Prendre connaissance du jugement", "Tu prends connaissance des conséquences.", {
@@ -141,9 +143,10 @@ export function justiceEvent({ state, draw }: AdultContext) {
           ...(prison ? {
             work: { status: "looking" as const, weeksWithoutWork: 0 },
             career: state.career && { ...state.career, training: undefined, application: undefined },
+            social: lostSocial,
           } : {}),
           stress: prison ? 38 : 17, well: prison ? -20 : -8,
-          note: prison ? "La prison commence la semaine prochaine. Ton emploi et tes démarches professionnelles sont interrompus."
+          note: prison ? "La prison commence la semaine prochaine. Le compte est gelé après l’amende. Ton couple et tes amitiés prennent fin et les visites aux enfants sont suspendues."
             : "L’amende apparaît dans ton budget et le dossier est clos.",
         }),
       }));
@@ -154,26 +157,11 @@ export function justiceEvent({ state, draw }: AdultContext) {
       stress: support ? -20 : -6,
     });
     return event("justice-release", "Sortie de prison",
-      "Tu reprends ta vie dehors. Si tu cherches du travail, les réponses positives sont plus rares au début de la réinsertion.",
+      "Ton compte est débloqué, ainsi que l’accès à ta famille. Il faudra du temps pour retrouver un emploi et reconstruire ton entourage.",
       decide("Me faire accompagner pour retrouver un emploi", "L’accompagnement facilite progressivement ton retour vers l’emploi.", { resolve: () => finish(true) }),
       decide("Reprendre mes démarches à mon rythme", "Tu choisis de relancer tes candidatures puis de reconstruire ton quotidien.", { resolve: () => finish(false) }));
   }
-  const social = socialState(state.social);
-  const partner = social.partner;
-  if (week === file.started && partner && partner.status !== "separated"
-    && draw(87937) < (partner.strength < 65 ? .76 : .40)) {
-    return event("justice-separation", "Une séparation pendant ta peine",
-      partner.person.name + " annonce la fin de votre vie de couple. Vos revenus et dépenses du foyer seront séparés.",
-      decide("Encaisser la nouvelle", "La séparation apparaît dans ton historique.", {
-        resolve: () => ({ social: separatePartners(social, "Séparation pendant l’incarcération", week), well: -14 }),
-      }));
-  }
-  return event("justice-custody", "Une semaine en prison", "Il te reste " + sentenceLength(file.due - week) + " à purger. Ton personnage ne touche aucun salaire cette semaine.",
-    decide("Écrire à mes proches", "Tu reprends contact avec ton entourage.", {
-      ties: 3, resolve: () => ({ social: {
-        ...social, friends: social.friends.map(friend => spendTime(friend, week, 3)),
-        partner: partner && partner.status !== "separated" ? spendTime(partner, week, 4) : partner,
-      } }),
-    }),
+  return event("justice-custody", "Une semaine en prison", "Il te reste " + sentenceLength(file.due - week) + " à purger. Ton compte reste gelé.",
+    decide("Écrire à ma famille", "Tu donnes des nouvelles à ta famille."),
     decide("Préparer mon retour", "Tu réfléchis aux démarches et aux candidatures que tu pourras faire à la sortie."));
 }

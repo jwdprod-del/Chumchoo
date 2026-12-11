@@ -10,6 +10,9 @@ import { holidayEvent, holidays } from "./life-holidays";
 import { familySupportEvent } from "./life-support";
 import { licenseResult } from "./life-vehicles";
 import { socialStory } from "./life-social-stories";
+import { relativeEvent } from "./life-relatives";
+import { drivingEvent } from "./life-driving";
+import { rentalTaxEvent } from "./life-rentals";
 import type { AdultLife, Pet } from "./life-adult";
 import { fantasyPets, isFantasyPet, ordinaryPetKinds, petCatalog, petFarewellCost } from "./life-pets";
 import { fantasyPetGift } from "./life-fantasy-pets";
@@ -192,6 +195,15 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (unexpected) return unexpected;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
+  if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {
+    return mentalHealth({ ...state, health: state.health === "support" ? "support" : "stable" });
+  }
+  const finances = rentalTaxEvent(context);
+  if (finances) return finances;
+  const relatives = relativeEvent(context);
+  if (relatives) return relatives;
+  const driving = drivingEvent(context);
+  if (driving) return driving;
   const support = familySupportEvent(context);
   if (support) return support;
   const exam = licenseResult(context);
@@ -211,6 +223,20 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (surprise) return surprise;
   const luckyBreak = luckEvent(context);
   if (luckyBreak) return luckyBreak;
+  if (week > 6 && !recent.includes("positive-network") && (life.ties >= 87 || life.well >= 80) && draw(74591) < .045 + life.ties / 1800) {
+    const opportunities = [
+      ["Un projet près de chez toi", "Un contact te propose une mission payée pour préparer un festival de quartier.", 135, 2, 5],
+      ["Un atelier offert", "Quelqu’un te prête une place pour une journée d’initiation avec une personne du métier.", 0, 5, 3],
+      ["Une idée qui plaît", "Un contact a vu ton travail et te propose une première commande rémunérée.", 190, 3, 2],
+      ["Le comité des fêtes recrute", "Une voisine te présente des bénévoles qui préparent une soirée pour le quartier.", 0, 2, 8],
+    ] as const;
+    const [title, story, income, skills, ties] = opportunities[Math.floor(draw(74593) * opportunities.length)];
+    return event("positive-network", title, story,
+      decide("Accepter l’invitation", "Tu profites de cette occasion et tu élargis ton cercle.", {
+        well: 7, ties, skills, resolve: income ? () => ({ income, taxableIncome: income, label: "Mission proposée par ton réseau" }) : undefined,
+      }),
+      decide("Conserver mon temps libre", "Tu remercies le contact pour la proposition.", { well: 3 }));
+  }
   if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
   if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
   if (pet && week % (isFantasyPet(pet.kind) ? 17 : 5) === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);

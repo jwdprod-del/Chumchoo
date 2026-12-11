@@ -1,3 +1,4 @@
+import { parentAge } from "../lib/life-relatives";
 import { familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
 import { ageAtWeek } from "../lib/life-calendar";
 import type { Life } from "../lib/life-game";
@@ -14,7 +15,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
     <ul className="origin-parents">
       {parents.map(parent => {
         const label = parent.role === "mother" ? "Mère" : "Père";
-        const status = parent.deceased ? parent.role === "mother" ? "décédée" : "décédé"
+        const status = (parent.deceased || parent.deathWeek !== undefined) ? parent.role === "mother" ? "décédée" : "décédé"
           : situation === "divorced" ? parent.role === "mother" ? "divorcée" : "divorcé" : undefined;
         return <li key={parent.portrait}>
           <div className="origin-parent-photo" aria-hidden="true" style={{
@@ -22,7 +23,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
           }}/>
           <div>
             <strong>{parent.name}</strong>
-            <span>{label}{status ? " · " + status : ""}</span>
+            <span>{label}{status ? " · " + status : ""}{(!parent.deceased || parent.deathWeek !== undefined) && " · " + parentAge(parent, life.seed, week) + " ans"}</span>
             <span>{parent.occupation}</span>
             {parent.incarcerated && <span>En prison</span>}
             <span>{familyLabels[parent.means]}</span>
@@ -40,6 +41,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
           <div>
             <strong>{sibling.name}</strong>
             <span>{sister ? "Sœur" : "Frère"} · {age} ans</span>
+            {sibling.married && <span>{sister ? "Mariée" : "Marié"}</span>}
             <span>{age >= 18 ? sibling.occupation : sister ? "Étudiante" : "Étudiant"}</span>
           </div>
         </li>;

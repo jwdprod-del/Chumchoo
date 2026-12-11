@@ -74,17 +74,20 @@ export function VehicleMarket({ life, state, onBuy, onExam }: {
   const long = longState(state.long);
   const locked = Boolean(long.transport?.remaining || long.transport?.lease);
   const exam = long.licenseExam;
+  const driving = long.driving;
   return <>
     <section aria-label="Permis et CACES">
       <h3>Permis et CACES</h3>
       <p className="hint">Les qualifications demandées débloquent les annonces et les métiers correspondants.</p>
+      {driving?.suspended ? <p>Permis suspendu · {driving.rehabilitation ? "étape suivante : repasser les épreuves" : "un stage sera proposé dans les événements"}</p>
+        : long.licenses?.some(kind => kind !== "caces") && <p>{driving?.points ?? 12}/12 points · Conduite {(driving?.style ?? 0) >= 6 ? "très risquée" : (driving?.style ?? 0) > 0 ? "rapide" : "respectueuse"}</p>}
       {exam && <p>Examen en cours · {licenses[exam.kind].title} · {Math.max(0, exam.due - state.week)} sem.</p>}
       <div className="game-choices">{(Object.keys(licenses) as License[]).map(kind => {
         const plan = licenses[kind];
         const acquired = long.licenses?.includes(kind);
         const prerequisite = kind === "c" && !long.licenses?.includes("b");
         return <button key={kind} type="button" className="button outline"
-          disabled={acquired || Boolean(exam) || life.cash < plan.cost || life.age < plan.minimumAge || prerequisite} onClick={() => onExam(kind)}>
+          disabled={acquired || kind !== "caces" && Boolean(driving?.suspended) || Boolean(exam) || life.cash < plan.cost || life.age < plan.minimumAge || prerequisite} onClick={() => onExam(kind)}>
           <span>{plan.title}<small className="game-choice-hint">{acquired ? "Obtenu" : prerequisite ? "Permis B requis"
             : plan.weeks + " semaines · à partir de " + plan.minimumAge + " ans"}</small></span>
           {!acquired && <strong>{money(plan.cost)}</strong>}
