@@ -9,7 +9,7 @@ import { tripTotal } from "../lib/life-holidays";
 import { euros } from "./use-local";
 
 const format = (amount: number) => euros.format(amount);
-const transitLabels = ["Transport quotidien", "Abonnement bus", "Abonnement train"];
+const transitLabels = ["Transport quotidien", "Abonnement bus", "Abonnement métro", "Abonnement train"];
 
 export function ExpenseReview({ life, onSave, onClose }: {
   life: Life; onSave: (life: Life) => void; onClose: () => void;
@@ -20,7 +20,7 @@ export function ExpenseReview({ life, onSave, onClose }: {
   const transport = long.transport?.kind;
   const [draft, setDraft] = useState<BudgetDraft>({
     plans: adult.expensePlans ?? {},
-    transport: transport === "bus" || transport === "train" ? transport : "default",
+    transport: transport === "bus" || transport === "metro" || transport === "train" ? transport : "default",
   });
 
   useEffect(() => {
@@ -60,6 +60,7 @@ export function ExpenseReview({ life, onSave, onClose }: {
         <select id="expense-transport" value={draft.transport} onChange={event => setDraft({ ...draft, transport: event.target.value as TransportPlan })}>
           <option value="default">Budget transport habituel · {format(defaultTransport)}</option>
           <option value="bus">Abonnement bus · {format(transportPlans.bus.running)}</option>
+          <option value="metro">Abonnement métro · {format(transportPlans.metro.running)}</option>
           <option value="train">Abonnement train · {format(transportPlans.train.running)}</option>
         </select>
       </div>}

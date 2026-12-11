@@ -6,7 +6,7 @@ import { occupationById, occupations, type Occupation } from "./life-career-cata
 import { weeksPerYear } from "./life-calendar";
 import { retirementAge } from "./life-long";
 import { hash } from "./life-social";
-import { inCustody, reentryPenalty } from "./life-justice";
+import { employmentRecordPenalty, inCustody } from "./life-justice";
 import type { License } from "./life-vehicles";
 
 const requiredLicenses: Record<string, License> = { "transport-q0": "c", "transport-q2": "caces", "transport-e3": "b", "transport-moto": "a" };
@@ -86,7 +86,7 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
     if (career.application || !canApply(life, career, role) || life.jobId === role.id) return life;
     const offer = offerFor(role, life.seed, state.week);
     const qualified = career.qualifications.includes(role.id);
-    const threshold = Math.min(0.94, 0.65 + life.skills / 500 + (qualified ? 0.16 : 0)) - reentryPenalty(state);
+    const threshold = Math.min(0.94, 0.65 + life.skills / 500 + (qualified ? 0.16 : 0)) - employmentRecordPenalty(state);
     const accepted = hash(life.seed ^ Math.imul(state.week + 1, 90591) ^ Math.imul(role.base, 23)) / 4294967296 < threshold;
     const application = { offer, resultWeek: state.week + 2, accepted };
     return { ...life, adult: { ...state, career: { ...career, application } } };
@@ -138,13 +138,13 @@ export function searchJobs(context: AdultContext): WeeklyEvent {
   const offers = [pick(9053), pick(9054), pick(9055)].sort((a, b) => a.salary - b.salary);
   return {
     id: "job-search", title: "Retrouver un emploi",
-    story: reentryPenalty(state)
-      ? "La recherche d’emploi reprend après la prison. Certains employeurs hésitent, mais des postes restent accessibles."
+    story: employmentRecordPenalty(state)
+      ? "Ton parcours judiciaire réduit tes chances dans la simulation. Une démarche de réinsertion peut progressivement faciliter tes candidatures."
       : "Plusieurs postes sont accessibles avec ton expérience et tes qualifications. Chaque candidature peut réussir ou être refusée.",
     options: [
       ...offers.map((offer, index) => ({
         label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: offer.salary + " € nets simulés par mois",
-        resolve: () => draw(91 + index) < Math.min(0.94, 0.58 - index * 0.09 + state.work.weeksWithoutWork / 100 + life.skills / 500) - reentryPenalty(state)
+        resolve: () => draw(91 + index) < Math.min(0.94, 0.58 - index * 0.09 + state.work.weeksWithoutWork / 100 + life.skills / 500) - employmentRecordPenalty(state)
           ? { work: { status: "working" as const, weeksWithoutWork: 0 }, job: offer.title, jobId: offer.occupation, pay: offer.salary,
             note: "Ta candidature est acceptée. Tu commences la semaine prochaine.", stress: -14 }
           : { note: "L’employeur ne donne pas suite à cette candidature.", stress: -2 },

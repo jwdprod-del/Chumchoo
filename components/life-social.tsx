@@ -1,13 +1,22 @@
-import { birthdayLabel } from "../lib/life-calendar";
+import { ageAtWeek, birthdayLabel } from "../lib/life-calendar";
 import { friendBirthday } from "../lib/life-relatives";
-import { affinity, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
-import { LifePortrait } from "./life-portrait";
+import { affinity, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { euros } from "./use-local";
 
-function ProfileFacts({ profile, playerSeed }: { profile: Person; playerSeed?: number }) {
+function ContactPortrait({ person }: { person: Person }) {
+  const { portrait } = socialIdentity(person.seed);
+  return <span className="game-contact-portrait" aria-hidden="true" style={{
+    backgroundPosition: `${portrait % 10 * (100 / 9)}% ${Math.floor(portrait / 10) * (100 / 9)}%`,
+  }}/>;
+}
+
+function ProfileFacts({ profile, playerSeed, age }: { profile: Person; playerSeed: number; age: number }) {
   const { group, sign, temperament, traits } = persona(profile.seed);
-  const match = playerSeed === undefined ? undefined : affinity(playerSeed, profile.seed);
+  const match = affinity(playerSeed, profile.seed);
+  const { orientation } = socialIdentity(profile.seed);
   return <dl className="social-facts">
+    <div><dt>Âge</dt><dd>{age} ans</dd></div>
+    <div><dt>Orientation</dt><dd>{orientation}</dd></div>
     <div><dt>Genre</dt><dd>{group.gender}</dd></div>
     <div><dt>Signe astrologique</dt><dd>{sign}</dd></div>
     <div><dt>Tempérament</dt><dd>{temperament}</dd></div>
@@ -29,10 +38,12 @@ export function SelfProfile({ person }: { person: Person }) {
   </div>;
 }
 
-export function EncounterProfile({ person, playerSeed }: { person: Person; playerSeed: number }) {
+export function EncounterProfile({ person, playerSeed, week, social }: { person: Person; playerSeed: number; week: number; social?: SocialState }) {
+  const match = social?.partner?.person.seed === person.seed ? social.partner : social?.friends.find(friend => friend.person.seed === person.seed);
+  const age = match ? ageAtWeek(friendBirthday(match), week) : socialIdentity(person.seed).age;
   return <details className="social-encounter">
-    <summary><LifePortrait seed={person.seed}/><span>Fiche de {person.name}<small>{persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
-    <ProfileFacts profile={person} playerSeed={playerSeed}/>
+    <summary><ContactPortrait person={person}/><span>Fiche de {person.name}<small>{age} ans · {persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
+    <ProfileFacts profile={person} playerSeed={playerSeed} age={age}/>
   </details>;
 }
 
@@ -41,13 +52,14 @@ function PersonSlot({ bond, title, playerSeed, week, partner, onPursue }: {
 }) {
   const { person, strength, since } = bond;
   const duration = Math.max(1, week - since);
+  const birth = friendBirthday(bond);
   return <details className="social-slot">
-    <summary><LifePortrait seed={person.seed}/><span><strong>{person.name}</strong><small>{title} · {strength}/100{(bond.tension ?? 0) >= 2 ? " · Tensions" : ""}</small></span></summary>
+    <summary><ContactPortrait person={person}/><span><strong>{person.name}</strong><small>{title} · {strength}/100{(bond.tension ?? 0) >= 2 ? " · Tensions" : ""}</small></span></summary>
     <div className="social-slot-body">
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
       <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
-      <ProfileFacts profile={person} playerSeed={playerSeed}/>
-      <p className="hint">Anniversaire · {birthdayLabel(friendBirthday(bond))}</p>
+      <ProfileFacts profile={person} playerSeed={playerSeed} age={ageAtWeek(birth, week)}/>
+      <p className="hint">Anniversaire · {birthdayLabel(birth)}</p>
       {partner?.separationReason && <p className="hint">{partner.separationReason}</p>}
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
       {onPursue && <button className="text-button" type="button" onClick={() => onPursue(person.seed)}>Envisager de faire des avances</button>}

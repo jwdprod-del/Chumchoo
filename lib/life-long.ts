@@ -12,6 +12,7 @@ export const debtLimit = -5000;
 
 export const transportPlans = {
   bus: { name: "Bus", running: 45, price: 0, deposit: 0, payment: 0, months: 0, buyout: 0 },
+  metro: { name: "Métro", running: 58, price: 0, deposit: 0, payment: 0, months: 0, buyout: 0 },
   train: { name: "Train", running: 78, price: 0, deposit: 0, payment: 0, months: 0, buyout: 0 },
   bike: { name: "Vélo", running: 12, price: 360, deposit: 60, payment: 28, months: 12, buyout: 0 },
   scooter: { name: "Scooter", running: 68, price: 1500, deposit: 250, payment: 58, months: 24, buyout: 0 },
@@ -19,7 +20,7 @@ export const transportPlans = {
   car: { name: "Voiture", running: 148, price: 5200, deposit: 900, payment: 125, months: 36, buyout: 650 },
 };
 
-export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean; label?: string; running?: number; payment?: number; balance?: number; rate?: number };
+export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean; listing?: number; acquired?: number; label?: string; running?: number; payment?: number; balance?: number; rate?: number };
 export type Child = { name: string; born: number; privateSchool?: boolean; unwell?: boolean; schoolScore?: number };
 export type Home = Installment & { price: number; listing?: number; upkeep?: number };
 export type LongLife = {
@@ -74,7 +75,7 @@ export function extendedCharges(long: LongLife, week: number): { entries: Entry[
   if (transport) {
     const plan = transportPlans[transport.kind];
     const name = transport.label ?? plan.name;
-    charge(transport.kind === "bus" || transport.kind === "train" ? "Abonnement " + plan.name.toLowerCase() : name + " · usage et entretien", transport.running ?? plan.running);
+    charge(!plan.price ? "Abonnement " + plan.name.toLowerCase() : name + " · usage et entretien", transport.running ?? plan.running);
     if (transport.remaining > 0) {
       const month = settleInstallment({ ...transport, payment: transport.payment ?? plan.payment });
       charge((transport.lease ? "Leasing · " : "Financement · ") + name, month.payment);

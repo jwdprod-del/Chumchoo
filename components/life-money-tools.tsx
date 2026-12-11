@@ -1,11 +1,13 @@
 "use client";
 
+import { VehiclePhoto } from "./life-transport";
+
 import { useState } from "react";
 import type { AdultLife } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import { childAge, longState } from "../lib/life-long";
 import { familySupport, loanOffers } from "../lib/life-support";
-import { licenses, vehicleListings, type License } from "../lib/life-vehicles";
+import { licenses, ownsVehicle, vehicleListings, vehiclePhoto, vehicleResale, type License } from "../lib/life-vehicles";
 import { euros } from "./use-local";
 
 const money = (amount: number) => euros.format(amount);
@@ -68,11 +70,17 @@ export function FamilyBudget({ life, state, onRequest }: { life: Life; state: Ad
   </section>;
 }
 
-export function VehicleMarket({ life, state, onBuy, onExam }: {
+export function VehicleMarket({ life, state, onBuy, onExam, onSell, onTransit }: {
   life: Life; state: AdultLife; onBuy: (id: number, financed: boolean) => void; onExam: (kind: License) => void;
+  onSell: () => void; onTransit: (kind: "bus" | "metro" | "train") => void;
 }) {
   const long = longState(state.long);
-  const locked = Boolean(long.transport?.remaining || long.transport?.lease);
+  const transport = long.transport;
+  const locked = ownsVehicle(transport);
+  const resale = transport && vehicleResale(transport, state.week);
+  const current = transport && vehiclePhoto(transport);
+  const [filter, setFilter] = useState("Tout");
+  const listings = vehicleListings(life, state).filter(item => filter === "Tout" || item.condition === filter);
   const exam = long.licenseExam;
   const driving = long.driving;
   return <>
@@ -94,12 +102,41 @@ export function VehicleMarket({ life, state, onBuy, onExam }: {
         </button>;
       })}</div>
     </section>
+    <section aria-label="Transport actuel">
+      <h3>Mon transport</h3>
+      {current && <div className="game-transport-card">
+        <VehiclePhoto cell={current.cell} title={current.title}/>
+        <div>
+          <strong>{current.title}</strong>
+          {transport?.lease && <p>Véhicule en leasing. L’option d’achat est proposée à la fin du contrat.</p>}
+          {resale && <>
+            <p>Prix de revente · {money(resale.gross)}</p>
+            {resale.balance > 0 && <p>Crédit à solder · {money(resale.balance)} · {resale.net < 0 ? "Reste à payer" : "Montant net reçu"} {money(Math.abs(resale.net))}</p>}
+            <button type="button" className="button outline" disabled={life.cash + resale.net < 0} onClick={() => {
+              if (window.confirm("Confirmer la revente de ton véhicule et passer au bus ?")) onSell();
+            }}>Revendre mon véhicule</button>
+          </>}
+        </div>
+      </div>}
+      {!locked && <div className="actions">
+        {([["bus", "Bus"], ["metro", "Métro"], ["train", "Train"]] as const).map(([kind, label]) => <button key={kind} className="button outline"
+          disabled={transport?.kind === kind} onClick={() => onTransit(kind)}>{label}</button>)}
+      </div>}
+    </section>
     <section aria-label="Véhicules à acheter">
       <h3>Annonces de véhicules</h3>
-      {locked && <p>Ton véhicule est encore financé ou en leasing. Tu pourras en changer quand ton contrat sera terminé.</p>}
-      <div className="game-vehicle-list">{vehicleListings(life, state).map(item =>
+      {locked && <p>Revends ton véhicule ou termine ton leasing avant d’en choisir un autre.</p>}
+      <div className="expense-select">
+        <label htmlFor="vehicle-filter">État du véhicule</label>
+        <select id="vehicle-filter" value={filter} onChange={event => setFilter(event.target.value)}>
+          {["Tout", "Neuf", "Occasion", "Reconditionné", "Collection"].map(option => <option key={option}>{option}</option>)}
+        </select>
+      </div>
+      <div className="game-vehicle-list game-vehicle-market">{listings.map(item =>
         <article className="card" key={item.id}>
+          <VehiclePhoto cell={item.photo} title={item.title}/>
           <h4>{item.title} · {money(item.price)}</h4>
+          <p>{item.condition}</p>
           <p>Entretien et usage {money(item.running)}/mois</p>
           <p className="hint">Apport {money(item.down)} · {money(item.credit.payment)}/mois pendant {item.credit.remaining} mois</p>
           {item.license && !item.hasLicense && <p className="hint">{licenses[item.license].title} requis</p>}

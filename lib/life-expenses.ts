@@ -15,7 +15,7 @@ export const expenseOptions = {
 
 export type ExpenseKey = keyof typeof expenseOptions;
 export type ExpensePlans = Partial<Record<ExpenseKey, number>>;
-export type TransportPlan = "default" | "bus" | "train";
+export type TransportPlan = "default" | "bus" | "metro" | "train";
 export type BudgetDraft = { plans: ExpensePlans; transport: TransportPlan };
 type ReviewableExpense = { key: ExpenseKey; base: number };
 type CostLine = Entry & { key?: ExpenseKey; base?: number };
@@ -59,7 +59,7 @@ export function reviewableExpenses(life: Life, expanded: LongLife): ReviewableEx
 }
 
 export function canChangeTransport(long: LongLife) {
-  return !long.transport || long.transport.kind === "bus" || long.transport.kind === "train";
+  return !long.transport || long.transport.kind === "bus" || long.transport.kind === "metro" || long.transport.kind === "train";
 }
 
 export function applyExpensePlans(current: ExpensePlans | undefined, requested: ExpensePlans, lines: ReviewableExpense[]) {

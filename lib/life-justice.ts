@@ -4,6 +4,9 @@ import type { Life } from "./life-game";
 import { endPartner, socialState, spendTime, type Bond, type Person, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
+type Offense = { label: string; count: number };
+export type Conviction = { week: number; offenses: Offense[]; fine: number; months: number };
+
 type PetOffense = "abandon" | "kill";
 type JusticeCase = {
   stage: "investigation" | "court" | "custody";
@@ -14,20 +17,24 @@ type JusticeCase = {
   contact?: Person;
   lastAct?: number;
   lastReward?: number;
+  offenses?: Offense[];
   petOffense?: PetOffense;
 };
 export type Justice = {
   case?: JusticeCase;
   convictions?: number;
+  record?: Conviction[];
+  rehabilitation?: boolean;
+  changedAt?: number;
   reentryUntil?: number;
   petCases?: { kind: PetOffense; due: number }[];
 };
 
 const proposals = [
-  { title: "Un vol qui rapporte gros", act: "participer à un vol", reward: 520, severity: 1 },
-  { title: "Des objets volés à revendre", act: "revendre des objets volés", reward: 820, severity: 2 },
-  { title: "Une proposition de trafic de cannabis", act: "participer à un trafic de cannabis", reward: 1450, severity: 3 },
-  { title: "Une proposition de trafic d’armes", act: "participer à un trafic d’armes", reward: 2300, severity: 5 },
+  { title: "Un vol qui rapporte gros", act: "participer à un vol", label: "Vol", reward: 520, severity: 1 },
+  { title: "Des objets volés à revendre", act: "revendre des objets volés", label: "Recel de biens volés", reward: 820, severity: 2 },
+  { title: "Une proposition de trafic de cannabis", act: "participer à un trafic de cannabis", label: "Trafic de stupéfiants", reward: 1450, severity: 3 },
+  { title: "Une proposition de trafic d’armes", act: "participer à un trafic d’armes", label: "Trafic d’armes", reward: 2300, severity: 5 },
 ];
 
 export function inCustody(state: AdultLife) {
@@ -36,6 +43,22 @@ export function inCustody(state: AdultLife) {
 
 export function reentryPenalty(state: AdultLife) {
   return state.week < (state.justice?.reentryUntil ?? 0) ? 0.19 : 0;
+}
+
+export function employmentRecordPenalty(state: AdultLife) {
+  const justice = state.justice;
+  if (!justice?.convictions) return reentryPenalty(state);
+  const last = justice.record?.[0]?.week;
+  const age = last === undefined ? 0 : state.week - last;
+  const progress = justice.changedAt === undefined ? 0 : Math.min(.09, Math.max(0, state.week - justice.changedAt) / 400);
+  const lasting = Math.max(.035, .20 + Math.min(.10, .025 * (justice.convictions - 1)) - Math.min(.09, age / 1600) - progress);
+  return Math.max(reentryPenalty(state), lasting);
+}
+
+function addOffense(offenses: Offense[], label: string) {
+  return offenses.some(item => item.label === label)
+    ? offenses.map(item => item.label === label ? { ...item, count: item.count + 1 } : item)
+    : [...offenses, { label, count: 1 }];
 }
 
 function endRiskyFriendship(social: SocialState, person: Person, week: number) {
@@ -62,7 +85,7 @@ export function riskyInvitation(context: AdultContext, social: SocialState, cont
   if (elapsed < 4 || pending && pending.stage !== "investigation" || recent.slice(0, 2).includes("justice-offer")) return;
   if (pending?.contact && contact.person.seed !== pending.contact.seed) return;
   const continuing = pending && week - (pending.lastAct ?? week - 5) >= 5;
-  if (!continuing && elapsed % 12 !== 6 && draw(87911) >= (pending ? .32 : .13)) return;
+  if (!continuing && elapsed % 12 !== 6 && draw(87911) >= (pending ? .32 : .13 + (state.riskySkill ?? 0) / 1100)) return;
   const count = (pending?.count ?? 0) + 1;
   const roll = draw(87913);
   const proposal = proposals[roll < .43 ? 0 : roll < .72 ? 1 : roll < .92 ? 2 : 3];
@@ -76,13 +99,15 @@ export function riskyInvitation(context: AdultContext, social: SocialState, cont
     decide("Accepter la proposition", "Tu prends part à l’infraction.", {
       resolve: () => {
         const severity = (pending?.severity ?? 0) + proposal.severity;
-        const due = pending ? Math.min(pending.due, week + Math.max(3, 15 - count * 2)) : week + 19 + Math.floor(draw(87919) * 19);
+        const exposure = Math.floor((state.riskySkill ?? 0) / 14);
+        const due = pending ? Math.min(pending.due, week + Math.max(3, 15 - count * 2 - exposure)) : week + 19 + Math.floor(draw(87919) * 19) - exposure;
         const nextCase: JusticeCase = {
           count, severity, stage: "investigation", due, contact: contact.person, lastAct: week, lastReward: reward,
+          offenses: addOffense(pending?.offenses ?? (pending?.count ? [{ label: "Infraction antérieure (détail indisponible)", count: pending.count }] : []), proposal.label),
         };
         return {
-          justice: { ...justice, case: nextCase },
-          income: reward, label: "Gain lié à une infraction", stress: 9,
+          justice: { ...justice, case: nextCase, rehabilitation: false, changedAt: undefined },
+          income: reward, label: "Gain lié à une infraction", stress: 9, karma: -12, riskySkill: 8,
           note: "Tu touches la somme promise. Ton choix peut avoir des conséquences plus tard.",
         };
       },
@@ -115,6 +140,13 @@ export function justiceEvent({ state, draw }: AdultContext) {
   const file: JusticeCase | undefined = justice?.case ?? (animalCase && {
     stage: "investigation", due: animalCase.due, count: 1, severity: animalCase.kind === "kill" ? 8 : 5, petOffense: animalCase.kind,
   });
+  if (!file && justice?.convictions && !justice.rehabilitation && !state.recent.includes("justice-rebuild") && draw(87953) < .05) {
+    return event("justice-rebuild", "Changer de cap", "Une structure de réinsertion te propose un accompagnement pour reconstruire ton quotidien et reprendre une activité.",
+      decide("M’engager dans le parcours", "Tu commences à reconstruire ton parcours et prends du recul sur tes anciennes fréquentations.", {
+        skills: 4, resolve: () => ({ justice: { ...justice, rehabilitation: true, changedAt: week }, karma: 13, riskySkill: -20, stress: -10 }),
+      }),
+      decide("Reporter cette démarche", "Tu gardes la possibilité d’y revenir plus tard."));
+  }
   if (!file || file.stage !== "custody" && file.due > week) return;
   if (file.stage === "investigation") {
     return event("justice-police", "La police t’interpelle",
@@ -132,13 +164,16 @@ export function justiceEvent({ state, draw }: AdultContext) {
     const prison = severity >= 5 || file.count >= 3;
     const months = severity >= 16 ? 60 : severity >= 11 ? 48 : severity >= 7 ? 18 : 6;
     const duration = months * weeksPerMonth;
+    const offenses = file.offenses ?? [{ label: file.petOffense === "abandon" ? "Abandon d’un animal"
+      : file.petOffense === "kill" ? "Mort d’un animal causée volontairement" : "Infraction (détail indisponible)", count: file.count }];
+    const record = [{ week, offenses, fine, months: prison ? months : 0 }, ...(justice?.record ?? [])];
     const formerSocial = socialState(state.social);
     const lostSocial = { ...endPartner(formerSocial, "Rupture à l’entrée en prison", week), friends: [], pendingFlirt: undefined, affair: undefined };
     return event("justice-court", "Le tribunal rend son jugement",
       "Le jugement prévoit une amende simulée de " + fine + " €" + (prison ? " et " + months + " mois de prison." : "."),
       decide("Prendre connaissance du jugement", "Tu prends connaissance des conséquences.", {
         resolve: () => ({
-          justice: { ...justice, convictions, case: prison ? { ...file, stage: "custody", started: week + 1, due: week + 1 + duration } : undefined },
+          justice: { ...justice, convictions, record, case: prison ? { ...file, stage: "custody", started: week + 1, due: week + 1 + duration } : undefined },
           cost: fine, label: "Amende du tribunal",
           ...(prison ? {
             work: { status: "looking" as const, weeksWithoutWork: 0 },
@@ -153,7 +188,8 @@ export function justiceEvent({ state, draw }: AdultContext) {
   }
   if (week >= file.due) {
     const finish = (support: boolean) => ({
-      justice: { ...justice, case: undefined, reentryUntil: week + 1 + (support ? 20 : 36) },
+      justice: { ...justice, case: undefined, reentryUntil: week + 1 + (support ? 20 : 36), rehabilitation: support || undefined, changedAt: support ? week : undefined },
+      karma: support ? 13 : 0, riskySkill: support ? -20 : 0,
       stress: support ? -20 : -6,
     });
     return event("justice-release", "Sortie de prison",

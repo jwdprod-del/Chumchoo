@@ -1,3 +1,4 @@
+import { ownsVehicle } from "./life-vehicles";
 import { ageAtWeek, birthDateFor } from "./life-calendar";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { childAge, lastAge, longState, retirementAge, transportPlans, type Transport } from "./life-long";
@@ -29,14 +30,15 @@ function wardrobe(context: AdultContext) {
     } }));
 }
 
-function transportEvent(transport?: Transport) {
+function transportEvent(week: number, transport?: Transport) {
   if (transport && transport.remaining > 0) return event("vehicle-contract", "Ton financement est en cours", "Les mensualités restent dues jusqu’à la fin du contrat.",
     decide("Garder mon moyen de transport", "Les mensualités continuent normalement."));
   if (transport?.lease) return event("vehicle-end", "Fin du leasing de la voiture", "La dernière mensualité a été payée. Tu peux lever l’option d’achat ou rendre la voiture.",
-    pay("Lever l’option et garder la voiture", transportPlans.car.buyout, "Tu deviens propriétaire. Les mensualités cessent et les frais d’usage restent.", { resolve: () => ({ long: { transport: { kind: "car", remaining: 0 } }, label: "Option d’achat de la voiture" }) }),
+    pay("Lever l’option et garder la voiture", transportPlans.car.buyout, "Tu deviens propriétaire. Les mensualités cessent et les frais d’usage restent.", { resolve: () => ({ long: { transport: { ...transport, lease: undefined, payment: 0, balance: 0, acquired: week } }, label: "Option d’achat de la voiture" }) }),
     decide("Restituer la voiture et reprendre le bus", "Le contrat prend fin. L’abonnement de bus prend le relais.", { resolve: () => ({ long: { transport: { kind: "bus", remaining: 0 } } }) }));
+  if (ownsVehicle(transport)) return event("transport-plan", "Faire le point sur tes trajets", "Tu peux revendre ton véhicule et comparer les annonces dans les outils.", wait);
   return event("transport-plan", "Choisir mon moyen de transport", "Compare les abonnements ou ouvre les annonces de véhicules pour voir les prix, les mensualités et les permis demandés.",
-    ...(["bus", "train"] as const).map(kind => decide("Prendre le " + kind + " · " + transportPlans[kind].running + " €/mois", "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 } } }) })),
+    ...(["bus", "metro", "train"] as const).map(kind => decide("Prendre le " + transportPlans[kind].name.toLowerCase() + " · " + transportPlans[kind].running + " €/mois", "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 } } }) })),
     wait);
 }
 
@@ -146,7 +148,7 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
     if (long.arrival !== undefined && long.arrival <= week) return childArrival(context);
     const later = laterLife(context);
     if (later) return later;
-    if (long.transport?.lease && long.transport.remaining === 0) return transportEvent(long.transport);
+    if (long.transport?.lease && long.transport.remaining === 0) return transportEvent(week, long.transport);
     if (long.clothes <= 22 && !recent.slice(0, 3).includes("wardrobe")) return wardrobe(context);
     const norwayWeek = trip?.returns === undefined
       ? trip && trip.weeks === undefined && trip.due === month && week % 4 === 2
@@ -175,12 +177,12 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
       },
     }),
     decide("Garder la carte en souvenir", "Tu la poses sur le frigo entre deux factures.", { well: 3 })));
-  if (!long.transport || long.transport.remaining <= 0) candidates.push(transportEvent(long.transport));
+  if (!long.transport || long.transport.remaining <= 0) candidates.push(transportEvent(week, long.transport));
   if (long.care !== "residence" && !recent.includes("home-purchase") && week > 12 && draw(6863) < .045) return housingNews;
   if (sharesHousehold(state.social?.partner) && long.children.length < 5 && long.arrival === undefined && life.age < 55) candidates.push(parenthood(context));
   const school = childEvent(context);
   if (school) candidates.push(school);
   const available = candidates.filter(item => !recent.includes(item.id));
-  if (week === 5 && !long.transport) return transportEvent();
+  if (week === 5 && !long.transport) return transportEvent(week);
   if (draw(667) < 0.37 && available.length) return available[Math.floor(draw(668) * available.length)];
 }

@@ -1,3 +1,4 @@
+import { karmaScore } from "./life-karma";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { petCatalog, type PetKind } from "./life-pets";
@@ -35,6 +36,7 @@ export function placePet(life: Life, state: AdultLife, action: PetPlacement) {
     journal: [{ age: life.age, week: state.week, event: "Départ d’un animal", note, pivotal: true, change: credit }, ...life.journal],
     adult: {
       ...state, pet: undefined,
+      karma: karmaScore((state.karma ?? 0) - (offense === "kill" ? 22 : offense ? 13 : 0)),
       petMemorial: offense === "kill" ? { name, week: state.week, kind: pet.kind, oldAge: false } : undefined,
       spend: credit ? [...state.spend, { label: "Revente d’un animal · " + name, amount: credit }] : state.spend,
       social: friend ? { ...social, friends: social.friends.map(bond => bond === friend ? spendTime(bond, state.week, 5) : bond) } : state.social,

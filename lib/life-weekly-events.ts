@@ -1,3 +1,4 @@
+import { karmaEvent } from "./life-karma";
 import { budgetSurprise } from "./life-budget-surprises";
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
@@ -76,7 +77,7 @@ const incidents: WeeklyEvent[] = [
     pay("Partager les ingrédients", 10, "Vous partagez le repas et la dépense.", { ties: 5 }),
     decide("Utiliser ce que j’ai déjà", "Tu cuisines avec tes provisions.", { skills: 3 })),
   event("neighbor", "Un voisin a besoin d’aide", "Une personne de ton immeuble déménage ce week-end.",
-    decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { ties: 7 }),
+    decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { ties: 7, resolve: () => ({ karma: 5 }) }),
     decide("Garder du temps pour moi", "Tu prends le temps de récupérer.", { well: 4 })),
   event("quiet", "Une soirée calme", "Ta semaine a été chargée et tu n’as rien de prévu ce soir.",
     decide("Me reposer à la maison", "Tu récupères sans engager de dépense.", { well: 6 }),
@@ -94,9 +95,10 @@ const drinks = event("night", "Comment rentrer de soirée ?", "Tu es venu en voi
   pay("Boire puis reprendre le volant", 22, "Tu as pris un risque grave au retour.", {
     resolve: ({ draw }) => {
       const outcome = draw(817);
-      if (outcome < 0.06) return { ended: "accident", note: "Ton personnage est décédé dans un accident de la route. Sa partie prend fin.", well: -25 };
-      if (outcome < 0.3) return { cost: 460, label: "Soirée et frais après l’accident", note: "Un accident a interrompu le trajet. Tu dois gérer des frais imprévus et prendre du temps pour récupérer.", well: -18 };
-      return { note: "Tu es rentré cette fois. Conduire après avoir bu a exposé ton personnage et les autres à un danger." };
+      const karma = -9;
+      if (outcome < 0.06) return { karma, ended: "accident", note: "Ton personnage est décédé dans un accident de la route. Sa partie prend fin.", well: -25 };
+      if (outcome < 0.3) return { karma, cost: 460, label: "Soirée et frais après l’accident", note: "Un accident a interrompu le trajet. Tu dois gérer des frais imprévus et prendre du temps pour récupérer.", well: -18 };
+      return { karma, note: "Tu es rentré cette fois. Conduire après avoir bu a exposé ton personnage et les autres à un danger." };
     },
   }),
   decide("Rentrer avec un ami sobre sans boire", "Tu gardes le budget de la soirée pour plus tard.", { ties: 2 }));
@@ -219,6 +221,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const vacation = holidayEvent(context);
   if (vacation) return vacation;
   if (!trip && week > 7 && !recent.includes("holiday") && draw(13109) < .035) return holidays(context);
+  const karma = karmaEvent(context);
+  if (karma) return karma;
   const surprise = budgetSurprise(context);
   if (surprise) return surprise;
   const luckyBreak = luckEvent(context);

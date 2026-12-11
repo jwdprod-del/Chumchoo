@@ -36,6 +36,23 @@ export function persona(seed: number) {
   return { group, sign, element, traits, temperament: temperaments[hash(seed ^ 5981) % temperaments.length] };
 }
 
+const socialAgeBands = [
+  { minimum: 18, maximum: 27, first: 0, count: 18 },
+  { minimum: 28, maximum: 43, first: 18, count: 18 },
+  { minimum: 44, maximum: 59, first: 36, count: 18 },
+  { minimum: 60, maximum: 76, first: 54, count: 18 },
+  { minimum: 77, maximum: 98, first: 72, count: 21 },
+] as const;
+
+const orientations = ["Hétérosexuelle", "Gay ou lesbienne", "Bisexuelle", "Pansexuelle", "Asexuelle"] as const;
+
+export function socialIdentity(seed: number) {
+  const ageGroup = hash(seed ^ 54991) % 100;
+  const band = socialAgeBands[ageGroup < 35 ? 0 : ageGroup < 57 ? 1 : ageGroup < 76 ? 2 : ageGroup < 91 ? 3 : 4];
+  return { age: band.minimum + hash(seed ^ 55001) % (band.maximum - band.minimum + 1),
+    portrait: band.first + hash(seed ^ 55009) % band.count, orientation: orientations[hash(seed ^ 55021) % orientations.length] };
+}
+
 const hobbies = ["Plein air", "Cuisine", "Musique", "Sport", "Jeux", "Création", "Culture", "Voyage", "Photo", "Solidarité",
   "Écriture", "Astronomie", "Jardinage", "Couture", "Mécanique", "Vidéo", "Lecture", "Langues"] as const;
 

@@ -17,13 +17,15 @@ import { assignTenant } from "../lib/life-rentals";
 import { GamePanel } from "./game-panel";
 import { CloseOneLoans, FamilyBudget, VehicleMarket } from "./life-money-tools";
 import { borrowFromCloseOne, requestFamilyAllowance } from "../lib/life-support";
-import { changeVehicle, startLicense } from "../lib/life-vehicles";
+import { changeVehicle, selectTransit, sellVehicle, startLicense } from "../lib/life-vehicles";
 import { proposeFlirt } from "../lib/life-social-stories";
 import { PetPlacementMenu } from "./life-pet-placement";
 import { placePet } from "../lib/life-pet-placement";
 import { PropertyMarket } from "./life-property";
 import { tradeProperty } from "../lib/life-property";
 import { petNamePrompt } from "../lib/life-pets";
+import { KarmaBadge, KarmaRecord } from "./life-karma";
+import { ProfileTransport } from "./life-transport";
 import { inCustody, reentryPenalty, sentenceLength, stopRiskyPath } from "../lib/life-justice";
 import { hasLuck } from "../lib/life-luck";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
@@ -63,7 +65,7 @@ export function LifeGame() {
   const [budgetMessage, setBudgetMessage] = useState("");
   const [nameDialog, setNameDialog] = useState<NameDialog>();
   const [propertyOpen, setPropertyOpen] = useState(false);
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training">();
+  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -166,6 +168,7 @@ export function LifeGame() {
     <header className="game-hud">
       <div className="game-hud-identity"><LifePortrait seed={life.seed}/><div><strong>{life.name}</strong>
         <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></div></div>
+      <KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/>
       <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
       <Link className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
     </header>
@@ -186,7 +189,7 @@ export function LifeGame() {
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
         {event ? <>
           <p>{eventText(event.story, life)}</p>
-          {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed}/>}
+          {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social}/>}
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
           <div className="game-choices">
@@ -276,6 +279,8 @@ export function LifeGame() {
           title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
           onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
         }); }}/>
+      <ProfileTransport transport={long.transport} week={adult.week} onMarket={event && !detained ? () => setPanel("vehicles") : undefined}/>
+      <KarmaRecord adult={adult}/>
       <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}
         onPursue={event && !detained && adult.social?.partner && adult.social.partner.status !== "separated"
           && !adult.social.pendingFlirt && !adult.social.affair && !adult.recent.includes("affair-offer") ? seed => {
@@ -284,6 +289,9 @@ export function LifeGame() {
             save(next);
             setPanel(undefined);
           } : undefined}/>
+    </GamePanel>}
+    {panel === "karma" && <GamePanel title="Mes choix et leurs conséquences" onClose={() => setPanel(undefined)}>
+      <KarmaRecord adult={adult}/>
     </GamePanel>}
     {panel === "budget" && <GamePanel title="Budget du foyer" onClose={() => setPanel(undefined)}>
       {detained && <p>Le compte est gelé pendant la détention. Les dépenses et revenus reprennent après la sortie.</p>}
@@ -363,6 +371,15 @@ export function LifeGame() {
         setPanel(undefined);
       }} onExam={kind => {
         const next = startLicense(life, adult, kind);
+        if (next !== life) save(next);
+      }} onSell={() => {
+        const next = sellVehicle(life, adult);
+        if (next !== life) {
+          save(next);
+          setBudgetMessage("Véhicule revendu. Le montant net est inscrit dans le budget.");
+        }
+      }} onTransit={kind => {
+        const next = selectTransit(life, adult, kind);
         if (next !== life) save(next);
       }}/>
     </GamePanel>}

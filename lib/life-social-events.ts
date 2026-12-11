@@ -46,7 +46,7 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
     return withPerson(friend.person, event("story-moving", name + " a besoin de renfort",
       name + " déménage ce week-end. Il manque une paire de bras et il reste un canapé à descendre.",
       decide("Consacrer mon samedi au déménagement", "Ton ami te remercie et garde ton geste en mémoire.", {
-        ties: 6, resolve: () => ({ ...change(16), followUps: [...(context.state.followUps ?? []), { type: "referral", due: week + 24, person: friend.person }] }),
+        ties: 6, resolve: () => ({ ...change(16), karma: 6, followUps: [...(context.state.followUps ?? []), { type: "referral", due: week + 24, person: friend.person }] }),
       }),
       decide("Garder mon samedi", "Tu déclines poliment. Ton ami s’organise autrement.")));
   }
@@ -63,7 +63,7 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
     }),
     decide("Se moquer de sa proposition", name + " se sent rabaissé. La conversation tourne à la dispute.", {
       ties: -8,
-      resolve: () => ({ social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
+      resolve: () => ({ karma: -4, social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
     })));
 }
 
@@ -144,7 +144,7 @@ export function socialEvent(context: AdultContext) {
     && (reentryPenalty(state) === 0 || draw(73711) < .32);
   const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");
   if (friends[0] && state.justice?.case?.stage !== "investigation") {
-    const risky = draw(7319) < .96 - context.life.ties / 125 ? riskyInvitation(context, social, friends[0]) : undefined;
+    const risky = draw(7319) < .96 - context.life.ties / 125 + Math.max(0, -(state.karma ?? 0)) / 250 ? riskyInvitation(context, social, friends[0]) : undefined;
     if (risky) return risky;
   }
   if (draw(9201) >= (partner || friends.length ? .48 : .22) + context.life.ties / 460) return;

@@ -1,10 +1,10 @@
 import { ageAtWeek, birthDateFor, isBirthdayWeek } from "./life-calendar";
 import { familyFor, type Parent } from "./life-family";
-import { hash, socialState, spendTime, type Bond } from "./life-social";
+import { hash, socialIdentity, socialState, spendTime, type Bond } from "./life-social";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
 export function friendBirthday(friend: Bond) {
-  return birthDateFor(friend.person.seed, 18 + hash(friend.person.seed ^ 43017) % 18, friend.since);
+  return birthDateFor(friend.person.seed, socialIdentity(friend.person.seed).age, friend.since);
 }
 
 export function parentAge(parent: Parent, seed: number, week: number) {

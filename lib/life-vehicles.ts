@@ -1,7 +1,7 @@
 import type { AdultLife } from "./life-adult";
-import { startCredit } from "./life-credit";
+import { annuityFactor, startCredit } from "./life-credit";
 import type { Life } from "./life-game";
-import { longState } from "./life-long";
+import { longState, transportPlans, type Transport } from "./life-long";
 import { householdIncome } from "./life-property";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
@@ -14,38 +14,98 @@ export const licenses = {
 export type License = keyof typeof licenses;
 
 const vehicles = [
-  { title: "Vélo de ville d’occasion", kind: "bike", price: 180, running: 9, license: undefined },
-  { title: "Vélo électrique reconditionné", kind: "bike", price: 940, running: 22, license: undefined },
-  { title: "Scooter 125 urbain", kind: "scooter", price: 1350, running: 70, license: "a" },
-  { title: "Moto légère d’occasion", kind: "moto", price: 2400, running: 106, license: "a" },
-  { title: "Roadster A2", kind: "moto", price: 4550, running: 122, license: "a" },
-  { title: "Citadine à réviser", kind: "car", price: 3100, running: 185, license: "b" },
-  { title: "Citadine d’occasion garantie", kind: "car", price: 6900, running: 138, license: "b" },
-  { title: "Break familial", kind: "car", price: 11300, running: 188, license: "b" },
-  { title: "Petit utilitaire", kind: "car", price: 9750, running: 172, license: "b" },
-  { title: "Petite électrique d’occasion", kind: "car", price: 14500, running: 105, license: "b" },
-  { title: "Fourgon aménagé", kind: "car", price: 22300, running: 225, license: "b" },
+  ["Vélo de ville d’occasion", "bike", 180, 9, undefined, 0, "Occasion"],
+  ["Vélo électrique reconditionné", "bike", 940, 22, undefined, 1, "Reconditionné"],
+  ["Scooter 125 urbain", "scooter", 1350, 70, "a", 2, "Occasion"],
+  ["Moto légère d’occasion", "moto", 2400, 106, "a", 3, "Occasion"],
+  ["Roadster A2", "moto", 4550, 122, "a", 20, "Occasion"],
+  ["Citadine à réviser", "car", 3100, 185, "b", 4, "Occasion"],
+  ["Citadine d’occasion garantie", "car", 6900, 138, "b", 21, "Occasion"],
+  ["Break familial", "car", 11300, 188, "b", 5, "Occasion"],
+  ["Petit utilitaire", "car", 9750, 172, "b", 22, "Occasion"],
+  ["Petite électrique d’occasion", "car", 14500, 105, "b", 6, "Occasion"],
+  ["Fourgon aménagé", "car", 22300, 225, "b", 23, "Occasion"],
+  ["Berline de direction", "car", 19900, 214, "b", 7, "Occasion"],
+  ["Citadine neuve", "car", 16900, 122, "b", 8, "Neuf"],
+  ["SUV hybride neuf", "car", 29300, 150, "b", 9, "Neuf"],
+  ["Coupé sportif neuf", "car", 57900, 330, "b", 10, "Neuf"],
+  ["SUV de prestige", "car", 82500, 370, "b", 11, "Neuf"],
+  ["Grand tourisme de luxe", "car", 128000, 560, "b", 12, "Neuf"],
+  ["Berline électrique de luxe", "car", 73500, 239, "b", 13, "Neuf"],
+  ["Cabriolet de collection", "car", 45000, 270, "b", 14, "Collection"],
+  ["Fourgon utilitaire neuf", "car", 28600, 185, "b", 15, "Neuf"],
+  ["Scooter électrique neuf", "scooter", 3480, 55, "a", 24, "Neuf"],
+  ["Moto électrique neuve", "moto", 9100, 91, "a", 25, "Neuf"],
+  ["SUV compact récent", "car", 18600, 163, "b", 26, "Occasion"],
+  ["Monospace familial neuf", "car", 31900, 178, "b", 27, "Neuf"],
+  ["Tout-terrain récent", "car", 41400, 255, "b", 28, "Occasion"],
+  ["Limousine restaurée", "car", 69000, 390, "b", 29, "Collection"],
+  ["Supercar neuve", "car", 212000, 740, "b", 30, "Neuf"],
+  ["Coupé classique", "car", 28900, 208, "b", 31, "Collection"],
 ] as const;
+
+const defaultPhoto: Record<Transport["kind"], number> = { bike: 0, scooter: 2, moto: 3, car: 4, metro: 16, bus: 17, train: 18 };
+
+export function vehiclePhoto(transport: Transport) {
+  const item = transport.listing === undefined ? vehicles.find(([title]) => title === transport.label) : vehicles[transport.listing];
+  return { cell: item?.[5] ?? defaultPhoto[transport.kind], title: transport.label ?? item?.[0] ?? transportPlans[transport.kind].name };
+}
+
+export function vehicleResale(transport: Transport, week: number) {
+  const item = transport.listing === undefined ? vehicles.find(([title]) => title === transport.label) : vehicles[transport.listing];
+  const price = item?.[2] ?? transportPlans[transport.kind].price;
+  if (!price || transport.lease) return;
+  const years = Math.max(0, week - (transport.acquired ?? 0)) / 48;
+  const condition = item?.[6];
+  const start = condition === "Neuf" ? .79 : condition === "Collection" ? .87 : .73;
+  const annual = condition === "Collection" ? .98 : .84;
+  const gross = Math.max(15, Math.round(price * Math.max(.12, start * annual ** years)));
+  const balance = transport.balance ?? Math.round((transport.payment ?? transportPlans[transport.kind].payment)
+    * annuityFactor(transport.remaining, transport.rate ?? .058 / 12));
+  return { gross, balance, net: gross - balance };
+}
+
+export function ownsVehicle(transport?: Transport) {
+  return Boolean(transport && transportPlans[transport.kind].price);
+}
+
+export function sellVehicle(life: Life, state: AdultLife): Life {
+  const long = longState(state.long);
+  const transport = long.transport;
+  if (!transport || state.ended || state.justice?.case?.stage === "custody") return life;
+  const resale = vehicleResale(transport, state.week);
+  if (!resale || life.cash + resale.net < 0) return life;
+  const { title } = vehiclePhoto(transport);
+  const spend = [...state.spend, { label: "Revente · " + title, amount: resale.gross }];
+  if (resale.balance) spend.push({ label: "Solde du crédit véhicule", amount: -resale.balance });
+  return { ...life, cash: life.cash + resale.net, adult: { ...state, spend, long: { ...long, transport: { kind: "bus", remaining: 0 } } } };
+}
+
+export function selectTransit(life: Life, state: AdultLife, kind: "bus" | "metro" | "train"): Life {
+  const long = longState(state.long);
+  if (state.ended || state.justice?.case?.stage === "custody" || ownsVehicle(long.transport) || long.transport?.kind === kind) return life;
+  return { ...life, adult: { ...state, long: { ...long, transport: { kind, remaining: 0 } } } };
+}
 
 export function vehicleListings(life: Life, state: AdultLife) {
   const long = longState(state.long);
-  const outgoings = (long.home?.remaining ? long.home.payment : 0) + (long.personalLoans ?? []).reduce((total, item) => total + item.payment, 0);
-  return vehicles.map((item, id) => {
-    const down = Math.ceil(item.price * .15);
-    const credit = startCredit(item.price - down, item.price < 1200 ? 12 : item.price < 8000 ? 36 : 60, .058 / 12);
-    const hasLicense = !item.license || Boolean(long.licenses?.includes(item.license));
-    return { ...item, id, down, credit, hasLicense, cashEligible: hasLicense && life.cash >= item.price,
+  const outgoings = (long.investments ?? []).reduce((total, holding) => total + (holding.home.remaining ? holding.home.payment : 0), 0) + (long.home?.remaining ? long.home.payment : 0) + (long.personalLoans ?? []).reduce((total, item) => total + item.payment, 0);
+  return vehicles.map(([title, kind, price, running, license, photo, condition], id) => {
+    const down = Math.ceil(price * .15);
+    const credit = startCredit(price - down, price < 1200 ? 12 : price < 8000 ? 36 : 60, .058 / 12);
+    const hasLicense = !license || Boolean(long.licenses?.includes(license));
+    return { title, kind, price, running, license, photo, condition, id, down, credit, hasLicense, cashEligible: hasLicense && life.cash >= price,
       creditEligible: hasLicense && life.cash >= down && credit.payment + outgoings <= householdIncome(life, state) * .36 };
   });
 }
 
 export function changeVehicle(life: Life, state: AdultLife, id: number, financed: boolean) {
   const long = longState(state.long);
-  if (state.ended || state.justice?.case?.stage === "custody" || long.transport?.remaining || long.transport?.lease) return life;
+  if (state.ended || state.justice?.case?.stage === "custody" || ownsVehicle(long.transport)) return life;
   const item = vehicleListings(life, state).find(candidate => candidate.id === id);
   if (!item || (financed ? !item.creditEligible : !item.cashEligible)) return life;
   const cost = financed ? item.down : item.price;
-  const next = { kind: item.kind, label: item.title, running: item.running,
+  const next = { kind: item.kind, label: item.title, running: item.running, listing: item.id, acquired: state.week,
     ...(financed ? item.credit : { remaining: 0, payment: 0 }) };
   return { ...life, cash: life.cash - cost, adult: { ...state, long: { ...long, transport: next },
     spend: [...state.spend, { label: (financed ? "Apport · " : "Achat · ") + item.title, amount: -cost }],

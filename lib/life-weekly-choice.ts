@@ -18,6 +18,7 @@ type Effects = {
   followUps?: FollowUp[];
   long?: Partial<LongLife>;
   ending?: string;
+  karma?: number; riskySkill?: number;
   well?: number; stress?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];
 };
 export type WeeklyChoice = {

@@ -382,3 +382,13 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .life-needs button { min-width: 0; min-height: 40px; border: 1px solid #74668e; border-radius: .5rem; background: #392e55; padding: .2rem .4rem; display: grid; gap: .25rem; color: inherit; text-align: left; font: inherit; font-size: .73rem; cursor: pointer; }
 .life-needs button span { display: flex; justify-content: space-between; gap: .2rem; }
 .life-needs progress { display: block; width: 100%; height: .27rem; accent-color: #b7ee76; }
+
+.game-contact-portrait { display: block; flex: 0 0 55px; width: 55px; aspect-ratio: 1; background: #d7d0e9 url("/images/chumchoo-rencontres.webp") no-repeat; background-size: 1000% 1000%; border-radius: .7rem; }
+.game-vehicle-photo { width: 100%; aspect-ratio: 1; border-radius: .55rem; background: #e8e2f4 url("/images/chumchoo-vehicules.webp") no-repeat; background-size: 800% 400%; }
+.game-vehicle-market { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
+.game-vehicle-market .game-vehicle-photo { max-width: 240px; margin-bottom: .6rem; }
+.game-transport-card { display: grid; grid-template-columns: clamp(72px, 22vw, 110px) minmax(0, 1fr); align-items: start; gap: .75rem; margin-block: .5rem; }
+.game-transport-card p { margin: .2rem 0; }
+.game-karma-badge { background: #44375f; color: #fff; border: 1px solid #82739d; border-radius: .45rem; font: inherit; font-size: .73rem; font-weight: 700; white-space: nowrap; padding: 0 .38rem; min-height: 36px; cursor: pointer; }
+.game-karma-badge[data-karma="1"] { background: #2f4f3d; color: #c8fbb5; }
+.game-karma-badge[data-karma="-1"] { background: #613a50; color: #ffd2e0; }
