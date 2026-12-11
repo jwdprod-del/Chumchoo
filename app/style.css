@@ -312,6 +312,7 @@ dialog::backdrop { background: #24213b77; }
 .life-family-photo-jeunes { background-image: url("/images/chumchoo-portraits-jeunes.webp"); background-size: 400% 400%; }
 .life-family-photo-animaux { background-image: url("/images/chumchoo-portraits-animaux.webp"); background-size: 300% 300%; }
 .life-family-photo-nouveaux-animaux { background-image: url("/images/chumchoo-portraits-nouveaux-animaux.webp"); background-size: 300% 200%; }
+.life-family-photo-fantastiques { background-image: url("/images/chumchoo-animaux-fantastiques.webp"); background-size: 200% 200%; }
 .household-pet { grid-column: 1 / -1; }
 .property-photo { aspect-ratio: 1; background: #e8ddff url("/images/chumchoo-immobilier.webp") no-repeat; background-size: 400% 300%; }
 .household-property { grid-column: 1 / -1; display: flex; align-items: center; gap: .65rem; padding: .5rem; }

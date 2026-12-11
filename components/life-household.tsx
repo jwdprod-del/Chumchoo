@@ -1,5 +1,5 @@
 import type { AdultLife, Pet } from "../lib/life-adult";
-import { petCatalog, petTimeline } from "../lib/life-pets";
+import { fantasyPets, isFantasyPet, petCatalog, petTimeline } from "../lib/life-pets";
 import { weeksPerYear } from "../lib/life-calendar";
 import { alcoholLabel, childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
@@ -15,6 +15,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
 }) {
   const { transport, home, children, arrival, care } = life;
   const petInfo = pet ? petCatalog[pet.kind] : undefined;
+  const fantasy = pet && isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
   const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
   const childPhotos = new Set<number>();
   return <section className="social-panel" aria-label="Famille et quotidien">
@@ -42,13 +43,14 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
         <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Case enfant disponible"}</p>
       </div>}
       {pet && petInfo && <div className="social-slot household-pet">
-        <LifeFamilyPhoto album={petInfo.setup ? "nouveaux-animaux" : "animaux"}
+        <LifeFamilyPhoto album={fantasy ? "fantastiques" : petInfo.setup ? "nouveaux-animaux" : "animaux"}
           cell={petInfo.cell + (petInfo.setup ? 0 : hash(seed ^ (pet.portraitSeed ?? 0)) % 3)}/>
         <div>
           <strong>{pet.name ?? petInfo.label}</strong>
           <small>{pet.name ? petInfo.label : "Animal de compagnie"} · Santé {pet.health}/100</small>
           <small>{petAge ? petAge + " ans" : "Moins d’un an"}</small>
           <small>{petInfo.equipment} · {petInfo.monthly} €/mois</small>
+          {fantasy && <small>Longévité de l’espèce · {fantasy.lifespan.join(" à ")} ans</small>}
           <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>
         </div>
       </div>}

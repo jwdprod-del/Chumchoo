@@ -1,6 +1,7 @@
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import type { Person } from "./life-social";
 import { longState, retirementAge } from "./life-long";
+import { fantasyPetGift } from "./life-fantasy-pets";
 
 export type FollowUp = { type: "referral"; due: number; person: Person }
   | { type: "yeti-invite" | "yeti-wedding" | "alien-delivery"; due: number };
@@ -34,12 +35,12 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
         }) }),
         decide("Envoyer une carte à la place", "Le Yéti promet de lire ta carte au dessert.", { ties: 4, resolve: () => clear }));
     case "yeti-wedding":
-      return event("story-yeti-wedding", "Un mariage à flanc de montagne",
+      return fantasyPetGift(context, "frimousse", remaining) ?? event("story-yeti-wedding", "Un mariage à flanc de montagne",
         "Tu arrives au mariage du Yéti. Le gâteau fond moins vite que prévu et le DJ a apporté uniquement des cloches de vache.",
         decide("Danser jusqu’au dernier morceau", "Le Yéti te confie le bonnet officiel de la fête.", { well: 10, ties: 7, resolve: () => clear }),
         decide("Aider à servir le gâteau", "Tu deviens la seule personne de la soirée capable de couper une génoise gelée.", { skills: 5, well: 6, resolve: () => clear }));
     case "alien-delivery":
-      return event("story-alien-delivery", "Un colis venu d’ailleurs",
+      return fantasyPetGift(context, "bullune", remaining) ?? event("story-alien-delivery", "Un colis venu d’ailleurs",
         "Le martien à qui tu as expliqué le bus t’envoie un composteur marqué « retour sur Terre ». Une pièce jointe demande s’il faut aussi composter les soucoupes.",
         decide("Répondre et le garder en souvenir", "Tu accroches le composteur près de ton entrée.", { well: 7, resolve: () => clear }),
         decide("Confier l’objet au musée de la ville", "Le musée ouvre une vitrine insolite et te remercie.", { ties: 4, resolve: () => clear }));

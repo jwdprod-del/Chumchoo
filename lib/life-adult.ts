@@ -12,6 +12,7 @@ import { startAtAdultAge, startingAge, type Life } from "./life-game";
 import { adultEvents } from "./life-weekly-events";
 import { petCatalog, petFarewellCost, petTimeline, type PetKind } from "./life-pets";
 import { inCustody, type Justice } from "./life-justice";
+import { vacationInProgress, type Trip } from "./life-holidays";
 import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
 import { advanceSocial, hasActiveRelationships, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
@@ -22,7 +23,7 @@ export type Employment = { status: "working" | "looking"; weeksWithoutWork: numb
 export type { PetKind } from "./life-pets";
 export type Pet = { kind: PetKind; health: number; portraitSeed?: number; name?: string; born?: number; deathWeek?: number };
 type PetMemorial = { name: string; week: number; kind: PetKind; oldAge: boolean };
-export type Trip = { name: string; due: number; transport: number; stay: number; other: number };
+export type { Trip } from "./life-holidays";
 export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number };
 export type AdultLife = {
@@ -102,7 +103,7 @@ export function previewExpenses(life: Life) {
   const closingWeek = state.week + weeksLeft - 1;
   const upcomingDetention = inCustody(state) ? Math.min(weeksLeft, Math.max(0, (state.justice?.case?.due ?? state.week) - state.week)) : 0;
   const charges = recurringCharges(life, { ...state, detainedWeeks: (state.detainedWeeks ?? 0) + upcomingDetention }, closingWeek, sharedCosts).entries;
-  const trip = state.trip?.due === month ? state.trip : undefined;
+  const trip = state.trip && state.trip.returns === undefined && state.trip.due <= month ? state.trip : undefined;
   return { charges, trip, posted: state.spend.filter(entry => entry.amount < 0) };
 }
 
@@ -197,14 +198,16 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
     spend.push({ label: "Derniers soins et adieu · " + petName, amount: -farewell });
   }
   const trip = effect?.trip === null ? undefined : effect?.trip ?? state.trip;
+  const onVacation = !detained && !effect?.ended && vacationInProgress(trip, state.week);
+  const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
   const stressed = cash < 0 || (!retired && work.status === "looking");
-  const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0));
-  const well = score(life.well + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
+  const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0) - (onVacation ? 8 : 0));
+  const well = score(life.well + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0) + (onVacation ? 5 : 0));
   const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
   const career = careerState(effect?.career ?? state.career);
   const completed = !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip, stress,
+    ...state, career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip: returning ? undefined : trip, stress,
     health: effect?.health ?? state.health, ended: effect?.ended, ending: effect?.ending,
     justice: effect?.justice ?? state.justice,
     detainedWeeks: (state.detainedWeeks ?? 0) + Number(detained && event.id !== "justice-release"),
@@ -216,6 +219,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
+  if (onVacation && returning) note += " Le séjour se termine et tu reprends ton quotidien.";
   if (oldPet) note += " " + petName + " est mort de vieillesse. Les frais liés à son départ figurent dans ton bilan.";
   if (completed) note += " " + completed.note;
   if (gifts) {
@@ -227,11 +231,6 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
     const charges = recurringCharges({ ...nextLife, adult }, adult, state.week, sharedCosts);
     const recurring = charges.entries;
     adult.long = charges.next;
-    if (trip && trip.due === when.month) {
-      recurring.push({ label: "Vacances · transport", amount: -trip.transport }, { label: "Vacances · hébergement", amount: -trip.stay }, { label: "Vacances · repas et sorties", amount: -trip.other });
-      adult.trip = undefined;
-      note += " Le départ en vacances figure dans le bilan du mois.";
-    }
     const income = [
       { label: "Paye du mois", amount: wages },
       { label: "Pension de retraite simulée", amount: pension },
@@ -265,7 +264,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const age = ageAtWeek(life.birthDate, adult.week);
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
-    ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "alcohol-habit"].includes(event.id)
+    ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "alcohol-habit", "holiday-start"].includes(event.id)
     || event.id.startsWith("couple-crisis-")
   ));
   const next: Life = {
@@ -293,6 +292,22 @@ export function advanceCustody(life: Life) {
     const advanced = takeWeek(next, scene.id === "justice-custody" ? 1 : 0);
     if (adultState(advanced).week === adultState(next).week) break;
     next = advanced;
+  }
+  return next;
+}
+
+export function advanceVacation(life: Life) {
+  let next = life;
+  for (let count = 0; count < 3; count++) {
+    const before = adultState(next);
+    if (before.ended || next.age >= lastAge) break;
+    const scene = situation(next);
+    if ((scene.id !== "holiday-start" && scene.id !== "holiday-week") || choiceBlocked(next, scene.options[0])) break;
+    const advanced = takeWeek(next, 0);
+    const after = adultState(advanced);
+    if (after.week === before.week) break;
+    next = advanced;
+    if (after.petMemorial !== before.petMemorial || !vacationInProgress(after.trip, after.week)) break;
   }
   return next;
 }

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
-import { adultState, advanceCustody, advanceQuietWeeks, calendar, canAdvanceQuietly, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
+import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
+import { tripTotal, tripWeeks } from "../lib/life-holidays";
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
@@ -97,6 +98,8 @@ export function LifeGame() {
   const retired = life.age >= retirementAge;
   const detained = inCustody(adult);
   const justiceFile = adult.justice?.case;
+  const trip = adult.trip;
+  const vacationWeeks = trip?.returns === undefined ? trip && tripWeeks(trip) : trip.returns - adult.week;
   const last = life.journal.find(entry => entry.week !== undefined);
   const origin = originLabel(life.countryCode ?? "FR");
   let ending = "Le parcours du personnage prend fin. Son journal retrace les choix qui ont compté.";
@@ -147,7 +150,7 @@ export function LifeGame() {
     <div className="game-main">
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
         <LifeScene seed={life.seed} landscape={life.landscape}/>
-        <p className="eyebrow">{`${detained ? "Prison" : retired ? "Retraite" : "Vie active"} · ${life.age} ans · Mois ${when.month} · Semaine ${when.weekInMonth}/${weeksPerMonth}`}</p>
+        <p className="eyebrow">{`${detained ? "Prison" : trip?.returns !== undefined ? "Vacances" : retired ? "Retraite" : "Vie active"} · ${life.age} ans · Mois ${when.month} · Semaine ${when.weekInMonth}/${weeksPerMonth}`}</p>
         <div className="game-budget-tools">
           <p className="hint game-turn-balance">Solde disponible · <strong>{money(life.cash)}</strong></p>
           {event && <button className={life.cash < 0 || (statement?.closing ?? 0) < 0 ? "button primary" : "button outline"}
@@ -177,6 +180,22 @@ export function LifeGame() {
               </button>;
             })}
           </div>
+          {vacationWeeks && (event.id === "holiday-start" || event.id === "holiday-week") && <div className="life-fast-forward">
+            <button type="button" className="button outline" disabled={pending || choiceBlocked(life, event.options[0])} onClick={() => {
+              const next = advanceVacation(life);
+              const after = adultState(next);
+              const elapsed = after.week - adult.week;
+              if (!elapsed) return;
+              focusTurn.current = true;
+              const change = next.well - life.well;
+              setBudgetMessage(elapsed + (elapsed === 1 ? " semaine de vacances passée." : " semaines de vacances passées.")
+                + " Bien-être " + (change > 0 ? "+" : "") + change + " · Solde " + money(next.cash) + "."
+                + (after.trip?.returns !== undefined ? " Le séjour est toujours en cours." : ""));
+              save(next);
+            }}>{event.id === "holiday-start" ? "Partir et passer " + vacationWeeks + (vacationWeeks === 1 ? " semaine" : " semaines")
+              : vacationWeeks === 1 ? "Passer la dernière semaine de vacances" : "Passer le reste des vacances"}</button>
+            <p className="hint">Tu récupères du bien-être pendant le séjour. Le calendrier et le budget continuent d’avancer.</p>
+          </div>}
           {detained && justiceFile && (event.id === "justice-custody" || event.id === "justice-separation") && <div className="life-fast-forward">
             <button type="button" className="button outline" onClick={() => {
               const next = advanceCustody(life);
@@ -239,7 +258,8 @@ export function LifeGame() {
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
           : <div><dt>Loyer</dt><dd>{money(life.rent)} / mois</dd></div>}
-        {adult.trip && <div><dt>Vacances · mois {adult.trip.due}</dt><dd>{money(adult.trip.transport + adult.trip.stay + adult.trip.other)}</dd></div>}
+        {trip && <div><dt>{trip.returns === undefined ? "Vacances prévues · mois " + trip.due : "Vacances en cours"}</dt>
+          <dd>{trip.name} · {trip.returns === undefined ? tripWeeks(trip) + " sem. · " + money(tripTotal(trip)) : vacationWeeks + " sem. restantes"}</dd></div>}
       </dl>
       {meters.map(([label, key]) => <div className="game-meter" key={key}>
         <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>

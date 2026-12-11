@@ -5,6 +5,7 @@ import { adultState, calendar, previewExpenses, reviseExpenses } from "../lib/li
 import { canChangeTransport, expenseOptions, reviewableExpenses, type BudgetDraft, type TransportPlan } from "../lib/life-expenses";
 import type { Life } from "../lib/life-game";
 import { longState, transportPlans } from "../lib/life-long";
+import { tripTotal } from "../lib/life-holidays";
 import { euros } from "./use-local";
 
 const format = (amount: number) => euros.format(amount);
@@ -71,7 +72,7 @@ export function ExpenseReview({ life, onSave, onClose }: {
         <summary>Dépenses ponctuelles de ce mois</summary>
         <dl>
           {preview.posted.map(({ label, amount }, index) => <div key={index}><dt>{label} · déjà dépensé</dt><dd>{format(-amount)}</dd></div>)}
-          {preview.trip && <div><dt>Vacances · prévues au bilan</dt><dd>{format(preview.trip.transport + preview.trip.stay + preview.trip.other)}</dd></div>}
+          {preview.trip && <div><dt>Vacances · à débiter au départ</dt><dd>{format(tripTotal(preview.trip))}</dd></div>}
         </dl>
       </details>}
       <p className="hint">Montants fictifs. L’estimation porte sur les charges du prochain bilan, hors frais de découvert et dépenses ponctuelles.</p>

@@ -3,6 +3,7 @@ import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-
 import { childAge, lastAge, longState, retirementAge, transportPlans, type Transport } from "./life-long";
 import { sharesHousehold } from "./life-social";
 import { childInteraction } from "./life-school";
+import { tripWeeks } from "./life-holidays";
 
 const wait = decide("Reporter cette décision", "Tu conserves ta situation actuelle pour le moment.");
 
@@ -155,7 +156,10 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
     if (later) return later;
     if (long.transport?.lease && long.transport.remaining === 0) return transportEvent(long.transport);
     if (long.clothes <= 22 && !recent.slice(0, 3).includes("wardrobe")) return wardrobe(context);
-    if (trip?.name.includes("Norvège") && trip.due === month && week % 4 === 2) return event("yeti", "Perdus en Norvège", "Tu quittes le sentier et rencontres une grande silhouette poilue. C’est peut-être le Yéti. Il a surtout l’air de connaître le chemin.",
+    const norwayWeek = trip?.returns === undefined
+      ? trip && trip.weeks === undefined && trip.due === month && week % 4 === 2
+      : tripWeeks(trip) >= 2 && week === trip.returns - tripWeeks(trip) + 1;
+    if (norwayWeek && trip?.name.includes("Norvège")) return event("yeti", "Perdus en Norvège", "Tu quittes le sentier et rencontres une grande silhouette poilue. C’est peut-être le Yéti. Il a surtout l’air de connaître le chemin.",
       decide("Devenir ami avec le Yéti", "Vous échangez des nouvelles. Il promet de venir pour les soldes de bonnets.", { ties: 8, well: 7, resolve: () => ({
         long: { yetiFriend: true, yetiInvitationSeen: true },
         followUps: long.yetiInvitationSeen ? state.followUps : [...(state.followUps ?? []), { type: "yeti-invite", due: week + 14 }],

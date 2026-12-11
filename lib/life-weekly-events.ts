@@ -6,8 +6,10 @@ import { longState, retirementAge } from "./life-long";
 import { childArrival, longEvent } from "./life-long-events";
 import { inCustody, justiceEvent, repeatRiskyInvitation } from "./life-justice";
 import { luckEvent } from "./life-luck";
-import type { AdultLife, Pet, Trip } from "./life-adult";
-import { petCatalog, petFarewellCost, petKinds } from "./life-pets";
+import { holidayEvent, holidays } from "./life-holidays";
+import type { AdultLife, Pet } from "./life-adult";
+import { fantasyPets, isFantasyPet, ordinaryPetKinds, petCatalog, petFarewellCost } from "./life-pets";
+import { fantasyPetGift } from "./life-fantasy-pets";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { socialEvent } from "./life-social-events";
 
@@ -112,8 +114,8 @@ function mentalHealth(state: AdultLife) {
     pay("Garder le rendez-vous et parler du coût du traitement", 12, "Tu gardes le contact avec ton professionnel de santé et discutes des options.", { essential: true, resolve: () => ({ health: "recovery", stress: -12, well: 5, label: "Suivi de santé" }) }));
 }
 
-const adoption = event("adopt", "Accueillir un animal ?", "Choisis ton animal. Le montant affiché comprend l’adoption et l’installation. L’alimentation et l’entretien reviennent chaque mois.",
-  ...petKinds.map(kind => {
+const adoption = event("adopt", "Accueillir un animal ?", "Ton foyer peut accueillir un animal à la fois. Le montant affiché comprend l’adoption et l’installation. L’alimentation et l’entretien reviennent chaque mois.",
+  ...ordinaryPetKinds.map(kind => {
     const { article, label, adoption, setup, equipment, monthly } = petCatalog[kind];
     return pay("Adopter " + article + " " + label.toLowerCase(), adoption + setup, "Ton animal rejoint ton foyer.", {
       well: 6, namePrompt: kind,
@@ -132,46 +134,22 @@ const adoption = event("adopt", "Accueillir un animal ?", "Choisis ton animal. L
 
 function animalCare(pet: Pet, context: AdultContext) {
   const { draw } = context;
+  const specialist = isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
+  const routineCost = specialist?.checkup ?? 55;
+  const treatment = specialist?.treatment ?? 128;
+  const consultation = specialist ? Math.round(treatment * .45) : 76;
   if (pet.health > 60) return event("pet-routine", pet.name ? "Les soins de " + pet.name : "Les soins de ton animal", "Ton animal a besoin de temps, d’entretien et d’une visite de prévention de temps en temps.",
-    pay("Prévoir une visite de prévention", 55, "La visite maintient ton animal en bonne santé.", { essential: true, resolve: () => ({ pet: { ...pet, health: 98 }, label: "Vétérinaire · prévention" }) }),
+    pay("Prévoir une visite de prévention", routineCost, "La visite maintient ton animal en bonne santé.", { essential: true, resolve: () => ({ pet: { ...pet, health: 98 }, label: "Vétérinaire · prévention" }) }),
     decide("M’occuper de lui et garder un œil sur son état", "Tu fais les soins courants cette semaine.", { resolve: () => ({ pet: { ...pet, health: draw(31) < 0.15 ? 52 : Math.min(95, pet.health + 2) } }) }),
     decide("Reporter les soins", "Son état se fragilise quand ses besoins sont reportés.", { resolve: () => ({ pet: { ...pet, health: pet.health - 26 } }) }));
   return event("pet-sick", (pet.name ?? "Ton animal") + " est malade", "Ton animal est moins actif et son état s’est dégradé.",
-    pay("Consulter le vétérinaire et payer les soins", 128, "Ton animal reçoit des soins et récupère progressivement.", { essential: true, resolve: () => ({ pet: { ...pet, health: 82 }, label: "Vétérinaire · soins" }) }),
-    pay("Prendre une consultation de base", 76, "Le vétérinaire assure les premiers soins et te propose de surveiller son état.", { essential: true, resolve: () => ({ pet: { ...pet, health: 68 }, label: "Vétérinaire · consultation" }) }),
+    pay("Consulter le vétérinaire et payer les soins", treatment, "Ton animal reçoit des soins et récupère progressivement.", { essential: true, resolve: () => ({ pet: { ...pet, health: 82 }, label: "Vétérinaire · soins" }) }),
+    pay("Prendre une consultation de base", consultation, "Le vétérinaire assure les premiers soins et te propose de surveiller son état.", { essential: true, resolve: () => ({ pet: { ...pet, health: 68 }, label: "Vétérinaire · consultation" }) }),
     decide("Attendre sans faire soigner l’animal", "L’état de ton animal continue de se dégrader.", {
       resolve: () => pet.health <= 28
         ? { pet: null, cost: petFarewellCost(pet.kind), label: "Derniers soins et adieu", note: "Ton animal n’a pas survécu. Les frais liés à son départ sont inscrits dans le budget.", well: -16 }
         : { pet: { ...pet, health: pet.health - 28 }, well: -5 },
     }));
-}
-
-const holidayPlans = [
-  { name: "Chez mes parents · train", transport: 82, stay: 0, other: 70 },
-  { name: "Maison de vacances familiale · voiture", transport: 110, stay: 0, other: 115 },
-  { name: "Location partagée · train", transport: 108, stay: 185, other: 125 },
-  { name: "Hôtel · train", transport: 142, stay: 320, other: 135 },
-  { name: "Excursion en Norvège", transport: 230, stay: 195, other: 128 },
-  { name: "Hôtel · avion", transport: 295, stay: 390, other: 165 },
-];
-
-function holidays(month: number, canVisitFamily: boolean) {
-  const available = canVisitFamily ? holidayPlans : holidayPlans.slice(2);
-  return event("holiday", "Préparer des vacances", "Compare le trajet, le logement et les dépenses sur place. Si tu prévois un voyage, il sera payé au bilan dans deux mois.",
-    ...available.map(plan => decide(plan.name + " · " + (plan.transport + plan.stay + plan.other) + " €",
-      "Le voyage est prévu. Son transport, son hébergement et ses dépenses sur place seront détaillés au bilan.", {
-        detail: "Transport " + plan.transport + " € · Hébergement " + plan.stay + " € · Sur place " + plan.other + " €",
-        resolve: () => ({ trip: { ...plan, due: month + 2 } }),
-      })),
-    decide("Passer les vacances près de chez moi", "Tu gardes ton budget libre et tu prévois des activités à proximité.", { well: 4 }));
-}
-
-function travelReview(trip: Trip) {
-  const total = trip.transport + trip.stay + trip.other;
-  return event("travel-review", "Ton voyage approche", trip.name + ". Il reste " + total + " € à prévoir dans le budget du mois.",
-    decide("Maintenir le projet", "Tu gardes les vacances prévues. Le coût reste réservé dans tes prévisions."),
-    decide("Réduire le coût en logeant chez un proche", "Tu gardes le voyage et réduis les frais d’hébergement.", { resolve: () => ({ trip: { ...trip, name: "Chez un proche", stay: 0, other: Math.min(trip.other, 80) } }) }),
-    decide("Annuler avant le paiement", "Le voyage est retiré du bilan à venir.", { resolve: () => ({ trip: null }) }));
 }
 
 const promotion = event("promotion", "Un poste se libère", "Tu peux prendre davantage de responsabilités contre une hausse de salaire.",
@@ -218,15 +196,17 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const continuation = storyFollowUp(context);
   if (continuation) return continuation;
   const retired = life.age >= retirementAge;
-  if (trip?.due === month && week % 4 === 1) return travelReview(trip);
+  if (pet && pet.health <= 60 && !recent.slice(0, 1).includes("pet-sick")) return animalCare(pet, context);
+  const vacation = holidayEvent(context);
+  if (vacation) return vacation;
+  if (!trip && week > 7 && !recent.includes("holiday") && draw(13109) < .035) return holidays(context);
   const surprise = budgetSurprise(context);
   if (surprise) return surprise;
   const luckyBreak = luckEvent(context);
   if (luckyBreak) return luckyBreak;
   if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
   if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
-  if (pet && pet.health <= 60 && !recent.slice(0, 1).includes("pet-sick")) return animalCare(pet, context);
-  if (pet && week % 5 === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);
+  if (pet && week % (isFantasyPet(pet.kind) ? 17 : 5) === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);
   if (state.health === "support" && !recent.slice(0, 2).includes("health")) return mentalHealth(state);
   if (state.stress >= (state.health === "recovery" ? 85 : 65) && !recent.includes("health") && !recent.includes("follow-up") && draw(58) < 0.37) {
     return mentalHealth({ ...state, health: "stable" });
@@ -237,9 +217,13 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (week > 5 && !recent.includes("family-contact") && draw(7867) < 0.075 && livingParents(life).length > 0) return parentsEvent(context);
   const relationship = socialEvent(context);
   if (relationship) return relationship;
+  if (!pet && week > 10 && !recent.some(id => id.startsWith("fantasy-pet-")) && draw(13139) < .024) {
+    const gift = fantasyPetGift(context, draw(13143) < .5 ? "coquille" : "braisillon");
+    if (gift) return gift;
+  }
   const pool = [...everyday, ...incidents, routine, drinks];
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
-  if (!trip) pool.push(holidays(month, availableParents(life).length > 0));
+  if (!trip) pool.push(holidays(context));
   if (!pet) pool.push(adoption);
   if (!retired && work.status === "working") pool.push(promotion);
   const candidates = pool.filter(item => !recent.includes(item.id));
