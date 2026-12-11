@@ -1,7 +1,8 @@
+import { habitLabel } from "../lib/life-habits";
 import type { AdultLife, Pet } from "../lib/life-adult";
 import { fantasyPets, isFantasyPet, petCatalog, petTimeline } from "../lib/life-pets";
 import { weeksPerYear } from "../lib/life-calendar";
-import { alcoholLabel, childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
+import { childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
 import { LifeFamilyPhoto } from "./life-family-photo";
 import { PropertyPhoto } from "./life-property";
@@ -72,8 +73,9 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
     <dl className="social-facts">
       <div><dt>Tenue</dt><dd>{life.clothes}/100{life.warnedAt !== undefined ? " · rappel au travail" : ""}</dd></div>
       <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
-      <div><dt>Tabac</dt><dd>{life.tobacco ? "Consommation active" : "Aucune habitude"}</dd></div>
-      <div><dt>Alcool</dt><dd>{alcoholLabel(life.alcohol)}</dd></div>
+      <div><dt>Tabac</dt><dd>{habitLabel(life.tobacco)}</dd></div>
+      <div><dt>Alcool</dt><dd>{habitLabel(life.alcohol)}</dd></div>
+      <div><dt>Jeux d’argent</dt><dd>{habitLabel(life.gambling ?? 0)}{life.lotteryTicket && " · grille en attente"}</dd></div>
       {transport && <div><dt>Transport</dt><dd>{transport.label ?? transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
       {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
       {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}

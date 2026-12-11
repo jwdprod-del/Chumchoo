@@ -1,3 +1,4 @@
+import { parseLotteryNumbers } from "./life-lottery";
 import { karmaScore } from "./life-karma";
 import { ownsVehicle } from "./life-vehicles";
 import { budgetSurpriseId, recordDeficit, savingsThreshold } from "./life-budget-surprises";
@@ -150,7 +151,7 @@ export function choiceBlocked(life: Life, choice: WeeklyChoice) {
 
 const score = (value: number) => Math.min(100, Math.max(0, value));
 
-export function takeWeek(savedLife: Life, option: number, enteredName = ""): Life {
+export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Life {
   const resumed = startAtAdultAge(savedLife);
   const state = adultState(resumed);
   const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: familyFor(resumed) };
@@ -159,11 +160,12 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const event = situation(life);
   const choice = event.options[option];
   if (!choice || choiceBlocked(life, choice)) return life;
-  const naming = choice.namePrompt ? checkLifeName(enteredName) : undefined;
-  if (naming?.error) return savedLife;
+  const naming = choice.namePrompt ? checkLifeName(enteredValue) : undefined;
+  const numbers = choice.numberPrompt ? parseLotteryNumbers(enteredValue) : undefined;
+  if (naming?.error || choice.numberPrompt && !numbers) return savedLife;
   const when = calendar(state.week);
   const context: AdultContext = { life, state, month: when.month, draw: salt => randomBetween(life.seed, state.week, salt) };
-  const effect = choice.resolve?.(context, naming?.name ?? "");
+  const effect = choice.resolve?.(context, naming?.name ?? numbers?.join(",") ?? "");
   const detained = inCustody(state);
   const enteringPrison = !detained && effect?.justice?.case?.stage === "custody";
   const frozen = detained || enteringPrison;
@@ -298,7 +300,7 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
   const age = ageAtWeek(life.birthDate, adult.week);
   if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
-    ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "alcohol-habit", "holiday-start"].includes(event.id)
+    ["install", "home-purchase", "transport-plan", "commitment", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
     || event.id.startsWith("couple-crisis-")
   ));
   const next: Life = {

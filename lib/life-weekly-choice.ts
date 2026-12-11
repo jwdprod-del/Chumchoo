@@ -24,7 +24,8 @@ type Effects = {
 export type WeeklyChoice = {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
   namePrompt?: "child" | PetKind;
-  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext, name: string) => Effects;
+  numberPrompt?: boolean;
+  well?: number; skills?: number; ties?: number; resolve?: (context: AdultContext, input: string) => Effects;
 };
 export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; autoChoice?: number };
 

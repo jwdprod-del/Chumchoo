@@ -400,3 +400,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-karma-badge { background: #44375f; color: #fff; border: 1px solid #82739d; border-radius: .45rem; font: inherit; font-size: .73rem; font-weight: 700; white-space: nowrap; padding: 0 .38rem; min-height: 36px; cursor: pointer; }
 .game-karma-badge[data-karma="1"] { background: #2f4f3d; color: #c8fbb5; }
 .game-karma-badge[data-karma="-1"] { background: #613a50; color: #ffd2e0; }
+
+.game-lottery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin-block: .8rem; }
+.game-lottery-grid .button { justify-content: center; padding-inline: .25rem; }
+.game-lottery-grid .button[aria-pressed="true"] { background: #e8ddff; color: #29213f; box-shadow: inset 0 0 0 2px #4a3e68; }

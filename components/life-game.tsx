@@ -1,4 +1,5 @@
 "use client";
+import { LotteryDialog } from "./life-lottery";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
@@ -63,6 +64,7 @@ export function LifeGame() {
   const [review, setReview] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
   const [budgetMessage, setBudgetMessage] = useState("");
+  const [lotteryOption, setLotteryOption] = useState<number>();
   const [nameDialog, setNameDialog] = useState<NameDialog>();
   const [propertyOpen, setPropertyOpen] = useState(false);
   const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma">();
@@ -125,13 +127,18 @@ export function LifeGame() {
   if (adult?.ended === "debt") {
     ending = "Après plusieurs mois à découvert et un solde d’au plus " + money(debtLimit) + ", ton personnage perd son logement. C’est le seuil de fin de partie de cette simulation.";
   }
-  const commitChoice = (index: number, name?: string) => {
+  const commitChoice = (index: number, input?: string) => {
     focusTurn.current = true;
     setBudgetMessage("");
-    save(takeWeek(life, index, name));
+    save(takeWeek(life, index, input));
   };
   const choose = (index: number) => {
-    const target = event?.options[index]?.namePrompt;
+    const choice = event?.options[index];
+    if (choice?.numberPrompt) {
+      setLotteryOption(index);
+      return;
+    }
+    const target = choice?.namePrompt;
     if (!target) {
       commitChoice(index);
       return;
@@ -418,6 +425,10 @@ export function LifeGame() {
       save(changed);
       setBudgetMessage("Dépenses mises à jour pour le prochain bilan.");
       setReview(false);
+    }}/>}
+    {lotteryOption !== undefined && <LotteryDialog onClose={() => setLotteryOption(undefined)} onSave={numbers => {
+      commitChoice(lotteryOption, numbers.join(","));
+      setLotteryOption(undefined);
     }}/>}
     {nameDialog && <LifeNameDialog title={nameDialog.title} label={nameDialog.label} initial={nameDialog.initial}
       onCancel={() => setNameDialog(undefined)} onSave={name => {

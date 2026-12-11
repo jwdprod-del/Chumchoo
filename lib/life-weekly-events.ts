@@ -1,3 +1,5 @@
+import { habitScene } from "./life-habits";
+import { lotteryOffer, lotteryResult } from "./life-lottery";
 import { approachEvent, unexpectedChildEvent } from "./life-approaches";
 import { karmaEvent } from "./life-karma";
 import { budgetSurprise } from "./life-budget-surprises";
@@ -89,20 +91,6 @@ const installation = event("install", "Les premiers achats du logement", "Ton em
   pay("Trouver l’essentiel d’occasion", 85, "Tu équipes le logement avec de l’occasion.", { skills: 4 }),
   pay("Tout acheter neuf", 310, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7 }),
   decide("Emprunter le nécessaire", "Tes proches te prêtent de quoi passer le premier mois.", { ties: 4 }));
-
-const drinks = event("night", "Comment rentrer de soirée ?", "Tu es venu en voiture. Tes amis proposent de boire de l’alcool. Tu peux choisir ta boisson et ton retour.",
-  pay("Boire sans alcool et rentrer", 9, "Tu as prévu un trajet de retour et tu rentres sobre.", { ties: 4 }),
-  pay("Boire et rentrer avec un chauffeur sobre", 38, "Tu règles la soirée et le trajet de retour.", { ties: 4 }),
-  pay("Boire puis reprendre le volant", 22, "Tu as pris un risque grave au retour.", {
-    resolve: ({ draw }) => {
-      const outcome = draw(817);
-      const karma = -9;
-      if (outcome < 0.06) return { karma, ended: "accident", note: "Ton personnage est décédé dans un accident de la route. Sa partie prend fin.", well: -25 };
-      if (outcome < 0.3) return { karma, cost: 460, label: "Soirée et frais après l’accident", note: "Un accident a interrompu le trajet. Tu dois gérer des frais imprévus et prendre du temps pour récupérer.", well: -18 };
-      return { karma, note: "Tu es rentré cette fois. Conduire après avoir bu a exposé ton personnage et les autres à un danger." };
-    },
-  }),
-  decide("Rentrer avec un ami sobre sans boire", "Tu gardes le budget de la soirée pour plus tard.", { ties: 2 }));
 
 const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emploi. Les jours déjà travaillés compteront sur le bilan du mois. Ensuite, le simulateur peut verser une aide temporaire.",
   decide("Démarrer les démarches et revoir mes dépenses", "Tu ouvres une période de recherche et réduis la pression sur ton budget.", { resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 }, stress: -8 }) }),
@@ -202,6 +190,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (approach) return approach;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
+  const winningNumbers = lotteryResult(context);
+  if (winningNumbers) return winningNumbers;
   if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {
     return mentalHealth({ ...state, health: state.health === "support" ? "support" : "stable" });
   }
@@ -226,6 +216,10 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const vacation = holidayEvent(context);
   if (vacation) return vacation;
   if (!trip && week > 7 && !recent.includes("holiday") && draw(13109) < .035) return holidays(context);
+  const lottery = lotteryOffer(context);
+  if (lottery) return lottery;
+  const outing = habitScene(context, longState(state.long));
+  if (outing) return outing;
   const karma = karmaEvent(context);
   if (karma) return karma;
   const surprise = budgetSurprise(context);
@@ -265,7 +259,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     const gift = fantasyPetGift(context, draw(13143) < .5 ? "coquille" : "braisillon");
     if (gift) return gift;
   }
-  const pool = [...everyday, ...incidents, routine, drinks];
+  const pool = [...everyday, ...incidents, routine];
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
   if (!trip) pool.push(holidays(context));
   if (!pet) pool.push(adoption);

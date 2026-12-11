@@ -90,19 +90,12 @@ const housingNews = event("home-purchase", "De nouvelles annonces dans ta ville"
   "Tu peux consulter les annonces immobilières pour comparer les prix, préparer ton apport ou envisager de déménager.",
   decide("Continuer ma semaine", "Les annonces restent disponibles dans ton espace de jeu."));
 
-function lifestyle(context: AdultContext) {
-  const long = longState(context.state.long);
-  const kind = Math.floor(context.draw(172) * 3);
-  if (kind === 0) return event("fitness", "Bouger plus souvent", "Choisis une habitude qui peut faire évoluer ta forme au fil des années.",
-    pay("Faire du renforcement et aller à la salle", 28, "L’entraînement régulier améliore ta forme physique.", { resolve: () => ({ long: { fitness: Math.min(100, long.fitness + 18) } }) }),
-    decide("Marcher et faire du sport dehors", "Tu gagnes de la forme sans abonnement.", { resolve: () => ({ long: { fitness: Math.min(100, long.fitness + 11) } }) }),
-    decide("Garder un rythme sédentaire", "Tu ne changes pas ta routine cette fois-ci.", { resolve: () => ({ long: { fitness: Math.max(0, long.fitness - 8) } }) }));
-  if (kind === 1) return event("tobacco", "Et le tabac ?", "Le tabac peut s’installer dans la routine et devenir une dépense récurrente.",
-    decide("Fumer plus souvent", "Le budget tabac augmente et l’exposition s’accumule.", { resolve: () => ({ long: { tobacco: Math.min(8, long.tobacco + 2) } }) }),
-    decide("Refuser ou me faire accompagner pour arrêter", "Ton niveau de consommation baisse dans la simulation.", { resolve: () => ({ long: { tobacco: Math.max(0, long.tobacco - 3) } }) }), wait);
-  return event("alcohol-habit", "Une habitude autour de l’alcool", "Boire régulièrement change les dépenses du foyer et peut créer une dépendance dans le jeu.",
-    decide("Boire de plus en plus régulièrement", "La fréquence et le budget récurrent augmentent.", { resolve: () => ({ long: { alcohol: Math.min(9, long.alcohol + 3) } }) }),
-    decide("Réduire avec du soutien ou rester sans alcool", "La consommation et les dépenses baissent dans la simulation.", { resolve: () => ({ long: { alcohol: Math.max(0, long.alcohol - 3) } }) }), wait);
+function exercise(context: AdultContext) {
+  const { fitness } = longState(context.state.long);
+  return event("fitness", "Bouger plus souvent", "Choisis une habitude qui peut faire évoluer ta forme au fil des années.",
+    pay("Faire du renforcement et aller à la salle", 28, "L’entraînement régulier améliore ta forme physique.", { resolve: () => ({ long: { fitness: Math.min(100, fitness + 18) } }) }),
+    decide("Marcher et faire du sport dehors", "Tu gagnes de la forme sans abonnement.", { resolve: () => ({ long: { fitness: Math.min(100, fitness + 11) } }) }),
+    decide("Garder un rythme sédentaire", "Tu ne changes pas ta routine cette fois-ci.", { resolve: () => ({ long: { fitness: Math.max(0, fitness - 8) } }) }));
 }
 
 function laterLife(context: AdultContext) {
@@ -163,7 +156,7 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
   }
   const oddity = quirkyEvent(context, quirky);
   if (oddity) return oddity;
-  const candidates = [lifestyle(context), wardrobe(context)];
+  const candidates = [exercise(context), wardrobe(context)];
   if (long.home?.listing !== undefined && [12, 13, 16].includes(long.home.listing) && !recent.includes("home-repair") && draw(6869) < .024) {
     const cost = [12, 16].includes(long.home.listing) ? 320 : 850;
     return event("home-repair", "Des travaux à prévoir", "Ton logement acheté à rénover a besoin d’une réparation. Le coût s’ajoute à l’entretien mensuel.",

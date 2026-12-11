@@ -1,3 +1,5 @@
+import { easeHabits, type HabitWeeks } from "./life-habits";
+import type { LotteryTicket } from "./life-lottery";
 import type { Entry } from "./life-adult";
 import { mortgageRate } from "./life-property";
 import { settleInstallment, type Installment } from "./life-credit";
@@ -42,6 +44,9 @@ export type LongLife = {
   fitness: number;
   tobacco: number;
   alcohol: number;
+  gambling?: number;
+  habitWeeks?: HabitWeeks;
+  lotteryTicket?: LotteryTicket;
   exposures: number;
   condition?: "respiratoire" | "cardiaque" | "chronique";
   care?: "home" | "residence";
@@ -55,11 +60,10 @@ export function longState(stored?: LongLife): LongLife {
 }
 
 export const childAge = (child: Child, week: number) => Math.floor((week - child.born) / 48);
-export const alcoholLabel = (value: number) => value >= 6 ? "Dépendance simulée" : value >= 3 ? "Fréquent" : value ? "Occasionnel" : "Aucune habitude";
 export const physique = (value: number) => value >= 75 ? "Musclé" : value >= 55 ? "Sportif" : value >= 32 ? "Actif" : "Peu actif";
 
 export function evolveLong(previous: LongLife, change: Partial<LongLife> | undefined, week: number) {
-  const next = { ...previous, ...change };
+  const next = easeHabits({ ...previous, ...change }, week);
   if (week % 3 === 2 && change?.clothes === undefined) next.clothes = Math.max(0, next.clothes - 1);
   if (week % 8 === 7 && change?.fitness === undefined) next.fitness = Math.max(0, next.fitness - 1);
   next.exposures += Number(next.tobacco >= 3) + Number(next.alcohol >= 5);
@@ -104,8 +108,8 @@ export function extendedCharges(long: LongLife, week: number): { entries: Entry[
   charge("Enfants · alimentation", share((_, age) => age < 3 ? 110 : 145));
   charge("Enfants · vêtements et fournitures", share((_, age) => age < 3 ? 38 : 55));
   charge("École · cantine et frais scolaires", share((child, age) => age >= 3 ? child.privateSchool ? 205 : 40 : 0));
-  charge("Tabac", long.tobacco * 22);
-  charge("Alcool · consommation régulière", long.alcohol * 14);
+  if (long.tobacco >= 3) charge("Tabac · consommation régulière", long.tobacco * 22);
+  if (long.alcohol >= 3) charge("Alcool · consommation régulière", long.alcohol * 14);
   charge("Soins de la maladie " + (condition ?? ""), condition ? 62 : 0);
   charge("Aide à domicile", care === "home" ? 280 : 0);
   charge("Maison de retraite", care === "residence" ? 1750 : 0);
