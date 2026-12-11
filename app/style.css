@@ -459,3 +459,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .property-photo { display: block; }
 .home-inventory-photo { flex: 0 0 auto; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: .45rem; }
 .home-inventory-photo:hover { outline: 2px solid #6b3cd2; }
+.profile-restart { display: grid; gap: .55rem; margin-top: 1.5rem; padding: 1rem; border: 1px solid #cbb8eb; border-radius: .75rem; background: #f0e9fa; }
+.profile-restart h3, .profile-restart p { margin: 0; }
+.profile-restart .button { width: 100%; justify-content: center; text-align: center; }
+.profile-restart p + .button { margin-top: .35rem; }

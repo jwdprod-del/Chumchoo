@@ -217,6 +217,8 @@ export function LifeGame() {
     setBirthdayNoticeWeek(undefined);
     setBudgetMessage("");
     setReplayStatement(false);
+    setJournalLimit(24);
+    setPanel(undefined);
     save(restart);
   }
 
@@ -357,6 +359,19 @@ export function LifeGame() {
             save(next);
             setPanel(undefined);
           } : undefined}/>
+      <section className="profile-restart" aria-label="Recommencer ou rejouer">
+        <h3>Recommencer ou rejouer</h3>
+        <button type="button" className="button primary" disabled={pending} onClick={newGame}>
+          {pending ? "Création du personnage…" : "Recommencer la partie"}
+        </button>
+        <p className="hint">Tire un nouveau personnage et démarre une nouvelle vie.</p>
+        <button type="button" className="button outline" disabled={pending || !life.opening || adult.week === 0} onClick={sameStart}>
+          Rejouer avec les mêmes conditions
+        </button>
+        <p className="hint">{!life.opening ? "Les conditions de départ de cette ancienne partie sont indisponibles."
+          : adult.week === 0 ? "Disponible après ta première décision."
+          : "Repars avec le même personnage, le même logement et le même budget de départ. Ton parcours actuel sert de référence."}</p>
+      </section>
     </GamePanel>}
     {panel === "karma" && <GamePanel title="Mes choix et leurs conséquences" onClose={() => setPanel(undefined)}>
       <KarmaRecord adult={adult}/>
@@ -421,8 +436,6 @@ export function LifeGame() {
           }
         } : undefined}/>}
       <button type="button" className="text-button" onClick={() => { setPanel(undefined); setTourStep(0); }}>Revoir le tutoriel du jeu</button>
-      <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
-      {life.opening && adult.week > 0 && <button className="text-button" disabled={pending} onClick={sameStart}>Rejouer les mêmes conditions</button>}
     </GamePanel>}
     {panel === "loans" && <GamePanel title="Emprunter à un proche" onClose={() => setPanel(undefined)}>
       <CloseOneLoans life={life} state={adult} onBorrow={(id, amount) => {
