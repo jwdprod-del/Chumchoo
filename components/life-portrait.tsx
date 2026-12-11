@@ -62,7 +62,7 @@ const palettes: Record<Landscape, [string, string, string, string]> = {
   aurora: ["#172c61", "#566ba2", "#2a426b", "#34565f"],
 };
 
-export function LifeScene({ seed, gender, landscape = newLandscape(seed) }: { seed: number; gender?: Gender; landscape?: Landscape }) {
+export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile }: { seed: number; gender?: Gender; landscape?: Landscape; onProfile?: () => void }) {
   const [sky, horizon, terrain, ground] = palettes[landscape];
   const variation = hash(seed ^ 44873);
   const sunset = variation % 3 === 0;
@@ -71,13 +71,16 @@ export function LifeScene({ seed, gender, landscape = newLandscape(seed) }: { se
     "--sun-x": (12 + variation % 70) + "%",
     "--scene-warmth": sunset ? "16%" : "0%",
   } as CSSProperties;
-  return <div className="life-scene" data-landscape={landscape} aria-hidden="true" style={style}>
+  return <div className="life-scene" data-landscape={landscape} aria-hidden={onProfile ? undefined : true} style={style}>
     <i className="scene-sun"/><i className="scene-cloud"/>
     <div className="scene-skyline">{Array.from({ length: 7 }, (_, index) => {
       const height = 28 + hash(variation ^ Math.imul(index + 1, 773)) % 49;
       return <i key={index} style={{ "--silhouette-height": height + "px" } as CSSProperties}/>;
     })}</div>
     <div className="scene-ground"/>
-    <div className="scene-cast"><LifePortrait seed={seed} gender={gender}/></div>
+    {onProfile ? <button type="button" className="scene-cast game-profile-trigger" aria-haspopup="dialog"
+      aria-label="Ouvrir le profil depuis la bannière" onClick={onProfile}>
+      <LifePortrait seed={seed} gender={gender}/>
+    </button> : <div className="scene-cast"><LifePortrait seed={seed} gender={gender}/></div>}
   </div>;
 }

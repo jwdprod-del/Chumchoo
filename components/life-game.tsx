@@ -226,8 +226,11 @@ export function LifeGame() {
     <div className="game-top">
       <div className="game-top-content">
         <header className="game-hud">
-          <div className="game-hud-identity"><LifePortrait seed={life.seed} gender={gender}/><div><strong>{life.name}</strong>
-            <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></div></div>
+          <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
+            aria-label={"Ouvrir le profil de " + life.name} onClick={() => setPanel("profile")}>
+            <LifePortrait seed={life.seed} gender={gender}/><span><strong>{life.name}</strong>
+              <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
+          </button>
           <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/></span>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
           <Link id="game-tour-quit" className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
@@ -237,7 +240,8 @@ export function LifeGame() {
     </div>
     <div ref={stage} className="game-stage" role="region" aria-label="Décision de la semaine">
       <dialog open className="card game-turn weekly-event-dialog" aria-labelledby="turn-heading" aria-busy={pending}>
-        <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}/>
+        <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}
+          onProfile={() => setPanel("profile")}/>
         <p className="eyebrow">{onAdventure ? "Aventure" : adult.investigation || event?.id === "mission-offer" ? "Enquête" : detained ? "Prison" : trip?.returns !== undefined ? "Vacances" : retired ? "Retraite" : "Décision de la semaine"}</p>
         <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{event?.title ?? "Bilan de cette vie"}</h2>
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>

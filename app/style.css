@@ -463,3 +463,6 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .profile-restart h3, .profile-restart p { margin: 0; }
 .profile-restart .button { width: 100%; justify-content: center; text-align: center; }
 .profile-restart p + .button { margin-top: .35rem; }
+.game-profile-trigger { color: inherit; background: transparent; border: 0; border-radius: .55rem; padding: 0; text-align: left; }
+.game-profile-trigger:hover .life-portrait { outline: 2px solid #70b58e; outline-offset: 2px; }
+.game-profile-trigger:focus-visible { outline: 2px solid #70b58e; outline-offset: 3px; }
