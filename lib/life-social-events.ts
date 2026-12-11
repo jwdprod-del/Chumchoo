@@ -46,7 +46,7 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
     && !context.state.followUps?.some(next => next.type === "referral" && next.person.seed === friend.person.seed)) {
     return withPerson(friend.person, event("story-moving", name + " a besoin de renfort",
       name + " déménage ce week-end. Il manque une paire de bras et il reste un canapé à descendre.",
-      decide("Consacrer mon samedi au déménagement", "Ton ami te remercie et garde ton geste en mémoire.", {
+      decide("Consacrer mon samedi au déménagement", "Ton ami te remercie et garde ton geste en mémoire.", { exertion: 9,
         ties: 6, resolve: () => ({ ...change(16), karma: 6, followUps: [...(context.state.followUps ?? []), { type: "referral", due: week + 24, person: friend.person }] }),
       }),
       decide("Garder mon samedi", "Tu déclines poliment. Ton ami s’organise autrement.")));
@@ -55,10 +55,10 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
   const outing = (amount: number) => ({ social: { ...change(amount).social, outingsSeen: [...(reset ? [] : social.outingsSeen ?? []), activity.id] } });
   return withPerson(friend.person, event("friend-outing-" + activity.id, activity.name + " avec " + name,
     name + " a une idée pour vous retrouver. Tu peux aussi proposer une activité gratuite.",
-    pay("Accepter · " + activity.name, activity.cost, "Cette sortie entretient votre amitié.", {
+    pay("Accepter · " + activity.name, activity.cost, "Cette sortie entretient votre amitié.", { exertion: activity.exertion,
       ties: 6, well: 4, expense: "Sortie entre amis · " + activity.name, resolve: () => outing(17),
     }),
-    decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { ties: 4, resolve: () => outing(12) }),
+    decide("Proposer une balade gratuite", "Vous passez du temps ensemble sans toucher au budget.", { exertion: 5, ties: 4, resolve: () => outing(12) }),
     decide("Refuser la sortie", "Tu gardes ta soirée. Des refus répétés peuvent distendre le lien.", {
       resolve: () => ({ social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? { ...bond, strength: Math.max(0, bond.strength - 7) } : bond) } }),
     }),
@@ -118,7 +118,7 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
   const outing = (change: number) => ({ social: { ...update(change).social, outingsSeen: [...(reset ? [] : social.outingsSeen ?? []), activity.id] } });
   return withPerson(person, event("couple-outing", activity.name + " avec " + name,
     partner.strength < 35 ? name + " a l’impression que vous ne prenez plus de temps ensemble." : name + " propose de passer du temps ensemble cette semaine.",
-    pay("Accepter · " + activity.name, activity.cost, "La sortie vous rapproche.", { well: 5, resolve: () => outing(16 + Math.floor(score / 20)) }),
+    pay("Accepter · " + activity.name, activity.cost, "La sortie vous rapproche.", { exertion: activity.exertion, well: 5, resolve: () => outing(16 + Math.floor(score / 20)) }),
     decide("Prévoir du temps ensemble à la maison", "Vous discutez et passez un bon moment sans dépense.", { well: 3, resolve: () => outing(14) }),
     decide("Décliner et garder la soirée pour moi", "Tu prends du temps pour toi. La relation perd un peu de proximité.", {
       resolve: () => ({ social: { ...outing(0).social, partner: { ...partner, strength: Math.max(0, partner.strength - (score >= 75 ? 5 : 9)) } } }),

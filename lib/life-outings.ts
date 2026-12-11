@@ -13,8 +13,9 @@ const categories = [
   ["Solidarité", 0, "Coup de main à la ressourcerie|Jardinage associatif|Nettoyage d’un sentier|Cuisine pour une fête de quartier|Aide à un atelier vélo|Lecture à la bibliothèque|Collecte de fournitures|Accueil à une fête locale|Animation d’un club de jeux|Montage d’une expo associative"],
 ] as const;
 
+const physicalOutings = new Set([0, 2, 3, 4, 6, 7, 8, 9, 28, 41, 44, 48, 61, 65, 73, 82, 85, 90, 91, 92, 99]);
 export const outings = categories.flatMap(([hobby, price, activities], row) =>
-  activities.split("|").map((name, index) => ({ id: row * 10 + index, name, hobby, cost: price ? price + (index % 5) * 5 : 0 })));
+  activities.split("|").map((name, index) => ({ id: row * 10 + index, name, hobby, cost: price ? price + (index % 5) * 5 : 0, exertion: hobby === "Sport" ? 9 : physicalOutings.has(row * 10 + index) ? 5 : 0 })));
 
 export function pickOuting(player: Person, other: Person, seen: number[], roll: number) {
   const personal = hobbiesFor(player.seed);

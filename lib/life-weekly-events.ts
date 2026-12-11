@@ -1,3 +1,4 @@
+import { commuteEvent } from "./life-commute";
 import { sharedRental } from "./life-housing";
 import { adventureEvent } from "./life-adventure";
 import { investigationEvent } from "./life-investigations";
@@ -55,8 +56,8 @@ const desires: Desire[] = [
 const meals = new Set(["delivery", "lunch", "friends", "weekend"]);
 
 const everyday = desires.map(([id, title, story, item, cost, cheaper, alternative], index) =>
-  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4, care: meals.has(id) ? "eat" : undefined }),
-    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1, care: meals.has(id) ? "eat" : undefined }), pass), autoChoice: 2 }));
+  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4, exertion: id === "sports" ? 8 : undefined, care: meals.has(id) ? "eat" : undefined }),
+    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1, exertion: id === "sports" ? 8 : undefined, care: meals.has(id) ? "eat" : undefined }), pass), autoChoice: 2 }));
 
 const routine: WeeklyEvent = {
   ...event("routine", "Une semaine tranquille", "Tu suis ton rythme habituel. Aucun achat imprévu ne s’impose cette semaine.",
@@ -82,13 +83,13 @@ const incidents: WeeklyEvent[] = [
     decide("Revendre l’appareil", "Tu fais de la place et récupères de l’argent.", { resolve: () => ({ income: 75, label: "Revente d’un appareil" }) }),
     decide("Donner l’appareil à un proche", "Ton ancien appareil rend service à un proche.", { ties: 5, karma: 5 })),
   event("help", "Un service rémunéré", "Un voisin cherche de l’aide pour vider une pièce.",
-    decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { karma: 3, resolve: () => ({ income: 45, label: "Service ponctuel", well: -2 }) }),
+    decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { exertion: 7, karma: 3, resolve: () => ({ income: 45, label: "Service ponctuel", well: -2 }) }),
     decide("Garder du temps pour me reposer", "Tu gardes du temps pour dormir et souffler.", { well: 5, care: "rest" })),
   event("discount", "Faire les courses autrement", "Tu peux cuisiner avec des amis et répartir le coût du repas.",
     pay("Partager les ingrédients", 10, "Vous partagez le repas et la dépense.", { ties: 5, care: "eat" }),
     decide("Utiliser ce que j’ai déjà", "Tu cuisines avec tes provisions.", { skills: 3, care: "eat" })),
   event("neighbor", "Un voisin a besoin d’aide", "Une personne de ton immeuble déménage ce week-end.",
-    decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { ties: 7, resolve: () => ({ karma: 5 }) }),
+    decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { exertion: 8, ties: 7, resolve: () => ({ karma: 5 }) }),
     decide("Garder du temps pour moi", "Tu laisses le voisin se débrouiller et prends le temps de récupérer.", { well: 4, karma: -2 })),
   event("quiet", "Une soirée calme", "Ta semaine a été chargée et tu n’as rien de prévu ce soir.",
     decide("Me reposer à la maison", "Tu récupères sans engager de dépense.", { well: 6, care: "rest" }),
@@ -179,6 +180,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     const departure = holidayEvent(context);
     if (departure) return departure;
   }
+  const commute = commuteEvent(context);
+  if (commute) return commute;
   const mission = investigationEvent(context);
   if (state.investigation && mission) return mission;
   const adventure = adventureEvent(context);

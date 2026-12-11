@@ -1,3 +1,4 @@
+import { commuteSummary, workplaceLocation } from "./life-commute";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import type { Person } from "./life-social";
 import { longState, retirementAge } from "./life-long";
@@ -19,10 +20,11 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
       if (!friend || life.age >= retirementAge) return event("story-referral-lost", "Un service qui refait surface",
         next.person.name + " se souvient du jour où tu as aidé au déménagement. L’occasion de travailler ensemble ne se présente plus aujourd’hui.",
         decide("Continuer mon chemin", "Ton ancien choix est rappelé dans le journal.", { resolve: () => clear }));
+      const workplace = workplaceLocation(life.seed, next.person.seed, false);
       return event("story-referral", "Un ami pense à toi pour un poste",
-        next.person.name + " se souvient de ton aide au déménagement et te recommande. On te propose un poste dans ton domaine à " + (life.pay + 120) + " € nets simulés par mois.",
+        next.person.name + " se souvient de ton aide au déménagement et te recommande. On te propose un poste dans ton domaine à " + (life.pay + 120) + " € nets simulés par mois. Depuis ton domicile : " + commuteSummary(life, state.long, workplace) + ".",
         decide("Accepter le poste recommandé", "Tu prends le poste grâce à la recommandation. Le salaire change la semaine prochaine.", {
-          ties: 5, resolve: () => ({ ...clear, job: life.job.split(" · ")[0] + " · entreprise du réseau", pay: life.pay + 120,
+          ties: 5, resolve: () => ({ ...clear, job: life.job.split(" · ")[0] + " · entreprise du réseau", workplace, pay: life.pay + 120,
             work: { status: "working", weeksWithoutWork: 0 } }),
         }),
         decide("Remercier et décliner", "Tu remercies ton ami et conserves ta situation.", { ties: 3, resolve: () => clear }));
@@ -37,7 +39,7 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
     case "yeti-wedding":
       return fantasyPetGift(context, "frimousse", remaining) ?? event("story-yeti-wedding", "Un mariage à flanc de montagne",
         "Tu arrives au mariage du Yéti. Le gâteau fond moins vite que prévu et le DJ a apporté uniquement des cloches de vache.",
-        decide("Danser jusqu’au dernier morceau", "Le Yéti te confie le bonnet officiel de la fête.", { well: 10, ties: 7, resolve: () => clear }),
+        decide("Danser jusqu’au dernier morceau", "Le Yéti te confie le bonnet officiel de la fête.", { exertion: 8, well: 10, ties: 7, resolve: () => clear }),
         decide("Aider à servir le gâteau", "Tu deviens la seule personne de la soirée capable de couper une génoise gelée.", { skills: 5, well: 6, karma: 3, resolve: () => clear }));
     case "alien-delivery":
       return fantasyPetGift(context, "bullune", remaining) ?? event("story-alien-delivery", "Un colis venu d’ailleurs",

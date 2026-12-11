@@ -35,10 +35,10 @@ function transportEvent(week: number, transport?: Transport) {
     decide("Garder mon moyen de transport", "Les mensualités continuent normalement."));
   if (transport?.lease) return event("vehicle-end", "Fin du leasing de la voiture", "La dernière mensualité a été payée. Tu peux lever l’option d’achat ou rendre la voiture.",
     pay("Lever l’option et garder la voiture", transportPlans.car.buyout, "Tu deviens propriétaire. Les mensualités cessent et les frais d’usage restent.", { resolve: () => ({ long: { transport: { ...transport, lease: undefined, payment: 0, balance: 0, acquired: week } }, label: "Option d’achat de la voiture" }) }),
-    decide("Restituer la voiture et reprendre le bus", "Le contrat prend fin. L’abonnement de bus prend le relais.", { resolve: () => ({ long: { transport: { kind: "bus", remaining: 0 } } }) }));
+    decide("Restituer la voiture et reprendre le bus", "Le contrat prend fin. L’abonnement de bus prend le relais.", { resolve: () => ({ long: { transport: { kind: "bus", remaining: 0 }, commuteMode: "bus" } }) }));
   if (ownsVehicle(transport)) return event("transport-plan", "Faire le point sur tes trajets", "Tu peux revendre ton véhicule et comparer les annonces dans les outils.", wait);
   return event("transport-plan", "Choisir mon moyen de transport", "Compare les abonnements ou ouvre les annonces de véhicules pour voir les prix, les mensualités et les permis demandés.",
-    ...(["bus", "metro", "train"] as const).map(kind => decide("Prendre le " + transportPlans[kind].name.toLowerCase() + " · " + transportPlans[kind].running + " €/mois", "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 } } }) })),
+    ...(["bus", "metro", "train"] as const).map(kind => decide("Prendre le " + transportPlans[kind].name.toLowerCase() + " · " + transportPlans[kind].running + " €/mois", "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 }, commuteMode: kind } }) })),
     wait);
 }
 
@@ -93,8 +93,8 @@ const housingNews = event("home-purchase", "De nouvelles annonces dans ta ville"
 function exercise(context: AdultContext) {
   const { fitness } = longState(context.state.long);
   return event("fitness", "Bouger plus souvent", "Choisis une habitude qui peut faire évoluer ta forme au fil des années.",
-    pay("Faire du renforcement et aller à la salle", 28, "L’entraînement régulier améliore ta forme physique.", { resolve: () => ({ long: { fitness: Math.min(100, fitness + 18) } }) }),
-    decide("Marcher et faire du sport dehors", "Tu gagnes de la forme sans abonnement.", { resolve: () => ({ long: { fitness: Math.min(100, fitness + 11) } }) }),
+    pay("Faire du renforcement et aller à la salle", 28, "L’entraînement régulier améliore ta forme physique.", { exertion: 12, resolve: () => ({ long: { fitness: Math.min(100, fitness + 18) } }) }),
+    decide("Marcher et faire du sport dehors", "Tu gagnes de la forme sans abonnement.", { exertion: 7, resolve: () => ({ long: { fitness: Math.min(100, fitness + 11) } }) }),
     decide("Garder un rythme sédentaire", "Tu ne changes pas ta routine cette fois-ci.", { resolve: () => ({ long: { fitness: Math.max(0, fitness - 8) } }) }));
 }
 

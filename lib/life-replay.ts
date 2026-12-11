@@ -2,14 +2,14 @@ import type { Life } from "./life-game";
 import { chooseProject } from "./life-projects";
 
 export type Opening = Pick<Life, "seed" | "name" | "gender" | "companion" | "friend" | "areaNames" | "landscape" | "city" | "countryCode"
-  | "job" | "jobId" | "age" | "birthDate" | "family" | "cash" | "pay" | "rent" | "startsAtMotel" | "bills" | "well" | "skills" | "ties">;
+  | "job" | "jobId" | "workplace" | "age" | "birthDate" | "family" | "cash" | "pay" | "rent" | "startsAtMotel" | "bills" | "well" | "skills" | "ties">;
 export type Checkpoint = { age: number; week: number; cash: number; job: string; pay: number; decisions: string[] };
 export type Replay = { before: Checkpoint; after?: Checkpoint };
 
 export function openingOf(life: Opening): Opening {
-  const { seed, name, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, age,
+  const { seed, name, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, workplace, age,
     birthDate, family, cash, pay, rent, startsAtMotel, bills, well, skills, ties } = life;
-  return { seed, name, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, age,
+  return { seed, name, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, workplace, age,
     birthDate, family, cash, pay, rent, startsAtMotel, bills, well, skills, ties };
 }
 

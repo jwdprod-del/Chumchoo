@@ -28,6 +28,7 @@ export type Life = {
   countryCode?: string;
   job: string;
   jobId?: string;
+  workplace?: number;
   age: number;
   birthDate?: BirthDate;
   family?: Family;
@@ -82,7 +83,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   draw(15); // Keep the remaining starting draws stable with the fixed motel rent.
   const life: Life = {
     seed, luck: luckFromSeed(seed), name, gender, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
-    job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
+    job: occupation.title, jobId: occupation.occupation, workplace: occupation.workplace, pay: occupation.salary,
     age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash,
     rent: starterMotel.rent, startsAtMotel: true, introPending: true, bills: 560 + 25 * draw(12),
     well: 54 + draw(16), skills: 12 + draw(14), ties: 40 + draw(21), journal: [],

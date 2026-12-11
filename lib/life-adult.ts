@@ -1,3 +1,4 @@
+import { commuteEventId, currentCommute } from "./life-commute";
 import { homeComfort } from "./life-furniture";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
@@ -39,6 +40,7 @@ export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[] };
 export type AdultLife = {
   week: number;
+  commuteAbsences?: number;
   opening: number;
   spend: Entry[];
   expensePlans?: ExpensePlans;
@@ -102,6 +104,10 @@ function recurringCharges(life: Life, state: AdultLife, week: number, sharedCost
   const expanded = longState(state.long);
   const additional = extendedCharges(expanded, week);
   const entries = [...monthCharges(life, expanded), ...additional.entries].filter(entry => entry.amount !== 0);
+  if (state.work.status === "working" && life.age < retirementAge) {
+    const route = currentCommute(life, expanded);
+    if (!route.reason && route.extraCost) entries.push({ label: "Abonnement travail · " + route.label, amount: -route.extraCost });
+  }
   if (sharedCosts) entries.push({ label: "Charges supplémentaires du foyer", amount: -sharedCosts });
   if (state.pet) entries.push({ label: "Alimentation et entretien · " + (state.pet.name ?? state.pet.kind), amount: -petCatalog[state.pet.kind].monthly });
   const support = familySupport(life, state, week);
@@ -136,7 +142,7 @@ export function reviseExpenses(life: Life, draft: BudgetDraft): Life {
   const changeTransport = canChangeTransport(long);
   const transport = draft.transport === "bus" || draft.transport === "metro" || draft.transport === "train"
     ? { kind: draft.transport, remaining: 0 } : undefined;
-  return { ...life, adult: { ...adult, expensePlans, long: changeTransport ? { ...long, transport } : long } };
+  return { ...life, adult: { ...adult, expensePlans, long: changeTransport ? { ...long, transport, commuteMode: transport?.kind ?? "walk" } : long } };
 }
 
 function randomBetween(seed: number, week: number, salt: number) {
@@ -193,10 +199,14 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   let cash = life.cash + immediate + birthdayCash;
   const previous = state.work;
   const retired = life.age >= retirementAge;
-  const employed = !frozen && !retired && previous.status === "working";
+  const commute = currentCommute(life, state.long);
+  const missedWork = event.id === commuteEventId;
+  const employed = !frozen && !retired && previous.status === "working" && !missedWork;
+  const commuteAbsences = missedWork ? (state.commuteAbsences ?? 0) + 1
+    : effect?.job || (employed && !commute.reason && !vacationInProgress(state.trip, state.week)) ? 0 : state.commuteAbsences;
   const work = effect?.work ?? {
     status: previous.status,
-    weeksWithoutWork: inAdventure ? previous.weeksWithoutWork : employed || detained ? 0 : previous.weeksWithoutWork + 1,
+    weeksWithoutWork: inAdventure ? previous.weeksWithoutWork : previous.status === "working" || detained ? 0 : previous.weeksWithoutWork + 1,
   };
   // Wages and assistance accrued this week are added to the balance at month-end.
   const previousPartner = state.social?.partner;
@@ -230,19 +240,26 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
   const recovered = onVacation && returning && trip ? vacationRecovery(trip) : undefined;
   const baseNeeds = inAdventure || onVacation ? needsFor(state) : needsWeek(state, false, frozen, Boolean(state.practice?.focus), choice.care);
+  const commuteEffort = employed && !onVacation && !commute.reason ? commute.energy : 0;
+  const activityEffort = frozen ? 0 : choice.exertion ?? 0;
+  const energyBeforeTraining = Math.max(0, baseNeeds.energy - commuteEffort - activityEffort);
+  const practice = practiceWeek(state.practice, frozen ? 0 : energyBeforeTraining, life.ties >= 85 && hasActiveRelationships(previousSocial));
+  const trainingEffort = state.practice?.focus === "sport" && practice.gain ? 7 : 0;
+  const spentEnergy = commuteEffort + activityEffort + trainingEffort;
+  const remainingEnergy = spentEnergy ? Math.max(Math.min(baseNeeds.energy, 10), baseNeeds.energy - spentEnergy) : baseNeeds.energy;
   const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),
-    energy: score(baseNeeds.energy + recovered.energy), sleep: score(baseNeeds.sleep + recovered.sleep), hardWeeks: 0 } : baseNeeds;
-  const practice = practiceWeek(state.practice, frozen ? 0 : needs.energy, life.ties >= 85 && hasActiveRelationships(previousSocial));
+    energy: score(remainingEnergy + recovered.energy), sleep: score(baseNeeds.sleep + recovered.sleep), hardWeeks: 0 }
+    : { ...baseNeeds, energy: remainingEnergy };
   const collapsed = !inAdventure && !onVacation && needs.energy === 0;
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0) - (onVacation ? 8 : 0));
   const homeBonus = frozen ? 0 : Math.floor(homeComfort(state.long?.furniture ?? []) / 20);
   const well = onVacation ? score(life.well + (recovered?.health ?? 0)) : score(life.well + homeBonus + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
-  const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
+  const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, workplace: effect?.workplace ?? life.workplace, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state,
+    ...state, commuteAbsences,
     correspondence: effect?.correspondence ? [effect.correspondence, ...(state.correspondence ?? [])] : state.correspondence,
     blockedCorrespondent: effect?.blockedCorrespondent ?? state.blockedCorrespondent,
     adventure: effect?.adventure ?? state.adventure,
@@ -269,6 +286,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   };
   const karmaChange = (adult.karma ?? 0) - (state.karma ?? 0);
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
+  if (spentEnergy) note += " Énergie dépensée · " + [commuteEffort && commute.label + " " + commuteEffort, activityEffort && "activité " + activityEffort, trainingEffort && "entraînement " + trainingEffort].filter(Boolean).join(" · ") + ".";
   if (karmaChange) note += " Karma " + (karmaChange > 0 ? "+" : "") + karmaChange + ".";
   if (recovered) note += " Retour de vacances. Santé +" + recovered.health + ", sommeil +" + recovered.sleep
     + ", énergie +" + recovered.energy + " et nourriture +" + recovered.food + ", dans la limite de 100.";
@@ -323,7 +341,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   }
   const age = ageAtWeek(life.birthDate, adult.week);
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
-  const pivotal = Boolean(event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
+  const pivotal = Boolean(missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
     || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || inAdventure
   ));

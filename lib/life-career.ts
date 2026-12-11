@@ -1,3 +1,4 @@
+import { commuteSummary, workplaceLocation } from "./life-commute";
 import type { Discipline } from "./life-training";
 import type { AdultContext, WeeklyEvent } from "./life-weekly-choice";
 import type { AdultLife } from "./life-adult";
@@ -25,7 +26,7 @@ export function requiredPractice(role: Occupation) {
 }
 
 const workplaces = ["petite structure", "entreprise régionale", "organisation nationale"];
-export type Offer = { occupation: string; title: string; salary: number };
+export type Offer = { occupation: string; title: string; salary: number; workplace?: number };
 export type Application = { offer: Offer; resultWeek: number; accepted: boolean };
 export type Career = {
   qualifications: string[];
@@ -38,17 +39,17 @@ export function careerState(stored?: Career): Career {
   return stored ?? { qualifications: [] };
 }
 
-function offerFor(role: Occupation, seed: number, week: number): Offer {
+function offerFor(role: Occupation, seed: number, week: number, initial = false): Offer {
   const roleSeed = [...role.id].reduce((value, char) => Math.imul(value, 31) + char.charCodeAt(0), 0);
   const draw = hash(seed ^ roleSeed ^ Math.imul(week + 1, 50833));
   const workplace = workplaces[draw % workplaces.length];
   const salary = role.base + (Math.floor(draw / 7) % 21) * 10 - 50;
-  return { occupation: role.id, title: role.title + " · " + workplace, salary };
+  return { occupation: role.id, title: role.title + " · " + workplace, salary, workplace: workplaceLocation(seed, draw, initial) };
 }
 
 export function firstOccupation(seed: number, previous?: string): Offer {
   const available = occupations.filter(role => !role.qualified && !requiredLicense(role) && role.id !== previous);
-  return offerFor(available[hash(seed ^ 70571) % available.length], seed, 0);
+  return offerFor(available[hash(seed ^ 70571) % available.length], seed, 0, true);
 }
 
 export function canApply(life: Life, career: Career, role: Occupation) {
@@ -117,13 +118,14 @@ export function careerReply(context: AdultContext): WeeklyEvent | undefined {
   if (!application || application.resultWeek > context.state.week || context.life.age >= retirementAge) return;
   const { offer, accepted } = application;
   const clear = { ...career, application: undefined };
+  const workplace = offer.workplace ?? workplaceLocation(context.life.seed, hash(offer.salary ^ application.resultWeek), false);
   return {
     id: "career-reply", title: accepted ? "Une offre pour ta reconversion" : "La réponse à ta candidature",
-    story: accepted ? "Ta candidature a été retenue. L’offre propose " + offer.title + " à " + offer.salary + " € nets simulés par mois."
+    story: accepted ? "Ta candidature a été retenue. L’offre propose " + offer.title + " à " + offer.salary + " € nets simulés par mois. Depuis ton domicile : " + commuteSummary(context.life, context.state.long, workplace) + "."
       : "Ta candidature pour " + offer.title + " n’a pas été retenue cette fois. Tu peux postuler de nouveau ou chercher une autre offre.",
     options: accepted ? [
       { label: "Accepter le nouveau métier", note: "Tu acceptes le poste. Le nouveau salaire commence la semaine prochaine.",
-        resolve: () => ({ career: clear, job: offer.title, jobId: offer.occupation, pay: offer.salary, work: { status: "working", weeksWithoutWork: 0 } }) },
+        resolve: () => ({ career: clear, job: offer.title, jobId: offer.occupation, workplace, pay: offer.salary, work: { status: "working", weeksWithoutWork: 0 } }) },
       { label: "Refuser l’offre", note: "Tu conserves ta situation actuelle.", resolve: () => ({ career: clear }) },
     ] : [
       { label: "Continuer mes recherches", note: "Le tableau des métiers reste disponible pour une nouvelle candidature.", resolve: () => ({ career: clear }) },
@@ -143,9 +145,9 @@ export function searchJobs(context: AdultContext): WeeklyEvent {
       : "Plusieurs postes sont accessibles avec ton expérience et tes qualifications. Chaque candidature peut réussir ou être refusée.",
     options: [
       ...offers.map((offer, index) => ({
-        label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: offer.salary + " € nets simulés par mois",
+        label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: offer.salary + " € nets simulés par mois · " + commuteSummary(life, state.long, offer.workplace),
         resolve: () => draw(91 + index) < Math.min(0.94, 0.58 - index * 0.09 + state.work.weeksWithoutWork / 100 + life.skills / 500) - employmentRecordPenalty(state)
-          ? { work: { status: "working" as const, weeksWithoutWork: 0 }, job: offer.title, jobId: offer.occupation, pay: offer.salary,
+          ? { work: { status: "working" as const, weeksWithoutWork: 0 }, job: offer.title, jobId: offer.occupation, workplace: offer.workplace, pay: offer.salary,
             note: "Ta candidature est acceptée. Tu commences la semaine prochaine.", stress: -14 }
           : { note: "L’employeur ne donne pas suite à cette candidature.", stress: -2 },
       })),

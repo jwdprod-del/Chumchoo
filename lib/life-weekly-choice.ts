@@ -17,7 +17,7 @@ export type AdultContext = { life: Life; state: AdultLife; month: number; draw: 
 type Effects = {
   cost?: number; income?: number; taxableIncome?: number; label?: string; note?: string;
   spendEntries?: Entry[];
-  work?: Employment; job?: string; jobId?: string; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
+  work?: Employment; job?: string; jobId?: string; workplace?: number; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;
   family?: Family;
   justice?: Justice;
@@ -35,6 +35,7 @@ export type WeeklyChoice = {
   numberPrompt?: boolean;
   dialoguePrompt?: boolean;
   care?: Care;
+  exertion?: number;
   well?: number; skills?: number; ties?: number; karma?: number; resolve?: (context: AdultContext, input: string) => Effects;
 };
 export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; autoChoice?: number };

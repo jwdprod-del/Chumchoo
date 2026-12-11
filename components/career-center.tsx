@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { commuteSummary } from "../lib/life-commute";
+import { CommuteOverview } from "./life-commute";
 import { adultState } from "../lib/life-adult";
 import { canApply, careerState, planCareer, requiredLicense, requiredPractice, trainingFunding, vacancies } from "../lib/life-career";
 import { disciplines, skillBonus } from "../lib/life-training";
@@ -46,8 +48,12 @@ export function CareerCenter({ life, onSave, onClose }: {
       <p>Compare les postes et prépare ta reconversion sans faire avancer la semaine.</p>
     </header>
     <div className="expense-review-body">
+      {adult.work.status === "working" && <dl className="game-budget">
+        <div><dt>Poste actuel</dt><dd>{life.job}</dd></div>
+        <div><dt>Trajet actuel</dt><dd><CommuteOverview life={life} state={adult}/></dd></div>
+      </dl>}
       {training && career.training && <p><strong>Formation en cours</strong> · {training.title} · {Math.max(0, career.training.completeWeek - adult.week)} sem. restantes</p>}
-      {career.application && <p><strong>Candidature en cours</strong> · {career.application.offer.title}</p>}
+      {career.application && <p><strong>Candidature en cours</strong> · {career.application.offer.title} · {commuteSummary(life, adult.long, career.application.offer.workplace)}</p>}
       {career.qualifications.length > 0 && <p><strong>Qualifications obtenues</strong> · {career.qualifications.map(id => occupationById.get(id)?.title ?? id).join(", ")}</p>}
       <div className="expense-select">
         <label htmlFor="career-sector">Secteur</label>
@@ -63,7 +69,7 @@ export function CareerCenter({ life, onSave, onClose }: {
           <select id="career-job" value={selected.role.id} onChange={event => {
             setOccupation(event.target.value);
             setError("");
-          }}>{offers.map(({ role }) => <option key={role.id} value={role.id}>{role.title}</option>)}</select>
+          }}>{offers.map(({ role, offer }) => <option key={role.id} value={role.id}>{role.title} · {commuteSummary(life, adult.long, offer.workplace)}</option>)}</select>
         </div>
         <JobDetails life={life} selected={selected} submit={submit}/>
       </>}
@@ -92,6 +98,7 @@ function JobDetails({ life, selected, submit }: {
   return <>
     <dl className="game-budget">
       <div><dt>Poste proposé</dt><dd>{offer.title}</dd></div>
+      <div><dt>Trajet depuis ton domicile</dt><dd>{commuteSummary(life, adult.long, offer.workplace)}</dd></div>
       <div><dt>Salaire net simulé</dt><dd>{money(offer.salary)}/mois</dd></div>
       {adult.work.status === "working" && <div><dt>Salaire actuel</dt><dd>{money(life.pay + skillBonus(life.skills))}/mois</dd></div>}
     </dl>

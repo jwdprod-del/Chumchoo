@@ -1,3 +1,4 @@
+import type { CommuteMode } from "./life-commute";
 import { easeHabits, type HabitWeeks } from "./life-habits";
 import type { LotteryTicket } from "./life-lottery";
 import type { Entry } from "./life-adult";
@@ -29,6 +30,7 @@ export type LongLife = {
   clothes: number;
   warnedAt?: number;
   transport?: Transport;
+  commuteMode?: CommuteMode;
   home?: Home;
   rental?: string;
   furniture?: number[];
