@@ -164,15 +164,17 @@ export function LifeGame() {
   }
 
   return <div className="game-shell">
-    <div>
-    <header className="game-hud">
-      <div className="game-hud-identity"><LifePortrait seed={life.seed}/><div><strong>{life.name}</strong>
-        <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></div></div>
-      <KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/>
-      <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
-      <Link className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
-    </header>
-    <LifeTimeline age={life.age} needs={needs} onNeeds={() => setPanel("needs")}/>
+    <div className="game-top">
+      <div className="game-top-content">
+        <header className="game-hud">
+          <div className="game-hud-identity"><LifePortrait seed={life.seed}/><div><strong>{life.name}</strong>
+            <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></div></div>
+          <KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/>
+          <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
+          <Link className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
+        </header>
+        <LifeTimeline age={life.age} needs={needs} onNeeds={() => setPanel("needs")}/>
+      </div>
     </div>
     <div ref={stage} className="game-stage" role="region" aria-label="Décision de la semaine">
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>

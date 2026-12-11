@@ -136,7 +136,7 @@ dialog::backdrop { background: #24213b77; }
 body:has(.game-shell) { overflow: hidden; overscroll-behavior: none; }
 body:has(.game-shell) > .top, body:has(.game-shell) .page-intro, body:has(.game-shell) .game-extra,
 body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, body:has(.game-shell) .footer nav > button { visibility: hidden; }
-.game-shell { position: fixed; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #f0ebfb; }
+.game-shell { --game-column-width: 780px; position: fixed; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #f0ebfb; }
 .game-hud, .game-dock { background: #29213f; color: white; }
 .game-hud { display: flex; align-items: center; gap: clamp(.45rem, 2vw, 1rem); padding: max(.45rem, env(safe-area-inset-top)) max(.7rem, env(safe-area-inset-right)) .55rem max(.7rem, env(safe-area-inset-left)); }
 .game-hud-identity { display: flex; align-items: center; min-width: 0; gap: .55rem; margin-right: auto; line-height: 1.15; }
@@ -146,7 +146,15 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-hud small { display: block; margin-top: .15rem; color: #e8ddff; font-size: .73rem; }
 .game-hud .button { padding-inline: .55rem; font-size: .83rem; }
 .game-stage { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; padding: clamp(.55rem, 2vw, 1.35rem) max(.5rem, env(safe-area-inset-right)) clamp(.65rem, 2vw, 1.35rem) max(.5rem, env(safe-area-inset-left)); }
-.game-stage .game-turn { width: min(100%, 780px); min-height: 100%; margin-inline: auto; }
+.game-stage .game-turn { width: min(100%, var(--game-column-width)); min-height: 100%; margin-inline: auto; }
+@media (width > 720px) {
+  .game-top, .game-stage {
+    scrollbar-gutter: stable both-edges;
+    padding-inline: max(.5rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-right));
+  }
+  .game-top { overflow: hidden; }
+  .game-top-content { width: min(100%, var(--game-column-width)); margin-inline: auto; }
+}
 .game-stage .game-turn .life-scene { min-height: clamp(100px, 22dvh, 185px); margin-bottom: .65rem; }
 .game-stage .eyebrow { font-size: .82rem; margin-bottom: .35rem; }
 .game-stage .game-turn h2 { margin-bottom: .35rem; }
