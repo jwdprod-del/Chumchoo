@@ -73,7 +73,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
       <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
       <div><dt>Tabac</dt><dd>{life.tobacco ? "Consommation active" : "Aucune habitude"}</dd></div>
       <div><dt>Alcool</dt><dd>{alcoholLabel(life.alcohol)}</dd></div>
-      {transport && <div><dt>Transport</dt><dd>{transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
+      {transport && <div><dt>Transport</dt><dd>{transport.label ?? transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
       {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
       {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}
       {life.yetiFriend && <div><dt>Ami de voyage</dt><dd>Le Yéti</dd></div>}

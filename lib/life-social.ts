@@ -56,11 +56,14 @@ export function createPerson(seed: number, existingNames: string[], areaNames?: 
 export function partnerSalary(person: Person) { return 1160 + (hash(person.seed ^ 44031) % 42) * 25; }
 
 export type CoupleStatus = "dating" | "together" | "pacs" | "married" | "separated";
-export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number };
+export const friendLimit = 30;
+export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number; source?: "work" };
 export type Partner = Bond & { status: CoupleStatus; separationReason?: string };
 export type SocialState = {
   partner?: Partner;
   friends: Bond[];
+  pendingFlirt?: Person;
+  affair?: { person: Person; due: number };
   weeksAlone?: number;
   history: { name: string; outcome: string; week: number }[];
 };
@@ -125,7 +128,12 @@ export function advanceSocial(state: SocialState, week: number) {
   }
   let next = { ...state, friends: [] as SocialState["friends"] };
   const notices: string[] = [];
-  for (const friend of state.friends.map(bond => decay(bond, 8, 6))) {
+  for (const friend of state.friends.map(bond => {
+    if ((bond.tension ?? 0) >= 2) return decay(bond, 12, 4);
+    if (bond.strength <= 16) return bond;
+    const cooled = decay(bond, 18, 2);
+    return cooled.strength < 16 ? { ...cooled, strength: 16 } : cooled;
+  })) {
     if (friend.strength <= 5) {
       next.history = [{ name: friend.person.name, outcome: (friend.tension ?? 0) > 0 ? "Amitié rompue après une dispute" : "Amitié perdue de vue", week }, ...next.history].slice(0, 12);
       notices.push("Tu as perdu le contact avec " + friend.person.name + ".");

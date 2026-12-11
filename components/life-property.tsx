@@ -4,14 +4,16 @@ import { useEffect, useRef } from "react";
 import { adultState } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import { longState } from "../lib/life-long";
-import { financeListing, marketListings, propertyName, propertySale, type PropertyAction } from "../lib/life-property";
+import { financeListing, marketListings, propertyName, propertySale, rentalListings, type PropertyAction } from "../lib/life-property";
 import { euros } from "./use-local";
 
 const money = (amount: number) => euros.format(amount);
 
 export function PropertyPhoto({ cell, title }: { cell: number; title: string }) {
-  return <div className="property-photo" role="img" aria-label={"Photo · " + title} style={{
-    backgroundPosition: `${cell % 4 * (100 / 3)}% ${Math.floor(cell / 4) * 50}%`,
+  const expansion = cell >= 12;
+  const index = expansion ? cell - 12 : cell;
+  return <div className={"property-photo" + (expansion ? " property-photo-expansion" : "")} role="img" aria-label={"Photo · " + title} style={{
+    backgroundPosition: `${index % 4 * (100 / 3)}% ${Math.floor(index / 4) * (expansion ? 100 : 50)}%`,
   }}/>;
 }
 
@@ -20,7 +22,7 @@ export function PropertyMarket({ life, onTrade, onClose }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const state = adultState(life);
-  const { home, care } = longState(state.long);
+  const { home, care, rental } = longState(state.long);
   const sale = home && propertySale(life, state, home);
   useEffect(() => {
     const element = dialog.current;
@@ -44,6 +46,16 @@ export function PropertyMarket({ life, onTrade, onClose }: {
         <p className="hint">Tu peux continuer à comparer les annonces. Revends ton bien avant d’en acheter un autre.</p>
       </section>}
       {care === "residence" && <p className="hint">Tu peux consulter le marché depuis ta résidence de retraite.</p>}
+      {!home && care !== "residence" && <section className="card property-sale">
+        <h3>Locations adaptées à tes revenus</h3>
+        <p className="hint">Loyer calculé avec tes revenus au moment de la signature · Installation {money(90)}</p>
+        <div className="game-choices">
+          {rentalListings(life, state).map(item => <button key={item.id} className="button outline"
+            disabled={!item.eligible || life.cash < 90 || rental === item.title} onClick={() => onTrade({ kind: "rent", id: item.id })}>
+            <span>{item.title}{!item.eligible && <small className="game-choice-hint">Plafond simulé dépassé</small>}</span><strong>{money(item.rent)}/mois</strong>
+          </button>)}
+        </div>
+      </section>}
       <div className="property-grid">
         {marketListings(life, state).map(listing => {
           const plan = financeListing(life, state, listing);
@@ -55,7 +67,7 @@ export function PropertyMarket({ life, onTrade, onClose }: {
               <p>{listing.rooms} · {listing.area} m²</p>
               <p className="property-price">{money(listing.price)}</p>
               <p className="hint">Frais d’achat {money(plan.fees)} · Charges {money(listing.upkeep)}/mois</p>
-              <p className="hint">Prêt sur 20 ans · {money(plan.payment)}/mois · {money(plan.loanUpfront)} à verser au départ</p>
+              <p className="hint">Prêt sur {plan.months / 12} ans · {money(plan.payment)}/mois · {money(plan.loanUpfront)} à verser au départ</p>
               <div className="actions">
                 <button className="button outline" disabled={locked || !plan.cashEligible} onClick={() => onTrade({ kind: "cash", id: listing.id })}
                   aria-label={"Acheter comptant · " + listing.title}>Comptant · {money(plan.cashPrice)}</button>

@@ -1,5 +1,8 @@
 import type { Entry } from "./life-adult";
-import { mortgageMonth } from "./life-property";
+import { mortgageRate } from "./life-property";
+import { settleInstallment, type Installment } from "./life-credit";
+import { childCareShare, type Allowance, type Custody, type PersonalLoan } from "./life-support";
+import type { License } from "./life-vehicles";
 
 export const retirementAge = 65;
 export const lastAge = 105;
@@ -10,17 +13,24 @@ export const transportPlans = {
   train: { name: "Train", running: 78, price: 0, deposit: 0, payment: 0, months: 0, buyout: 0 },
   bike: { name: "Vélo", running: 12, price: 360, deposit: 60, payment: 28, months: 12, buyout: 0 },
   scooter: { name: "Scooter", running: 68, price: 1500, deposit: 250, payment: 58, months: 24, buyout: 0 },
+  moto: { name: "Moto", running: 106, price: 2400, deposit: 360, payment: 73, months: 36, buyout: 0 },
   car: { name: "Voiture", running: 148, price: 5200, deposit: 900, payment: 125, months: 36, buyout: 650 },
 };
 
-export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean };
+export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean; label?: string; running?: number; payment?: number; balance?: number; rate?: number };
 export type Child = { name: string; born: number; privateSchool?: boolean; unwell?: boolean; schoolScore?: number };
-export type Home = { remaining: number; payment: number; price: number; listing?: number; upkeep?: number; balance?: number };
+export type Home = Installment & { price: number; listing?: number; upkeep?: number };
 export type LongLife = {
   clothes: number;
   warnedAt?: number;
   transport?: Transport;
   home?: Home;
+  rental?: string;
+  personalLoans?: PersonalLoan[];
+  custody?: Custody[];
+  allowance?: Allowance;
+  licenses?: License[];
+  licenseExam?: { kind: License; due: number };
   children: Child[];
   arrival?: number;
   fitness: number;
@@ -50,36 +60,48 @@ export function evolveLong(previous: LongLife, change: Partial<LongLife> | undef
   return next;
 }
 
-export function extendedCharges(long: LongLife, week: number): { entries: Entry[]; next: LongLife } {
+export function extendedCharges(long: LongLife, week: number): { entries: Entry[]; next: LongLife; notices: string[] } {
   const entries: Entry[] = [];
+  const notices: string[] = [];
   const charge = (label: string, expense: number) => { if (expense) entries.push({ label, amount: -expense }); };
   const next = { ...long };
   const { transport, home, condition, care } = long;
   if (transport) {
     const plan = transportPlans[transport.kind];
-    charge(transport.kind === "bus" || transport.kind === "train" ? "Abonnement " + plan.name.toLowerCase() : plan.name + " · usage et entretien", plan.running);
+    const name = transport.label ?? plan.name;
+    charge(transport.kind === "bus" || transport.kind === "train" ? "Abonnement " + plan.name.toLowerCase() : name + " · usage et entretien", transport.running ?? plan.running);
     if (transport.remaining > 0) {
-      charge((transport.lease ? "Leasing · " : "Financement · ") + plan.name.toLowerCase(), plan.payment);
-      const remaining = transport.remaining - 1;
-      next.transport = { ...transport, remaining };
+      const month = settleInstallment({ ...transport, payment: transport.payment ?? plan.payment });
+      charge((transport.lease ? "Leasing · " : "Financement · ") + name, month.payment);
+      next.transport = month.next;
+      if (!month.next.remaining) notices.push(transport.lease ? "Le leasing est terminé. L’option d’achat reste à décider." : "Crédit terminé. " + name + " t’appartient entièrement.");
     }
   }
   if (home) {
     if (care !== "residence") charge("Entretien et charges de propriétaire", home.upkeep ?? 95);
     if (home.remaining > 0) {
-      const { payment, nextHome } = mortgageMonth(home);
-      charge("Mensualité du prêt immobilier", payment);
-      next.home = nextHome;
+      const month = settleInstallment(home, mortgageRate);
+      charge("Mensualité du prêt immobilier", month.payment);
+      next.home = month.next;
+      if (!month.next.remaining) notices.push("Crédit immobilier terminé. Ton logement t’appartient entièrement.");
     }
   }
+  if (long.personalLoans?.length) next.personalLoans = long.personalLoans.flatMap(loan => {
+    const month = settleInstallment(loan);
+    charge("Remboursement · " + loan.lender, month.payment);
+    if (month.next.remaining) return [month.next];
+    notices.push("Le prêt de " + loan.lender + " est entièrement remboursé.");
+    return [];
+  });
   const minors = long.children.filter(child => childAge(child, week) < 18);
-  charge("Enfants · alimentation", minors.reduce((sum, child) => sum + (childAge(child, week) < 3 ? 110 : 145), 0));
-  charge("Enfants · vêtements et fournitures", minors.reduce((sum, child) => sum + (childAge(child, week) < 3 ? 38 : 55), 0));
-  charge("École · cantine et frais scolaires", minors.reduce((sum, child) => sum + (childAge(child, week) >= 3 ? child.privateSchool ? 205 : 40 : 0), 0));
+  const share = (cost: (child: Child, age: number) => number) => Math.round(minors.reduce((sum, child) => sum + cost(child, childAge(child, week)) * childCareShare(long, child), 0));
+  charge("Enfants · alimentation", share((_, age) => age < 3 ? 110 : 145));
+  charge("Enfants · vêtements et fournitures", share((_, age) => age < 3 ? 38 : 55));
+  charge("École · cantine et frais scolaires", share((child, age) => age >= 3 ? child.privateSchool ? 205 : 40 : 0));
   charge("Tabac", long.tobacco * 22);
   charge("Alcool · consommation régulière", long.alcohol * 14);
   charge("Soins de la maladie " + (condition ?? ""), condition ? 62 : 0);
   charge("Aide à domicile", care === "home" ? 280 : 0);
   charge("Maison de retraite", care === "residence" ? 1750 : 0);
-  return { entries, next };
+  return { entries, next, notices };
 }

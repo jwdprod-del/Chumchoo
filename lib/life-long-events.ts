@@ -4,6 +4,7 @@ import { childAge, lastAge, longState, retirementAge, transportPlans, type Trans
 import { sharesHousehold } from "./life-social";
 import { childInteraction } from "./life-school";
 import { tripWeeks } from "./life-holidays";
+import { quirkyEvent } from "./life-quirks";
 
 const wait = decide("Reporter cette décision", "Tu conserves ta situation actuelle pour le moment.");
 
@@ -34,18 +35,9 @@ function transportEvent(transport?: Transport) {
   if (transport?.lease) return event("vehicle-end", "Fin du leasing de la voiture", "La dernière mensualité a été payée. Tu peux lever l’option d’achat ou rendre la voiture.",
     pay("Lever l’option et garder la voiture", transportPlans.car.buyout, "Tu deviens propriétaire. Les mensualités cessent et les frais d’usage restent.", { resolve: () => ({ long: { transport: { kind: "car", remaining: 0 } }, label: "Option d’achat de la voiture" }) }),
     decide("Restituer la voiture et reprendre le bus", "Le contrat prend fin. L’abonnement de bus prend le relais.", { resolve: () => ({ long: { transport: { kind: "bus", remaining: 0 } } }) }));
-  return event("transport-plan", "Choisir mon moyen de transport", "Compare le prix d’achat ou l’apport, les mensualités et les frais d’usage. Le choix remplace ton ancien budget transport.",
+  return event("transport-plan", "Choisir mon moyen de transport", "Compare les abonnements ou ouvre les annonces de véhicules pour voir les prix, les mensualités et les permis demandés.",
     ...(["bus", "train"] as const).map(kind => decide("Prendre le " + kind + " · " + transportPlans[kind].running + " €/mois", "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 } } }) })),
-    ...(["bike", "scooter", "car"] as const).flatMap(kind => {
-      const plan = transportPlans[kind];
-      return [
-        pay("Acheter · " + plan.name, plan.price, "Tu paies le véhicule comptant. Les frais d’usage seront ajoutés chaque mois.", { detail: plan.running + " €/mois d’usage", resolve: () => ({ long: { transport: { kind, remaining: 0 } } }) }),
-        pay((kind === "car" ? "Leasing · " : "Financer · ") + plan.name, plan.deposit, "Les mensualités et les frais d’usage sont ajoutés au bilan.", {
-          detail: plan.payment + " €/mois sur " + plan.months + " mois + " + plan.running + " € d’usage" + (plan.buyout ? " · option d’achat finale " + plan.buyout + " €" : ""),
-          resolve: () => ({ long: { transport: { kind, remaining: plan.months, lease: kind === "car" } } }),
-        }),
-      ];
-    }), wait);
+    wait);
 }
 
 function parenthood(context: AdultContext) {
@@ -167,8 +159,16 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
       decide("Rejoindre le refuge indiqué", "Le Yéti t’indique le chemin et disparaît dans le brouillard.", { well: 3 }));
     return;
   }
-  const candidates = [...quirky, lifestyle(context), wardrobe(context)];
-  if (long.yetiFriend) candidates.push(event("yeti-mail", "Une carte postale du Yéti", "Le Yéti te donne de ses nouvelles. Son dernier message contient surtout des empreintes de pieds.",
+  const oddity = quirkyEvent(context, quirky);
+  if (oddity) return oddity;
+  const candidates = [lifestyle(context), wardrobe(context)];
+  if (long.home?.listing !== undefined && [12, 13, 16].includes(long.home.listing) && !recent.includes("home-repair") && draw(6869) < .024) {
+    const cost = [12, 16].includes(long.home.listing) ? 320 : 850;
+    return event("home-repair", "Des travaux à prévoir", "Ton logement acheté à rénover a besoin d’une réparation. Le coût s’ajoute à l’entretien mensuel.",
+      pay("Faire faire la réparation", cost, "Les travaux sont inscrits au bilan.", { expense: "Travaux du logement", essential: true }),
+      decide("Reporter les travaux", "Tu gardes ta trésorerie et devras prendre en charge l’entretien plus tard.", { well: -4 }));
+  }
+  if (long.yetiFriend && !recent.includes("yeti-mail") && draw(6861) < .006) candidates.push(event("yeti-mail", "Une carte postale du Yéti", "Le Yéti te donne de ses nouvelles. Son dernier message contient surtout des empreintes de pieds.",
     decide("Répondre au Yéti", "Tu lui racontes ta semaine. Il demande si la neige manque aussi en ville.", { ties: 5, well: 4,
       resolve: () => long.yetiInvitationSeen ? {} : {
         long: { yetiInvitationSeen: true }, followUps: [...(state.followUps ?? []), { type: "yeti-invite", due: week + 14 }],

@@ -75,6 +75,8 @@ export function ExpenseReview({ life, onSave, onClose }: {
           {preview.trip && <div><dt>Vacances · à débiter au départ</dt><dd>{format(tripTotal(preview.trip))}</dd></div>}
         </dl>
       </details>}
+      {preview.support.length > 0 && <div className="expense-extra"><strong>Aides et pensions reçues</strong>
+        <dl>{preview.support.map(({ label, amount }) => <div key={label}><dt>{label}</dt><dd>{format(amount)}</dd></div>)}</dl></div>}
       <p className="hint">Montants fictifs. L’estimation porte sur les charges du prochain bilan, hors frais de découvert et dépenses ponctuelles.</p>
     </div>
     <div className="expense-review-footer">

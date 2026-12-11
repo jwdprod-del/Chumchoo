@@ -11,6 +11,10 @@ import { replayLife } from "../lib/life-replay";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
 import { GamePanel } from "./game-panel";
+import { CloseOneLoans, FamilyBudget, VehicleMarket } from "./life-money-tools";
+import { borrowFromCloseOne, requestFamilyAllowance } from "../lib/life-support";
+import { changeVehicle, startLicense } from "../lib/life-vehicles";
+import { proposeFlirt } from "../lib/life-social-stories";
 import { PetPlacementMenu } from "./life-pet-placement";
 import { placePet } from "../lib/life-pet-placement";
 import { PropertyMarket } from "./life-property";
@@ -55,7 +59,7 @@ export function LifeGame() {
   const [budgetMessage, setBudgetMessage] = useState("");
   const [nameDialog, setNameDialog] = useState<NameDialog>();
   const [propertyOpen, setPropertyOpen] = useState(false);
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet">();
+  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -175,6 +179,8 @@ export function LifeGame() {
         {event ? <>
           <p>{eventText(event.story, life)}</p>
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed}/>}
+          {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
+          {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
           <div className="game-choices">
             {event.options.map((choice, index) => {
               const blocked = choiceBlocked(life, choice);
@@ -261,7 +267,14 @@ export function LifeGame() {
           title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
           onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
         }); }}/>
-      <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}/>
+      <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}
+        onPursue={event && !detained && adult.social?.partner && adult.social.partner.status !== "separated"
+          && !adult.social.pendingFlirt && !adult.social.affair && !adult.recent.includes("affair-offer") ? seed => {
+            const next = proposeFlirt(life, adult, seed);
+            if (next === life) return;
+            save(next);
+            setPanel(undefined);
+          } : undefined}/>
     </GamePanel>}
     {panel === "budget" && <GamePanel title="Budget du foyer" onClose={() => setPanel(undefined)}>
       <dl className="game-budget">
@@ -275,12 +288,21 @@ export function LifeGame() {
         <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
-          : <div><dt>Loyer</dt><dd>{money(life.rent)} / mois</dd></div>}
+          : <div><dt>{long.rental ?? "Loyer"}</dt><dd>{money(life.rent)} / mois</dd></div>}
+        {long.home && <div><dt>Entretien du logement</dt><dd>{money(long.home.upkeep ?? 95)} / mois</dd></div>}
+        {Boolean(long.home?.remaining) && <div><dt>Crédit immobilier</dt><dd>{long.home?.remaining} mensualités restantes · {money(long.home?.payment ?? 0)}/mois</dd></div>}
+        {Boolean(long.transport?.remaining) && <div><dt>{long.transport?.lease ? "Leasing véhicule" : "Crédit véhicule"}</dt><dd>{long.transport?.remaining} mensualités restantes</dd></div>}
+        {long.personalLoans?.map(loan => <div key={loan.id}><dt>Prêt de {loan.lender}</dt><dd>{loan.remaining} mensualités · {money(loan.payment)}/mois</dd></div>)}
         {trip && <div><dt>{trip.returns === undefined ? "Vacances prévues · mois " + trip.due : "Vacances en cours"}</dt>
           <dd>{trip.name} · {trip.returns === undefined ? tripWeeks(trip) + " sem. · " + money(tripTotal(trip)) : vacationWeeks + " sem. restantes"}</dd></div>}
       </dl>
+      <FamilyBudget life={life} state={adult} onRequest={event && !detained ? () => {
+        const next = requestFamilyAllowance(life, adult);
+        if (next !== life) save(next);
+      } : undefined}/>
       <div className="actions">
         {event && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setReview(true); }}>Réviser mes dépenses</button>}
+        {event && !detained && <button className="button outline" onClick={() => setPanel("loans")}>Emprunter à un proche</button>}
         {statement && <button className="button outline" onClick={() => { setPanel(undefined); setReplayStatement(true); }}>Revoir le dernier bilan</button>}
       </div>
     </GamePanel>}
@@ -288,6 +310,7 @@ export function LifeGame() {
       <div className="actions">
         {event && !retired && !detained && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setCareerOpen(true); }}>Métiers et formations</button>}
         {event && !detained && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setPropertyOpen(true); }}>Annonces immobilières</button>}
+        {event && !detained && <button className="button outline" disabled={pending} onClick={() => setPanel("vehicles")}>Véhicules, permis et CACES</button>}
         <Link className="button outline" href="/scenarios">Scénarios courts</Link>
       </div>
       {(event || life.project) && <LifeProject life={life}
@@ -301,6 +324,27 @@ export function LifeGame() {
         } : undefined}/>}
       <button className="text-button" disabled={pending} onClick={newGame}>{event ? "Recommencer avec un autre personnage" : "Jouer une nouvelle vie"}</button>
       {life.opening && adult.week > 0 && <button className="text-button" disabled={pending} onClick={sameStart}>Rejouer les mêmes conditions</button>}
+    </GamePanel>}
+    {panel === "loans" && <GamePanel title="Emprunter à un proche" onClose={() => setPanel(undefined)}>
+      <CloseOneLoans life={life} state={adult} onBorrow={(id, amount) => {
+        const next = borrowFromCloseOne(life, adult, id, amount);
+        if (next === life) return;
+        save(next);
+        setBudgetMessage("Tu reçois " + money(amount) + ". Les remboursements apparaîtront au bilan.");
+        setPanel("budget");
+      }}/>
+    </GamePanel>}
+    {panel === "vehicles" && <GamePanel title="Véhicules, permis et CACES" onClose={() => setPanel(undefined)}>
+      <VehicleMarket life={life} state={adult} onBuy={(id, financed) => {
+        const next = changeVehicle(life, adult, id, financed);
+        if (next === life) return;
+        save(next);
+        setBudgetMessage("Véhicule acheté. L’assurance et l’entretien entrent dans le budget.");
+        setPanel(undefined);
+      }} onExam={kind => {
+        const next = startLicense(life, adult, kind);
+        if (next !== life) save(next);
+      }}/>
     </GamePanel>}
     {panel === "journal" && <GamePanel title="Journal de la partie" onClose={() => setPanel(undefined)}>
       {!last && <p>Les conséquences de tes décisions apparaîtront ici.</p>}
@@ -347,7 +391,8 @@ export function LifeGame() {
       if (next === life) return;
       save(next);
       setPropertyOpen(false);
-      setBudgetMessage(action.kind === "sell" ? "Bien vendu. Tu peux choisir un autre logement." : "Achat enregistré. Ton bien figure dans ta fiche personnage.");
+      setBudgetMessage(action.kind === "sell" ? "Bien vendu. Tu peux choisir un autre logement."
+        : action.kind === "rent" ? "Location signée. Le nouveau loyer figure dans ton budget." : "Achat enregistré. Ton bien figure dans ta fiche personnage.");
     }}/>}
   </div>;
 }

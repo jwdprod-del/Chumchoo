@@ -1,4 +1,4 @@
-import { affinity, coupleLabels, hasActiveRelationships, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
+import { affinity, coupleLabels, friendLimit, partnerSalary, persona, sharesHousehold, socialState, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { LifePortrait } from "./life-portrait";
 import { euros } from "./use-local";
 
@@ -29,8 +29,8 @@ export function EncounterProfile({ person, playerSeed }: { person: Person; playe
   </details>;
 }
 
-function PersonSlot({ bond, title, playerSeed, week, partner }: {
-  bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; partner?: Partner;
+function PersonSlot({ bond, title, playerSeed, week, partner, onPursue }: {
+  bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; partner?: Partner; onPursue?: (seed: number) => void;
 }) {
   const { person, strength, since } = bond;
   const duration = Math.max(1, week - since);
@@ -42,6 +42,7 @@ function PersonSlot({ bond, title, playerSeed, week, partner }: {
       <ProfileFacts profile={person} playerSeed={playerSeed}/>
       {partner?.separationReason && <p className="hint">{partner.separationReason}</p>}
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
+      {onPursue && <button className="text-button" type="button" onClick={() => onPursue(person.seed)}>Envisager de faire des avances</button>}
     </div>
   </details>;
 }
@@ -50,21 +51,22 @@ function EmptySlot({ label }: { label: string }) {
   return <div className="social-slot social-empty"><span aria-hidden="true">＋</span><p>{label}</p></div>;
 }
 
-export function SocialPanel({ playerSeed, week, stored }: { playerSeed: number; week: number; stored?: SocialState }) {
+export function SocialPanel({ playerSeed, week, stored, onPursue }: { playerSeed: number; week: number; stored?: SocialState; onPursue?: (seed: number) => void }) {
   const state = socialState(stored);
   const { partner, friends, history } = state;
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
-    {!hasActiveRelationships(state) && <p className="hint">Aucun lien proche en ce moment. Tu peux te faire de nouveaux amis au fil des rencontres.</p>}
-    <div className="social-slots">
+    <section aria-label="Vie de couple"><h4>Vie de couple</h4>
       {partner ? <PersonSlot bond={partner} partner={partner} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed}/>
         : <EmptySlot label="Sans partenaire"/>}
-      {Array.from({ length: 3 }, (_, index) => {
-        const friend = friends[index];
-        return friend ? <PersonSlot key={friend.person.seed} bond={friend} title="Amitié" week={week} playerSeed={playerSeed}/>
-          : <EmptySlot key={"friend-" + index} label="Amitié à venir"/>;
-      })}
-    </div>
+    </section>
+    <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
+      <div className="social-slots">
+        {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
+          title={friend.source === "work" ? "Amitié au travail" : "Amitié"} week={week} playerSeed={playerSeed} onPursue={onPursue}/>)
+          : <EmptySlot label="De nouvelles amitiés se créent au fil des rencontres"/>}
+      </div>
+    </section>
     {history.length > 0 && <details className="social-history">
       <summary>Historique des relations</summary>
       <ul>{history.map(({ name, outcome, week: ended }) => <li key={name + ended}>{name} · {outcome}</li>)}</ul>

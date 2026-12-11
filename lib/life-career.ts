@@ -6,6 +6,12 @@ import { weeksPerYear } from "./life-calendar";
 import { retirementAge } from "./life-long";
 import { hash } from "./life-social";
 import { inCustody, reentryPenalty } from "./life-justice";
+import type { License } from "./life-vehicles";
+
+const requiredLicenses: Record<string, License> = { "transport-q0": "c", "transport-q2": "caces", "transport-e3": "b", "transport-moto": "a" };
+export function requiredLicense(role: Occupation) {
+  return requiredLicenses[role.id];
+}
 
 const workplaces = ["petite structure", "entreprise régionale", "organisation nationale"];
 export type Offer = { occupation: string; title: string; salary: number };
@@ -30,12 +36,14 @@ function offerFor(role: Occupation, seed: number, week: number): Offer {
 }
 
 export function firstOccupation(seed: number, previous?: string): Offer {
-  const available = occupations.filter(role => !role.qualified && role.id !== previous);
+  const available = occupations.filter(role => !role.qualified && !requiredLicense(role) && role.id !== previous);
   return offerFor(available[hash(seed ^ 70571) % available.length], seed, 0);
 }
 
 export function canApply(life: Life, career: Career, role: Occupation) {
-  return !role.qualified || career.qualifications.includes(role.id) || life.jobId === role.id;
+  const permit = requiredLicense(role);
+  return life.jobId === role.id || Boolean(permit ? life.adult?.long?.licenses?.includes(permit)
+    : !role.qualified || career.qualifications.includes(role.id));
 }
 
 export function vacancies(life: Life, state: AdultLife, eligibleOnly = false) {
@@ -68,7 +76,7 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
     const application = { offer, resultWeek: state.week + 2, accepted };
     return { ...life, adult: { ...state, career: { ...career, application } } };
   }
-  if (career.training || career.qualifications.includes(role.id)) return life;
+  if (career.training || career.qualifications.includes(role.id) || requiredLicense(role)) return life;
   const grant = plan.funding === "grant" ? trainingFunding(life, state, role) : 0;
   const cost = role.fee - grant;
   if (plan.funding === "grant" && !grant || cost > 0 && life.cash < cost) return life;

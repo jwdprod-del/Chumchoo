@@ -33,6 +33,7 @@ export function MonthStatement({ statement, open, onClose, onReview }: {
       <h2 id="month-title">{income.length ? "Tes revenus sont arrivés !" : "Aucun revenu ce mois-ci"}</h2>
       <p>Solde au début du mois · {euros.format(statement.opening)}</p>
     </header>
+    {statement.notices?.length ? <ul className="month-entries">{statement.notices.map(message => <li key={message}>{message}</li>)}</ul> : null}
     <dl className="month-entries">
       {[...income, ...expenses].map((entry, index) => <div key={index} data-credit={entry.amount > 0}
         style={{ animationDelay: Math.min(index, 9) * 60 + "ms" }}>

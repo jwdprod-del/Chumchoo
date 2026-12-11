@@ -13,6 +13,8 @@ import { adultEvents } from "./life-weekly-events";
 import { petCatalog, petFarewellCost, petTimeline, type PetKind } from "./life-pets";
 import { inCustody, type Justice } from "./life-justice";
 import { vacationInProgress, type Trip } from "./life-holidays";
+import { custodyAfterSeparation, familySupport } from "./life-support";
+import { isQuirkyEvent } from "./life-quirks";
 import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
 import { advanceSocial, hasActiveRelationships, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
@@ -25,7 +27,7 @@ export type Pet = { kind: PetKind; health: number; portraitSeed?: number; name?:
 type PetMemorial = { name: string; week: number; kind: PetKind; oldAge: boolean };
 export type { Trip } from "./life-holidays";
 export type Entry = { label: string; amount: number };
-export type Statement = { month: number; opening: number; entries: Entry[]; closing: number };
+export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[] };
 export type AdultLife = {
   week: number;
   opening: number;
@@ -49,6 +51,8 @@ export type AdultLife = {
   stress: number;
   health: "stable" | "support" | "recovery";
   recent: string[];
+  lastQuirk?: number;
+  quirksSeen?: string[];
   followUps?: FollowUp[];
   lastStatement?: Statement;
   reserveMonths?: number;
@@ -87,7 +91,10 @@ function recurringCharges(life: Life, state: AdultLife, week: number, sharedCost
   if (detainedWeeks) entries.push({ label: "Dépenses personnelles en détention", amount: -14 * detainedWeeks });
   if (sharedCosts) entries.push({ label: "Charges supplémentaires du foyer", amount: -sharedCosts });
   if (state.pet) entries.push({ label: "Alimentation et entretien · " + (state.pet.name ?? state.pet.kind), amount: -petCatalog[state.pet.kind].monthly });
-  return { entries, next: additional.next };
+  const support = familySupport(life, state, week);
+  if (support.allowance) entries.push({ label: "Allocations familiales simulées", amount: support.allowance });
+  for (const pension of support.pensions) entries.push({ label: "Pension alimentaire · " + pension.name, amount: pension.amount });
+  return { entries, next: additional.next, notices: additional.notices };
 }
 
 function partnerMonthlyCosts(life: Life) {
@@ -104,7 +111,8 @@ export function previewExpenses(life: Life) {
   const upcomingDetention = inCustody(state) ? Math.min(weeksLeft, Math.max(0, (state.justice?.case?.due ?? state.week) - state.week)) : 0;
   const charges = recurringCharges(life, { ...state, detainedWeeks: (state.detainedWeeks ?? 0) + upcomingDetention }, closingWeek, sharedCosts).entries;
   const trip = state.trip && state.trip.returns === undefined && state.trip.due <= month ? state.trip : undefined;
-  return { charges, trip, posted: state.spend.filter(entry => entry.amount < 0) };
+  return { charges: charges.filter(entry => entry.amount < 0), support: charges.filter(entry => entry.amount > 0),
+    trip, posted: state.spend.filter(entry => entry.amount < 0) };
 }
 
 export function reviseExpenses(life: Life, draft: BudgetDraft): Life {
@@ -213,8 +221,12 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
     detainedWeeks: (state.detainedWeeks ?? 0) + Number(detained && event.id !== "justice-release"),
     petMemorial: deceasedPet && petName ? { name: petName, week: state.week + 1, kind: deceasedPet.kind, oldAge: Boolean(oldPet) } : state.petMemorial,
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
-    long: evolveLong(longState(state.long), birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long, state.week),
+    long: custodyAfterSeparation(evolveLong(longState(state.long),
+      birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0 } } : effect?.long,
+      state.week), previousPartner, social.next, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
+    lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
+    quirksSeen: isQuirkyEvent(event.id) ? [...(state.quirksSeen?.includes(event.id) ? [] : state.quirksSeen ?? []), event.id] : state.quirksSeen,
     lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
@@ -251,7 +263,8 @@ export function takeWeek(savedLife: Life, option: number, enteredName = ""): Lif
       adult.ending = "Perte du logement après plusieurs mois de déficit";
       note += " Le seuil de fin de partie est atteint.";
     }
-    adult.lastStatement = { month: when.month, opening: state.opening, entries: [...income, ...recurring, ...spend], closing: cash };
+    if (charges.notices.length) note += " " + charges.notices.join(" ");
+    adult.lastStatement = { month: when.month, opening: state.opening, entries: [...income, ...recurring, ...spend], closing: cash, notices: charges.notices };
     adult.opening = cash;
     adult.spend = [];
     adult.wages = 0;
@@ -290,8 +303,11 @@ export function advanceCustody(life: Life) {
     const scene = situation(next);
     if (scene.id !== "justice-custody" && scene.id !== "justice-separation") break;
     const advanced = takeWeek(next, scene.id === "justice-custody" ? 1 : 0);
-    if (adultState(advanced).week === adultState(next).week) break;
+    const before = adultState(next);
+    const after = adultState(advanced);
+    if (after.week === before.week) break;
     next = advanced;
+    if (after.lastStatement?.month !== before.lastStatement?.month && after.lastStatement?.notices?.length) break;
   }
   return next;
 }
@@ -325,7 +341,7 @@ export function advanceQuietWeeks(life: Life) {
     const closed = after.lastStatement && after.lastStatement.month !== before.lastStatement?.month;
     const positive = closed && after.lastStatement && after.lastStatement.closing >= 0;
     const changedProject = advanced.project?.reached.length !== next.project?.reached.length;
-    const important = after.ended || after.social?.history[0] !== previousSocialEvent || after.social?.partner?.status !== before.social?.partner?.status
+    const important = after.ended || closed && Boolean(after.lastStatement?.notices?.length) || after.social?.history[0] !== previousSocialEvent || after.social?.partner?.status !== before.social?.partner?.status
       || after.career?.qualifications.length !== before.career?.qualifications.length && Boolean(before.career?.training)
       || changedProject || after.petMemorial !== before.petMemorial || advanced.at25 !== next.at25 || advanced.replay?.after !== next.replay?.after
       || (advanced.age >= retirementAge && next.age < retirementAge);

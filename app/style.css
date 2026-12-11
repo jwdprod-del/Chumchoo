@@ -164,6 +164,10 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-panel-content { padding: .9rem 1rem; overflow-y: auto; overscroll-behavior: contain; }
 .game-panel-content > :last-child { margin-bottom: 0; }
 .game-panel-content > .text-button { display: block; }
+.game-market-link { margin-bottom: .65rem; }
+.game-vehicle-list { display: grid; gap: .6rem; }
+.game-vehicle-list article h4 { margin: 0 0 .4rem; }
+.game-vehicle-list article p { margin: .25rem 0 .5rem; }
 .game-panel-content .game-journal { margin-bottom: 0; }
 .game-save-error { position: absolute; bottom: 3.5rem; left: .5rem; right: .5rem; margin: 0 auto; padding: .4rem; width: fit-content; background: white; }
 .pet-placement-link { display: block; }
@@ -346,6 +350,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .life-family-photo-fantastiques { background-image: url("/images/chumchoo-animaux-fantastiques.webp"); background-size: 200% 200%; }
 .household-pet { grid-column: 1 / -1; }
 .property-photo { aspect-ratio: 1; background: #e8ddff url("/images/chumchoo-immobilier.webp") no-repeat; background-size: 400% 300%; }
+.property-photo-expansion { background-image: url("/images/chumchoo-immobilier-renovation.webp"); background-size: 400% 200%; }
 .household-property { grid-column: 1 / -1; display: flex; align-items: center; gap: .65rem; padding: .5rem; }
 .household-property .property-photo { width: 4.5rem; flex: none; border-radius: .45rem; }
 .household-property small { display: block; }

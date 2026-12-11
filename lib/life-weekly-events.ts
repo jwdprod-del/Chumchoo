@@ -7,6 +7,9 @@ import { childArrival, longEvent } from "./life-long-events";
 import { inCustody, justiceEvent, repeatRiskyInvitation } from "./life-justice";
 import { luckEvent } from "./life-luck";
 import { holidayEvent, holidays } from "./life-holidays";
+import { familySupportEvent } from "./life-support";
+import { licenseResult } from "./life-vehicles";
+import { socialStory } from "./life-social-stories";
 import type { AdultLife, Pet } from "./life-adult";
 import { fantasyPets, isFantasyPet, ordinaryPetKinds, petCatalog, petFarewellCost } from "./life-pets";
 import { fantasyPetGift } from "./life-fantasy-pets";
@@ -189,6 +192,10 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (unexpected) return unexpected;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
+  const support = familySupportEvent(context);
+  if (support) return support;
+  const exam = licenseResult(context);
+  if (exam) return exam;
   const proposal = repeatRiskyInvitation(context);
   if (proposal) return proposal;
   const reply = careerReply(context);
@@ -215,6 +222,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const extended = longEvent(context);
   if (extended) return extended;
   if (week > 5 && !recent.includes("family-contact") && draw(7867) < 0.075 && livingParents(life).length > 0) return parentsEvent(context);
+  const socialTwist = socialStory(context);
+  if (socialTwist) return socialTwist;
   const relationship = socialEvent(context);
   if (relationship) return relationship;
   if (!pet && week > 10 && !recent.some(id => id.startsWith("fantasy-pet-")) && draw(13139) < .024) {

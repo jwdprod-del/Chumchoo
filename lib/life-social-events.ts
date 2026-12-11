@@ -1,7 +1,7 @@
 import { coupleCrisis } from "./life-couple-crises";
 import { conflictEvent } from "./life-conflicts";
 import { riskyInvitation } from "./life-justice";
-import { beginBond, createPerson, endPartner, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
+import { beginBond, createPerson, endPartner, friendLimit, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type Friend = SocialState["friends"][number];
@@ -42,7 +42,7 @@ function meeting(context: AdultContext, social: SocialState, person: Person, rom
     ? event("romance", "Une rencontre amoureuse", person.name + " t’a rencontré " + place + " et te propose un rendez-vous.",
       decide("Accepter le rendez-vous et se mettre en couple", "Ton histoire avec " + person.name + " commence. Pour le moment, chacun garde son budget.", {
         ties: 4, resolve: () => ({ social: { ...social, partner: { ...beginBond(person, week), status: "dating" } } }),
-      }), ...(social.friends.length < 3 ? [friendship] : []), decline)
+      }), ...(social.friends.length < friendLimit ? [friendship] : []), decline)
     : event("friend-meeting", "Une nouvelle amitié ?", person.name + " t’a rencontré " + place + " et aimerait garder le contact.", friendship, decline));
 }
 
@@ -147,7 +147,7 @@ export function socialEvent(context: AdultContext) {
 
   const firstRecent = recent[0];
   const canMeetPartner = !partner && !recent.includes("romance");
-  const canMeetFriend = friends.length < 3 && !recent.slice(0, 4).includes("friend-meeting");
+  const canMeetFriend = friends.length < friendLimit && !recent.slice(0, 4).includes("friend-meeting");
   const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");
   if (friends[0] && state.justice?.case?.stage !== "investigation") {
     const risky = riskyInvitation(context, social, friends[0]);

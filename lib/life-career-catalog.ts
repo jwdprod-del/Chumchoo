@@ -38,5 +38,6 @@ export const occupations: Occupation[] = sectors.flatMap(([sectorId, sector, pay
     base: pay + 290 + index * 95, weeks: 10 + index * 3, fee: 460 + index * 175,
   })),
 ]);
+occupations.push({ id: "transport-moto", sector: "Mobilité et logistique", title: "Coursier à moto", qualified: true, base: 1680, weeks: 6, fee: 840 });
 export const occupationById = new Map(occupations.map(role => [role.id, role]));
 export const employmentSectors = sectors.map(([, label]) => label);

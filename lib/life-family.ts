@@ -168,7 +168,7 @@ export function birthdayGifts(life: Life, state: AdultLife, transport?: Transpor
   if (parents.length && family.bond >= 25 && parentDraw < family.bond - 8) {
     const from = parents.map(parent => parent.name).join(" et ");
     const hasBudget = parentalHelp(life, family);
-    const canAcceptCar = !transport || transport.kind === "bus" || transport.kind === "train";
+    const canAcceptCar = state.long?.licenses?.includes("b") && (!transport || transport.kind === "bus" || transport.kind === "train");
     if (hasBudget && (family.means === "affluent" || family.means === "veryAffluent") && family.bond >= 67 && life.age <= 35
       && canAcceptCar && !state.birthdayCarReceived && parentDraw < 9) {
       gifts.push({ from, description: "une voiture offerte, avec les frais d’usage à prévoir", car: true });
