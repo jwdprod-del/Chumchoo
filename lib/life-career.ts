@@ -52,12 +52,13 @@ export function firstOccupation(seed: number, previous?: string): Offer {
 }
 
 export function canApply(life: Life, career: Career, role: Occupation) {
+  if (life.jobId === role.id) return true;
   const permit = requiredLicense(role);
-  if (life.jobId === role.id || career.qualifications.includes(role.id)) return true;
+  if (permit) return Boolean(life.adult?.long?.licenses?.includes(permit));
+  if (career.qualifications.includes(role.id)) return true;
   const practice = requiredPractice(role);
   if (practice) return (life.adult?.practice?.levels[practice.discipline] ?? 0) >= practice.level;
-  return Boolean(permit ? life.adult?.long?.licenses?.includes(permit)
-    : !role.qualified);
+  return !role.qualified;
 }
 
 export function vacancies(life: Life, state: AdultLife, eligibleOnly = false) {
