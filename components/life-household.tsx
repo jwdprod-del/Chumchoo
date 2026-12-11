@@ -1,20 +1,29 @@
-import type { Pet } from "../lib/life-adult";
-import { petCatalog } from "../lib/life-pets";
+import type { AdultLife, Pet } from "../lib/life-adult";
+import { petCatalog, petTimeline } from "../lib/life-pets";
+import { weeksPerYear } from "../lib/life-calendar";
 import { alcoholLabel, childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
 import { LifeFamilyPhoto } from "./life-family-photo";
+import { PropertyPhoto } from "./life-property";
+import { propertyName } from "../lib/life-property";
+import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }: {
+export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, onNamePet, onProperty }: {
   life: LongLife; week: number; pet?: Pet; seed: number; onNameChild: (child: Child) => void; onNamePet: (pet: Pet) => void;
+  memorial?: AdultLife["petMemorial"];
+  onProperty?: () => void;
 }) {
   const { transport, home, children, arrival, care } = life;
   const petInfo = pet ? petCatalog[pet.kind] : undefined;
+  const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
   const childPhotos = new Set<number>();
   return <section className="social-panel" aria-label="Famille et quotidien">
     <h3>Famille et quotidien</h3>
     <div className="social-slots">
       {children.map(child => {
         const age = childAge(child, week);
+        const level = schoolLevel(age);
+        const result = schoolScore(child, seed);
         let photo = hash(seed ^ child.born) % 8;
         while (childPhotos.has(photo)) photo = (photo + 1) % 8;
         childPhotos.add(photo);
@@ -23,7 +32,8 @@ export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }:
             <span><strong>{child.name}</strong><small>{age === 0 ? "Bébé" : age + " ans"}</small></span></summary>
           <div className="social-slot-body">
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
-            {age >= 3 && age < 18 && <p className="hint">{child.privateSchool ? "École privée" : "École publique"}</p>}
+            {level && <p className="hint">{level} · {child.privateSchool ? "École privée" : "École publique"}</p>}
+            {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}
             <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>
           </div>
         </details>;
@@ -37,8 +47,20 @@ export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }:
         <div>
           <strong>{pet.name ?? petInfo.label}</strong>
           <small>{pet.name ? petInfo.label : "Animal de compagnie"} · Santé {pet.health}/100</small>
+          <small>{petAge ? petAge + " ans" : "Moins d’un an"}</small>
           <small>{petInfo.equipment} · {petInfo.monthly} €/mois</small>
           <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>
+        </div>
+      </div>}
+      {!pet && memorial && <div className="social-slot social-empty household-pet">
+        <p>En souvenir de <strong>{memorial.name}</strong>{memorial.oldAge ? " · Parti de vieillesse" : ""}</p>
+      </div>}
+      {home && <div className="social-slot household-property">
+        <PropertyPhoto cell={home.listing ?? 4} title={propertyName(home)}/>
+        <div>
+          <strong>{propertyName(home)}</strong>
+          <small>{home.remaining ? "Propriétaire · " + home.remaining + " mensualités de prêt" : "Propriétaire sans prêt"}</small>
+          {onProperty && <button type="button" className="text-button hint" onClick={onProperty}>Gérer mon bien</button>}
         </div>
       </div>}
     </div>
@@ -48,7 +70,6 @@ export function LifeHousehold({ life, week, pet, seed, onNameChild, onNamePet }:
       <div><dt>Tabac</dt><dd>{life.tobacco ? "Consommation active" : "Aucune habitude"}</dd></div>
       <div><dt>Alcool</dt><dd>{alcoholLabel(life.alcohol)}</dd></div>
       {transport && <div><dt>Transport</dt><dd>{transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
-      {home && <div><dt>Immobilier</dt><dd>{home.remaining ? "Propriétaire · " + home.remaining + " mensualités de prêt" : "Propriétaire sans prêt"}</dd></div>}
       {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
       {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}
       {life.yetiFriend && <div><dt>Ami de voyage</dt><dd>Le Yéti</dd></div>}

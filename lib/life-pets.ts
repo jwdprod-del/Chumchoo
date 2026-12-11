@@ -1,3 +1,7 @@
+import { weeksPerYear } from "./life-calendar";
+import { hash } from "./life-social";
+import type { Pet } from "./life-adult";
+
 export const petCatalog = {
   chat: { article: "un", label: "Chat", adoption: 95, equipment: "Bac à litière et caisse", setup: 0, monthly: 28, cell: 3 },
   chien: { article: "un", label: "Chien", adoption: 180, equipment: "Panier et matériel de promenade", setup: 0, monthly: 52, cell: 0 },
@@ -12,6 +16,26 @@ export const petCatalog = {
 
 export type PetKind = keyof typeof petCatalog;
 export const petKinds = Object.keys(petCatalog) as PetKind[];
+
+const lifespans: Record<PetKind, [number, number]> = {
+  chat: [12, 17], chien: [10, 15], lapin: [8, 12], oiseau: [6, 12], poisson: [10, 20],
+  tortue: [20, 30], serpent: [15, 20], lézard: [5, 10], araignée: [1, 2],
+};
+
+export function petTimeline(pet: Pet, seed: number, week: number) {
+  const adopted = pet.portraitSeed ?? week;
+  const random = hash(seed ^ Math.imul(adopted + 1, 52571) ^ Math.imul(petKinds.indexOf(pet.kind) + 1, 52579));
+  const [min, max] = lifespans[pet.kind];
+  const born = pet.born ?? adopted - random % Math.max(1, Math.floor(min * weeksPerYear * .27));
+  const lifespan = min * weeksPerYear + hash(random ^ 52583) % ((max - min) * weeksPerYear + 1);
+  return { born, deathWeek: pet.deathWeek ?? born + lifespan };
+}
+
+export function petFarewellCost(kind: PetKind) {
+  if (kind === "chien" || kind === "chat") return 92;
+  if (kind === "poisson" || kind === "araignée") return 12;
+  return 38;
+}
 
 export function petNamePrompt(kind: PetKind) {
   return "Donne un nom à " + (petCatalog[kind].article === "une" ? "ta " : "ton ") + kind;

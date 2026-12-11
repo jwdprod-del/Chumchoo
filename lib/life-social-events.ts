@@ -149,7 +149,7 @@ export function socialEvent(context: AdultContext) {
   const canMeetPartner = !partner && !recent.includes("romance");
   const canMeetFriend = friends.length < 3 && !recent.slice(0, 4).includes("friend-meeting");
   const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");
-  if (friends[0]) {
+  if (friends[0] && state.justice?.case?.stage !== "investigation") {
     const risky = riskyInvitation(context, social, friends[0]);
     if (risky) return risky;
   }

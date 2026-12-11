@@ -311,6 +311,23 @@ dialog::backdrop { background: #24213b77; }
 .life-family-photo-animaux { background-image: url("/images/chumchoo-portraits-animaux.webp"); background-size: 300% 300%; }
 .life-family-photo-nouveaux-animaux { background-image: url("/images/chumchoo-portraits-nouveaux-animaux.webp"); background-size: 300% 200%; }
 .household-pet { grid-column: 1 / -1; }
+.property-photo { aspect-ratio: 1; background: #e8ddff url("/images/chumchoo-immobilier.webp") no-repeat; background-size: 400% 300%; }
+.household-property { grid-column: 1 / -1; display: flex; align-items: center; gap: .65rem; padding: .5rem; }
+.household-property .property-photo { width: 4.5rem; flex: none; border-radius: .45rem; }
+.household-property small { display: block; }
+.household-property .hint { margin: 0; }
+.property-market { width: min(940px, calc(100% - 24px)); }
+.property-market-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .2rem .8rem; }
+.property-market-body { padding: .85rem; }
+.property-sale { margin-bottom: .85rem; }
+.property-sale h3 { margin-top: 0; }
+.property-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr)); gap: .8rem; }
+.property-listing { padding: 0; overflow: hidden; }
+.property-details { padding: .85rem; }
+.property-details h3 { margin-top: 0; }
+.property-details p { margin: .25rem 0; }
+.property-details .actions { margin-top: .75rem; }
+.property-price { font-size: 1.15rem; font-weight: 800; }
 .social-slot strong { overflow-wrap: anywhere; }
 .household-pet .hint { margin: 0; }
 .life-name-actions { margin-top: 1rem; }

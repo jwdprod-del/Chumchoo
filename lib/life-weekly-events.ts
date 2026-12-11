@@ -1,12 +1,13 @@
 import { budgetSurprise } from "./life-budget-surprises";
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
-import { familyFor, livingParents, parentalHelp } from "./life-family";
+import { availableParents, familyFor, livingParents, parentalHelp } from "./life-family";
 import { longState, retirementAge } from "./life-long";
-import { longEvent } from "./life-long-events";
-import { justiceEvent } from "./life-justice";
+import { childArrival, longEvent } from "./life-long-events";
+import { inCustody, justiceEvent, repeatRiskyInvitation } from "./life-justice";
+import { luckEvent } from "./life-luck";
 import type { AdultLife, Pet, Trip } from "./life-adult";
-import { petCatalog, petKinds } from "./life-pets";
+import { petCatalog, petFarewellCost, petKinds } from "./life-pets";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { socialEvent } from "./life-social-events";
 
@@ -140,7 +141,7 @@ function animalCare(pet: Pet, context: AdultContext) {
     pay("Prendre une consultation de base", 76, "Le vétérinaire assure les premiers soins et te propose de surveiller son état.", { essential: true, resolve: () => ({ pet: { ...pet, health: 68 }, label: "Vétérinaire · consultation" }) }),
     decide("Attendre sans faire soigner l’animal", "L’état de ton animal continue de se dégrader.", {
       resolve: () => pet.health <= 28
-        ? { pet: null, cost: 92, label: "Crémation de l’animal", note: "Ton animal n’a pas survécu. Le coût de la crémation est inscrit dans le budget.", well: -16 }
+        ? { pet: null, cost: petFarewellCost(pet.kind), label: "Derniers soins et adieu", note: "Ton animal n’a pas survécu. Les frais liés à son départ sont inscrits dans le budget.", well: -16 }
         : { pet: { ...pet, health: pet.health - 28 }, well: -5 },
     }));
 }
@@ -188,10 +189,10 @@ function parentsEvent(context: AdultContext) {
   const names = parents.map(parent => parent.name).join(" et ");
   const alone = parents.length === 1;
   const help = parentalHelp(life, family) && life.cash < 0;
-  const amount = family.means === "affluent" ? 220 : family.means === "middle" ? 75 : 20;
+  const amount = family.means === "veryAffluent" ? 440 : family.means === "affluent" ? 220 : family.means === "middle" ? 75 : 20;
   return event("family-contact", "Des nouvelles de la famille", names + (alone ? " prend" : " prennent") + " de tes nouvelles. Tu peux entretenir le lien ou parler de ton budget.",
     decide("Prendre le temps de discuter", "Vous échangez et le lien familial se renforce.", { resolve: () => ({ family: { ...family, bond: Math.min(100, family.bond + 9) } }) }),
-    ...(help ? [decide("Demander un coup de pouce", names + (alone ? " te donne " : " te donnent ") + amount + " € pour ce mois-ci.", {
+    ...(help ? [decide("Demander un coup de pouce", "Tu reçois " + amount + " € pour ce mois-ci.", {
       resolve: () => ({ income: amount, label: "Aide ponctuelle des parents" }),
     })] : []),
     decide("Remettre la conversation à plus tard", "Tu gardes ton temps cette semaine. Le lien familial se relâche un peu.", {
@@ -203,12 +204,15 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
   if (week === 0) return installation;
+  if (inCustody(state) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
   const judicial = justiceEvent(context);
   if (judicial) return judicial;
   const unexpected = earlyLifeEnding(context);
   if (unexpected) return unexpected;
   const interrupt = longEvent(context, true);
   if (interrupt) return interrupt;
+  const proposal = repeatRiskyInvitation(context);
+  if (proposal) return proposal;
   const reply = careerReply(context);
   if (reply) return reply;
   const continuation = storyFollowUp(context);
@@ -217,6 +221,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (trip?.due === month && week % 4 === 1) return travelReview(trip);
   const surprise = budgetSurprise(context);
   if (surprise) return surprise;
+  const luckyBreak = luckEvent(context);
+  if (luckyBreak) return luckyBreak;
   if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
   if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
   if (pet && pet.health <= 60 && !recent.slice(0, 1).includes("pet-sick")) return animalCare(pet, context);
@@ -233,7 +239,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (relationship) return relationship;
   const pool = [...everyday, ...incidents, routine, drinks];
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
-  if (!trip) pool.push(holidays(month, livingParents(life).length > 0));
+  if (!trip) pool.push(holidays(month, availableParents(life).length > 0));
   if (!pet) pool.push(adoption);
   if (!retired && work.status === "working") pool.push(promotion);
   const candidates = pool.filter(item => !recent.includes(item.id));

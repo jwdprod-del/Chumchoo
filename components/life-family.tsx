@@ -1,4 +1,4 @@
-import { familyFor, familyLabels, familySituations, parentalHelp } from "../lib/life-family";
+import { familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
 import { ageAtWeek } from "../lib/life-calendar";
 import type { Life } from "../lib/life-game";
 import { LifeFamilyPhoto } from "./life-family-photo";
@@ -24,6 +24,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
             <strong>{parent.name}</strong>
             <span>{label}{status ? " · " + status : ""}</span>
             <span>{parent.occupation}</span>
+            {parent.incarcerated && <span>En prison</span>}
             <span>{familyLabels[parent.means]}</span>
           </div>
         </li>;
@@ -47,7 +48,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
     <dl className="game-budget">
       <div><dt>Milieu familial</dt><dd>{familyLabels[family.means]}</dd></div>
       {situation !== "orphan" && <div><dt>Lien avec la famille</dt><dd>{family.bond}/100</dd></div>}
-      <div><dt>Aide des parents</dt><dd>{parentalHelp(life, family) ? "Possible" : "Non disponible"}</dd></div>
+      <div><dt>Aide des parents</dt><dd>{parentalHelpLabel(life, family)}</dd></div>
     </dl>
   </section>;
 }

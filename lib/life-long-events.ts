@@ -2,6 +2,7 @@ import { ageAtWeek, birthDateFor } from "./life-calendar";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { childAge, lastAge, longState, retirementAge, transportPlans, type Transport } from "./life-long";
 import { sharesHousehold } from "./life-social";
+import { childInteraction } from "./life-school";
 
 const wait = decide("Reporter cette décision", "Tu conserves ta situation actuelle pour le moment.");
 
@@ -54,7 +55,7 @@ function parenthood(context: AdultContext) {
     decide("Attendre ou garder une vie sans enfant", "Votre foyer reste tel qu’il est aujourd’hui."));
 }
 
-function arrival(context: AdultContext) {
+export function childArrival(context: AdultContext) {
   const { state } = context;
   const long = longState(state.long);
   const welcome = (name: string) => ({ children: [...long.children, { name, born: state.week }], arrival: undefined });
@@ -83,25 +84,16 @@ function childEvent(context: AdultContext) {
     "Compare les frais de cantine et de scolarité sur le budget mensuel.",
     decide("Choisir l’école publique · 40 €/mois simulés", "La cantine et les frais scolaires entrent au bilan.", { resolve: () => update({ privateSchool: false }) }),
     decide("Choisir l’école privée · 205 €/mois simulés", "La scolarité et la cantine entrent au bilan.", { resolve: () => update({ privateSchool: true }) }));
+  const interaction = childInteraction(context, child);
+  if (interaction) return interaction;
   return event("child-clothes", "Les affaires de " + child.name + " deviennent trop petites", "Le budget de la semaine doit couvrir des vêtements ou des fournitures.",
     pay("Acheter du neuf", 62, "Tu prends des affaires neuves pour ton enfant."),
     pay("Acheter d’occasion ou réutiliser", 18, "Tu couvres les besoins avec un achat moins coûteux.", { essential: true }));
 }
 
-function homeEvent(context: AdultContext) {
-  const down = 4500;
-  const cash = context.life.cash;
-  const price = 92000;
-  const payment = 512;
-  const rentable = context.state.work.status === "working" || sharesHousehold(context.state.social?.partner);
-  return event("home-purchase", "Un logement à acheter", "Le bien coûte 92 000 € dans la simulation. La banque du jeu étudie les revenus et l’apport. En devenant propriétaire, tu remplaces ton loyer par les charges et, si tu empruntes, une mensualité.",
-    ...(cash >= price ? [pay("Acheter comptant", price, "Tu deviens propriétaire sans prêt.", { resolve: () => ({ long: { home: { price, payment: 0, remaining: 0 } } }) })] : []),
-    ...(cash >= down && rentable ? [pay("Verser l’apport et souscrire le prêt", down, "Le prêt et les charges du propriétaire apparaîtront dans le bilan. Ton ancien loyer est supprimé.", {
-      detail: payment + " €/mois pendant 240 mois · 95 €/mois de charges de propriétaire",
-      resolve: () => ({ long: { home: { price, remaining: 240, payment } }, label: "Apport immobilier" }),
-    })] : []),
-    decide("Rester en location", cash < down ? "Ton apport disponible est inférieur à 4 500 €. Tu conserves la location." : "Tu conserves ton loyer et ta trésorerie."));
-}
+const housingNews = event("home-purchase", "De nouvelles annonces dans ta ville",
+  "Tu peux consulter les annonces immobilières pour comparer les prix, préparer ton apport ou envisager de déménager.",
+  decide("Continuer ma semaine", "Les annonces restent disponibles dans ton espace de jeu."));
 
 function lifestyle(context: AdultContext) {
   const long = longState(context.state.long);
@@ -158,7 +150,7 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
   const long = longState(state.long);
   const { week, recent, trip } = state;
   if (interruptsOnly) {
-    if (long.arrival !== undefined && long.arrival <= week) return arrival(context);
+    if (long.arrival !== undefined && long.arrival <= week) return childArrival(context);
     const later = laterLife(context);
     if (later) return later;
     if (long.transport?.lease && long.transport.remaining === 0) return transportEvent(long.transport);
@@ -180,7 +172,7 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
     }),
     decide("Garder la carte en souvenir", "Tu la poses sur le frigo entre deux factures.", { well: 3 })));
   if (!long.transport || long.transport.remaining <= 0) candidates.push(transportEvent(long.transport));
-  if (!long.home && !long.care && life.age < retirementAge) candidates.push(homeEvent(context));
+  if (long.care !== "residence" && !recent.includes("home-purchase") && week > 12 && draw(6863) < .045) return housingNews;
   if (sharesHousehold(state.social?.partner) && long.children.length < 5 && long.arrival === undefined && life.age < 55) candidates.push(parenthood(context));
   const school = childEvent(context);
   if (school) candidates.push(school);

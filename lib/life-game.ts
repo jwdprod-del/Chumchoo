@@ -7,12 +7,14 @@ import type { AdultLife } from "./life-adult";
 import { localNames, traditionalNames } from "./life-names";
 import { newLandscape, type Landscape } from "./life-landscape";
 import { fallbackOrigins, type LifeOrigin } from "./life-origin";
+import { luckFromSeed, type Luck } from "./life-luck";
 
 export const startingAge = 18;
 export { lastAge } from "./life-long";
 
 export type Life = {
   seed: number;
+  luck?: Luck;
   name: string;
   companion?: string;
   areaNames?: string[];
@@ -71,7 +73,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   const occupation = firstOccupation(seed, previous?.jobId);
   const life: Life = {
-    seed, name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
+    seed, luck: luckFromSeed(seed), name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
     job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
     age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash: 80 + 20 * draw(5),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),

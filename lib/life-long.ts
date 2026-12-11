@@ -1,4 +1,5 @@
 import type { Entry } from "./life-adult";
+import { mortgageMonth } from "./life-property";
 
 export const retirementAge = 65;
 export const lastAge = 105;
@@ -13,8 +14,8 @@ export const transportPlans = {
 };
 
 export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean };
-export type Child = { name: string; born: number; privateSchool?: boolean; unwell?: boolean };
-export type Home = { remaining: number; payment: number; price: number };
+export type Child = { name: string; born: number; privateSchool?: boolean; unwell?: boolean; schoolScore?: number };
+export type Home = { remaining: number; payment: number; price: number; listing?: number; upkeep?: number; balance?: number };
 export type LongLife = {
   clothes: number;
   warnedAt?: number;
@@ -64,10 +65,11 @@ export function extendedCharges(long: LongLife, week: number): { entries: Entry[
     }
   }
   if (home) {
-    charge("Entretien et charges de propriétaire", 95);
+    if (care !== "residence") charge("Entretien et charges de propriétaire", home.upkeep ?? 95);
     if (home.remaining > 0) {
-      charge("Mensualité du prêt immobilier", home.payment);
-      next.home = { ...home, remaining: home.remaining - 1 };
+      const { payment, nextHome } = mortgageMonth(home);
+      charge("Mensualité du prêt immobilier", payment);
+      next.home = nextHome;
     }
   }
   const minors = long.children.filter(child => childAge(child, week) < 18);

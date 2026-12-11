@@ -2,15 +2,18 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
-import { adultState, advanceQuietWeeks, calendar, canAdvanceQuietly, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
+import { adultState, advanceCustody, advanceQuietWeeks, calendar, canAdvanceQuietly, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
+import { PropertyMarket } from "./life-property";
+import { tradeProperty } from "../lib/life-property";
 import { petNamePrompt } from "../lib/life-pets";
-import { inCustody, reentryPenalty } from "../lib/life-justice";
+import { inCustody, reentryPenalty, sentenceLength, stopRiskyPath } from "../lib/life-justice";
+import { hasLuck } from "../lib/life-luck";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
 import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
 import { LifeFamily } from "./life-family";
@@ -46,6 +49,7 @@ export function LifeGame() {
   const [careerOpen, setCareerOpen] = useState(false);
   const [budgetMessage, setBudgetMessage] = useState("");
   const [nameDialog, setNameDialog] = useState<NameDialog>();
+  const [propertyOpen, setPropertyOpen] = useState(false);
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -92,6 +96,7 @@ export function LifeGame() {
   const long = longState(adult.long);
   const retired = life.age >= retirementAge;
   const detained = inCustody(adult);
+  const justiceFile = adult.justice?.case;
   const last = life.journal.find(entry => entry.week !== undefined);
   const origin = originLabel(life.countryCode ?? "FR");
   let ending = "Le parcours du personnage prend fin. Son journal retrace les choix qui ont compté.";
@@ -148,8 +153,14 @@ export function LifeGame() {
           {event && <button className={life.cash < 0 || (statement?.closing ?? 0) < 0 ? "button primary" : "button outline"}
             disabled={pending} onClick={() => setReview(true)}>Réviser mes dépenses</button>}
           {event && !retired && !detained && <button className="button outline" disabled={pending} onClick={() => setCareerOpen(true)}>Métiers et formations</button>}
+          {event && !detained && <button className="button outline" disabled={pending} onClick={() => setPropertyOpen(true)}>Annonces immobilières</button>}
         </div>
         {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
+        {event && justiceFile?.stage === "investigation" && adult.week < justiceFile.due && <button className="button outline" onClick={() => {
+          if (!window.confirm("Couper les ponts et arrêter ces activités ?")) return;
+          save(stopRiskyPath(life, adult));
+          setBudgetMessage("Tu coupes les ponts. Cette histoire est terminée.");
+        }}>Couper les ponts avec {justiceFile.contact?.name ?? "ce contact"}</button>}
         {birthday && <div className="game-birthday"><strong>Anniversaire de {life.name}</strong><p>Cette semaine, tes proches peuvent penser à toi. Les cadeaux éventuels apparaîtront après ton choix.</p></div>}
         <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{event?.title ?? "Bilan de cette vie"}</h2>
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
@@ -166,6 +177,19 @@ export function LifeGame() {
               </button>;
             })}
           </div>
+          {detained && justiceFile && (event.id === "justice-custody" || event.id === "justice-separation") && <div className="life-fast-forward">
+            <button type="button" className="button outline" onClick={() => {
+              const next = advanceCustody(life);
+              const elapsed = adultState(next).week - adult.week;
+              if (!elapsed) return;
+              focusTurn.current = true;
+              const separated = adult.social?.partner && (!adultState(next).social?.partner || adultState(next).social?.partner?.status === "separated");
+              setBudgetMessage(sentenceLength(elapsed) + " écoulés. Solde " + money(next.cash) + " (" + (next.cash - life.cash > 0 ? "+" : "") + money(next.cash - life.cash) + ")."
+                + (separated ? " Ton couple s’est séparé pendant la peine." : ""));
+              save(next);
+            }}>Passer le reste de la peine · {sentenceLength(justiceFile.due - adult.week)}</button>
+            <p className="hint">Les semaines, les dépenses et les changements dans ta vie continuent pendant la peine.</p>
+          </div>}
           {canAdvanceQuietly(life, event) && <div className="life-fast-forward">
             <button className="button outline" disabled={pending} onClick={fastForward}>Avancer jusqu’au prochain événement important</button>
             <p className="hint">Les semaines tranquilles passent sans achat facultatif.</p>
@@ -198,7 +222,10 @@ export function LifeGame() {
     <aside className="card game-profile">
       <div className="game-identity"><LifePortrait seed={life.seed}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <SelfProfile person={life}/>
-      <dl className="game-budget"><div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div></dl>
+      <dl className="game-budget">
+        <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
+        <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
+      </dl>
       <LifeFamily life={life} week={adult.week}/>
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
@@ -218,7 +245,8 @@ export function LifeGame() {
         <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
-      <LifeHousehold life={long} week={adult.week} pet={adult.pet} seed={life.seed}
+      <LifeHousehold life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
+        onProperty={event && !detained ? () => setPropertyOpen(true) : undefined}
         onNameChild={child => setNameDialog({
           title: "Modifier le prénom de l’enfant", label: "Prénom de l’enfant", initial: child.name,
           onSave: name => save({ ...life, adult: { ...adult, long: {
@@ -254,5 +282,12 @@ export function LifeGame() {
         setNameDialog(undefined);
         nameDialog.onSave(name);
       }}/>}
+    {propertyOpen && <PropertyMarket life={life} onClose={() => setPropertyOpen(false)} onTrade={action => {
+      const next = tradeProperty(life, adult, long, action);
+      if (next === life) return;
+      save(next);
+      setPropertyOpen(false);
+      setBudgetMessage(action.kind === "sell" ? "Bien vendu. Tu peux choisir un autre logement." : "Achat enregistré. Ton bien figure dans ta fiche personnage.");
+    }}/>}
   </div>;
 }
