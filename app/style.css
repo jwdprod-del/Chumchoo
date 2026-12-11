@@ -448,3 +448,14 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
   .game-stage .game-turn { padding: .45rem .65rem; }
   .game-turn > h2 { font-size: 1.15rem; }
 }
+
+.weekly-event-dialog { position: relative; inset: auto; margin: 0 auto; max-width: 100%; max-height: 100%; box-shadow: 0 8px 26px #29213f22; }
+.week-notice { max-height: calc(100dvh - 16px); }
+.week-notice h2 { font-size: clamp(1.15rem, 4vw, 1.65rem); margin: 0 0 .45rem; }
+.week-notice > p { margin: 0 0 .6rem; }
+.week-notice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.travel-photo { display: block; aspect-ratio: 1; background: #e8ddff url("/images/chumchoo-voyages.webp") no-repeat; background-size: 500% 200%; border-radius: .55rem; max-width: 8rem; margin-bottom: .45rem; }
+.market-filter { display: grid; gap: .35rem; margin: .75rem 0; }
+.property-photo { display: block; }
+.home-inventory-photo { flex: 0 0 auto; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: .45rem; }
+.home-inventory-photo:hover { outline: 2px solid #6b3cd2; }

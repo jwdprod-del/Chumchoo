@@ -31,6 +31,7 @@ export type LongLife = {
   transport?: Transport;
   home?: Home;
   rental?: string;
+  furniture?: number[];
   personalLoans?: PersonalLoan[];
   custody?: Custody[];
   allowance?: Allowance;

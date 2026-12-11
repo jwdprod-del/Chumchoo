@@ -22,7 +22,7 @@ export function careAction(life: Life, state: AdultLife, action: Care) {
     : needs.rested === state.week || needs.sleep >= 100 && needs.energy >= 100) return life;
   const cost = action === "eat" && life.cash - mealCost >= -350 ? mealCost : 0;
   const spend = cost ? [...state.spend, { label: "Repas supplémentaire", amount: -cost }] : state.spend;
-  return { ...life, cash: life.cash - cost, adult: { ...state, needs: recoverNeeds(needs, state.week, action), spend } };
+  return { ...life, cash: life.cash - cost, well: clamp(life.well + (action === "rest" ? 6 : 4)), adult: { ...state, needs: recoverNeeds(needs, state.week, action), spend } };
 }
 
 export function needsWeek(state: AdultLife, restedVacation: boolean, detained: boolean, practicing: boolean, care?: Care) {

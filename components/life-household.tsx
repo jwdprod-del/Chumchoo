@@ -16,10 +16,11 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onNamePet, onPlacePet, onProperty }: {
+export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onNamePet, onPlacePet, onProperty, onInventory }: {
   life: LongLife; week: number; pet?: Pet; seed: number; country?: string; rent: number; startsAtMotel?: boolean; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
+  onInventory: () => void;
   onPlacePet?: () => void;
 }) {
   const { transport, home, children, arrival, care } = life;
@@ -82,10 +83,13 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
     <section aria-label="Logement actuel">
       <h4>Logement actuel</h4>
       <div className="social-slot household-property">
-        {atMotel && care !== "residence" ? <MotelImage/> : <PropertyPhoto cell={housingCell} title={title}/>}
+        <button type="button" className="home-inventory-photo" onClick={onInventory} aria-label={"Voir les équipements de " + title}>
+          {atMotel && care !== "residence" ? <MotelImage/> : <PropertyPhoto cell={housingCell} title={title}/>}
+        </button>
         <div>
           <strong>{title}</strong>
           <small>{care === "residence" ? "Résidence de retraite" : home ? "Propriétaire" : "Locataire · " + euros.format(rent) + "/mois"}</small>
+          <button type="button" className="text-button hint" onClick={onInventory}>Voir les équipements</button>
           {onProperty && <button type="button" className="text-button hint" onClick={onProperty}>Gérer mes logements</button>}
         </div>
       </div>

@@ -13,7 +13,7 @@ const money = (amount: number) => euros.format(amount);
 export function PropertyPhoto({ cell, title }: { cell: number; title: string }) {
   const expansion = cell >= 12;
   const index = expansion ? cell - 12 : cell;
-  return <div className={"property-photo" + (expansion ? " property-photo-expansion" : "")} role="img" aria-label={"Photo · " + title} style={{
+  return <span className={"property-photo" + (expansion ? " property-photo-expansion" : "")} role="img" aria-label={"Photo · " + title} style={{
     backgroundPosition: `${index % 4 * (100 / 3)}% ${Math.floor(index / 4) * (expansion ? 100 : 50)}%`,
   }}/>;
 }

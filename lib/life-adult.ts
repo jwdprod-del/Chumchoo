@@ -1,3 +1,4 @@
+import { homeComfort } from "./life-furniture";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import { parseLotteryNumbers } from "./life-lottery";
@@ -17,7 +18,7 @@ import { startAtAdultAge, startingAge, type Life } from "./life-game";
 import { adultEvents } from "./life-weekly-events";
 import { petCatalog, petFarewellCost, petTimeline, type PetKind } from "./life-pets";
 import { inCustody, type Justice } from "./life-justice";
-import { tripRecovery, vacationInProgress, type Trip } from "./life-holidays";
+import { vacationRecovery, vacationInProgress, type Trip } from "./life-holidays";
 import { custodyAfterSeparation, familySupport } from "./life-support";
 import { needsFor, needsWeek, type Needs } from "./life-needs";
 import { practiceWeek, skillBonus, type Practice } from "./life-training";
@@ -227,15 +228,16 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const trip = effect?.trip === null ? undefined : effect?.trip ?? state.trip;
   const onVacation = !frozen && !effect?.ended && vacationInProgress(trip, state.week);
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
-  const recovered = onVacation && returning && trip ? tripRecovery(trip) : 0;
+  const recovered = onVacation && returning && trip ? vacationRecovery(trip) : undefined;
   const baseNeeds = inAdventure || onVacation ? needsFor(state) : needsWeek(state, false, frozen, Boolean(state.practice?.focus), choice.care);
-  const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered),
-    energy: score(baseNeeds.energy + recovered), hardWeeks: 0 } : baseNeeds;
+  const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),
+    energy: score(baseNeeds.energy + recovered.energy), sleep: score(baseNeeds.sleep + recovered.sleep), hardWeeks: 0 } : baseNeeds;
   const practice = practiceWeek(state.practice, frozen ? 0 : needs.energy, life.ties >= 85 && hasActiveRelationships(previousSocial));
   const collapsed = !inAdventure && !onVacation && needs.energy === 0;
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0) - (onVacation ? 8 : 0));
-  const well = recovered === 100 ? 100 : onVacation ? score(life.well + recovered) : score(life.well + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
+  const homeBonus = frozen ? 0 : Math.floor(homeComfort(state.long?.furniture ?? []) / 20);
+  const well = onVacation ? score(life.well + (recovered?.health ?? 0)) : score(life.well + homeBonus + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
   const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
@@ -268,7 +270,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const karmaChange = (adult.karma ?? 0) - (state.karma ?? 0);
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
   if (karmaChange) note += " Karma " + (karmaChange > 0 ? "+" : "") + karmaChange + ".";
-  if (onVacation && returning) note += " Le séjour se termine. " + (recovered === 100 ? "Santé, énergie et nourriture sont à 100." : "+" + recovered + " en santé, énergie et nourriture, dans la limite de 100.");
+  if (recovered) note += " Retour de vacances. Santé +" + recovered.health + ", sommeil +" + recovered.sleep
+    + ", énergie +" + recovered.energy + " et nourriture +" + recovered.food + ", dans la limite de 100.";
   if (oldPet) note += " " + petName + " est mort de vieillesse." + (frozen ? "" : " Les frais liés à son départ figurent dans ton bilan.");
   if (practice.milestone) note += " Entraînement · " + practice.milestone + ".";
   if (completed) note += " " + completed.note;
@@ -361,8 +364,7 @@ export function advanceVacation(life: Life) {
   let next = life;
   for (let count = 0; count < 3; count++) {
     const before = adultState(next);
-    const needs = needsFor(before);
-    if (before.ended || next.age >= lastAge || needs.food <= 15 || needs.sleep <= 15) break;
+    if (before.ended || next.age >= lastAge) break;
     const scene = situation(next);
     if ((scene.id !== "holiday-start" && scene.id !== "holiday-week") || choiceBlocked(next, scene.options[0])) break;
     const advanced = takeWeek(next, 0);

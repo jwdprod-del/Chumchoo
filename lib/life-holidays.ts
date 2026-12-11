@@ -3,9 +3,11 @@ import { decide, event, pay } from "./life-weekly-choice";
 import { weeksPerMonth } from "./life-calendar";
 import { availableParents } from "./life-family";
 
+export type TripRecovery = { health: number; sleep: number; energy: number; food: number };
+
 export type Trip = {
   name: string; due: number; transport: number; stay: number; other: number;
-  weeks?: 2 | 3; reviewed?: boolean; returns?: number;
+  weeks?: 2 | 3; reviewed?: boolean; returns?: number; departWeek?: number; recovery?: TripRecovery;
 };
 
 const localBreak = { name: "Camping près de chez moi · bus", transport: 32, lodging: 38, daily: 70 };
@@ -33,9 +35,14 @@ export function tripRecovery(trip: Trip) {
   return price >= 1100 ? 100 : price >= 750 ? 50 : price >= 400 ? 25 : 10;
 }
 
-function recoveryLabel(trip: Trip) {
-  const recovery = tripRecovery(trip);
-  return recovery === 100 ? "Santé, énergie et nourriture à 100" : "+" + recovery + " en santé, énergie et nourriture";
+export function vacationRecovery(trip: Trip): TripRecovery {
+  const points = tripRecovery(trip);
+  return trip.recovery ?? { health: points, sleep: points, energy: points, food: points };
+}
+
+export function recoveryLabel(trip: Trip) {
+  const { health, sleep, energy, food } = vacationRecovery(trip);
+  return "Santé +" + health + " · Sommeil +" + sleep + " · Énergie +" + energy + " · Nourriture +" + food;
 }
 
 export function vacationInProgress(trip: Trip | undefined, week: number) {
@@ -65,7 +72,7 @@ export function holidayEvent({ state, month }: AdultContext) {
     "Semaine " + (tripWeeks(trip) - ((trip.returns ?? week) - week) + 1) + " sur " + tripWeeks(trip) + ". Tes dépenses habituelles continuent et tu profites du séjour.",
     decide("Prendre une semaine de repos", "Tu lèves le pied. La récupération du séjour sera appliquée au retour."),
     decide("Participer aux activités prévues", "Tu profites des activités déjà comprises dans ton budget.", { ties: 2 }));
-  if (trip.returns !== undefined || month < trip.due || month === trip.due && week % weeksPerMonth < 2) return;
+  if (trip.returns !== undefined || (trip.departWeek === undefined ? month < trip.due || month === trip.due && week % weeksPerMonth < 2 : week < trip.departWeek)) return;
   const duration = tripWeeks(trip);
   if (!trip.reviewed && trip.stay > 0) return event("travel-review", "Ton séjour approche",
     trip.name + " · " + duration + (duration === 1 ? " semaine" : " semaines") + ". Le budget prévu est de " + tripTotal(trip) + " €.",

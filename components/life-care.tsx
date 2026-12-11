@@ -22,19 +22,19 @@ export function LifeTimeline({ age, needs, onNeeds }: { age: number; needs: Need
   </div>;
 }
 
-export function NeedsPanel({ needs, week, cash, locked, onCare }: {
-  needs: Needs; week: number; cash: number; locked: boolean; onCare: (action: "eat" | "rest") => void;
+export function NeedsPanel({ needs, week, cash, locked, onCare, focusCare }: {
+  needs: Needs; week: number; cash: number; locked: boolean; focusCare?: "eat" | "rest"; onCare: (action: "eat" | "rest") => void;
 }) {
   const affordable = cash - mealCost >= -350;
   return <>
     <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{needs[key]}/100</dd></div>)}</dl>
     {(needs.food < 20 || needs.sleep < 20) && <p>Ton personnage manque de nourriture ou de sommeil. Pense à t’en occuper avant de poursuivre la semaine.</p>}
     <div className="game-choices">
-      <button className="button outline" disabled={locked || needs.ate === week || needs.food >= 100} onClick={() => onCare("eat")}>
+      <button className="button outline" autoFocus={focusCare === "eat"} disabled={locked || needs.ate === week || needs.food >= 100} onClick={() => onCare("eat")}>
         <span>{affordable ? "Préparer un repas · " + euros.format(mealCost) : "Cuisiner avec mes provisions"}
           <small className="game-choice-hint">+{mealRecovery} nourriture</small></span>
       </button>
-      <button className="button outline" disabled={locked || needs.rested === week || (needs.sleep >= 100 && needs.energy >= 100)} onClick={() => onCare("rest")}>
+      <button className="button outline" autoFocus={focusCare === "rest"} disabled={locked || needs.rested === week || (needs.sleep >= 100 && needs.energy >= 100)} onClick={() => onCare("rest")}>
         <span>Faire une pause et dormir<small className="game-choice-hint">+{sleepRecovery} sommeil · énergie à 100</small></span>
       </button>
     </div>

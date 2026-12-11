@@ -96,8 +96,8 @@ const incidents: WeeklyEvent[] = [
 ];
 
 const installation = event("install", "Équiper ton premier logement", "Tu viens d’emménager. Le logement est à toi pour la durée du bail, mais il te manque de quoi cuisiner et t’installer. Avec ton salaire et ton loyer déjà fixés, à toi de choisir comment t’équiper.",
-  pay("Trouver l’essentiel d’occasion", 85, "Tu équipes le logement avec de l’occasion.", { skills: 4 }),
-  pay("Tout acheter neuf", 310, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7 }),
+  pay("Trouver l’essentiel d’occasion", 85, "Tu équipes le logement avec de l’occasion.", { skills: 4, resolve: ({ state }) => ({ long: { furniture: [...new Set([...(state.long?.furniture ?? []), 0])] } }) }),
+  pay("Tout acheter neuf", 310, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7, resolve: ({ state }) => ({ long: { furniture: [...new Set([...(state.long?.furniture ?? []), 1])] } }) }),
   decide("Emprunter le nécessaire", "Tes proches te prêtent de quoi passer le premier mois.", { ties: 4 }));
 
 const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emploi. Les jours déjà travaillés compteront sur le bilan du mois. Ensuite, le simulateur peut verser une aide temporaire.",
@@ -175,6 +175,10 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (judicial) return judicial;
   const winningNumbers = lotteryResult(context);
   if (winningNumbers) return winningNumbers;
+  if (trip?.departWeek !== undefined && trip.returns === undefined) {
+    const departure = holidayEvent(context);
+    if (departure) return departure;
+  }
   const mission = investigationEvent(context);
   if (state.investigation && mission) return mission;
   const adventure = adventureEvent(context);
