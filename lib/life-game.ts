@@ -7,6 +7,8 @@ import type { AdultLife } from "./life-adult";
 import { localNames, traditionalNames } from "./life-names";
 import { newLandscape, type Landscape } from "./life-landscape";
 import { fallbackOrigins, type LifeOrigin } from "./life-origin";
+import { createPerson, generatedGender } from "./life-social";
+import { nameStyles, namesForStyle, type Gender } from "./life-identity";
 import { luckFromSeed, type Luck } from "./life-luck";
 
 export const startingAge = 18;
@@ -16,6 +18,7 @@ export type Life = {
   seed: number;
   luck?: Luck;
   name: string;
+  gender?: Gender;
   companion?: string;
   areaNames?: string[];
   landscape?: Landscape;
@@ -63,17 +66,17 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const { city, countryCode } = place;
   const classics = place.classics ?? traditionalNames[countryCode] ?? [];
   const areaNames = [...new Set([...(place.names ?? localNames[countryCode] ?? []), ...classics])];
-  const choices = areaNames.filter(candidate => candidate !== previous?.name && candidate !== (previous?.companion ?? previous?.friend));
-  const historical = classics.filter(candidate => choices.includes(candidate));
-  const available = choices.length >= 2 ? choices : [...areaNames];
-  const featured = draw(4) === 0 && historical.length ? historical : available;
+  const gender = generatedGender(seed);
+  const style = nameStyles[gender];
+  const exclusions = [previous?.name ?? "", previous?.companion ?? previous?.friend ?? ""];
+  const preferred = draw(4) === 0 && classics.length ? classics : areaNames;
+  const featured = namesForStyle(style, countryCode, preferred, exclusions);
   const name = featured[draw(featured.length)];
-  const companions = available.filter(candidate => candidate !== name);
-  const companion = companions[draw(companions.length)];
+  const companion = createPerson(seed ^ 73411, [...exclusions, name], areaNames, countryCode).name;
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   const occupation = firstOccupation(seed, previous?.jobId);
   const life: Life = {
-    seed, luck: luckFromSeed(seed), name, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
+    seed, luck: luckFromSeed(seed), name, gender, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
     job: occupation.title, jobId: occupation.occupation, pay: occupation.salary,
     age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash: 80 + 20 * draw(5),
     rent: 470 + 25 * draw(15), bills: 560 + 25 * draw(12),

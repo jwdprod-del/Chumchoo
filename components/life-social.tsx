@@ -1,26 +1,27 @@
+import { genderLabels } from "../lib/life-identity";
 import { courtshipLength } from "../lib/life-courtship";
 import { approachLabels, availableApproaches } from "../lib/life-approaches";
 import { socialTemperament } from "../lib/life-meetings";
 import { ageAtWeek, birthDateFor, birthdayLabel } from "../lib/life-calendar";
 import { friendBirthday } from "../lib/life-relatives";
-import { affinity, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
+import { adultPortrait, affinity, personGender, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { euros } from "./use-local";
 
-export function ContactPortrait({ person }: { person: Person }) {
-  const { portrait } = socialIdentity(person.seed, person.meetingAge);
+export function ContactPortrait({ person, country, cell }: { person: Person; country?: string; cell?: number }) {
+  const portrait = cell ?? adultPortrait(person.seed, socialIdentity(person.seed, person.meetingAge).age, personGender(person, country));
   return <span className="game-contact-portrait" aria-hidden="true" style={{
     backgroundPosition: `${portrait % 10 * (100 / 9)}% ${Math.floor(portrait / 10) * (100 / 9)}%`,
   }}/>;
 }
 
-function ProfileFacts({ profile, playerSeed, age }: { profile: Person; playerSeed: number; age: number }) {
-  const { group, sign, temperament, traits } = persona(profile.seed);
+function ProfileFacts({ profile, playerSeed, age, country }: { profile: Person; playerSeed: number; age: number; country?: string }) {
+  const { sign, temperament, traits } = persona(profile.seed);
   const match = affinity(playerSeed, profile.seed);
   const { orientation } = socialIdentity(profile.seed, profile.meetingAge);
   return <dl className="social-facts">
     <div><dt>Âge</dt><dd>{age} ans</dd></div>
     <div><dt>Orientation</dt><dd>{orientation}</dd></div>
-    <div><dt>Genre</dt><dd>{group.gender}</dd></div>
+    <div><dt>Genre</dt><dd>{genderLabels[personGender(profile, country)]}</dd></div>
     <div><dt>Signe astrologique</dt><dd>{sign}</dd></div>
     <div><dt>Tempérament</dt><dd>{temperament}</dd></div>
     <div><dt>Traits associés</dt><dd>{traits.join(", ")}</dd></div>
@@ -32,22 +33,22 @@ function ProfileFacts({ profile, playerSeed, age }: { profile: Person; playerSee
   </dl>;
 }
 
-export function SelfProfile({ person }: { person: Person }) {
-  const { group, sign, temperament, traits } = persona(person.seed);
+export function SelfProfile({ person, country }: { person: Person; country?: string }) {
+  const { sign, temperament, traits } = persona(person.seed);
   return <div className="social-self">
-    <p><strong>{sign}</strong> · {temperament} · {group.gender}</p>
+    <p><strong>{sign}</strong> · {temperament} · {genderLabels[personGender(person, country)]}</p>
     <p><strong>Vie sociale</strong> · {socialTemperament(person.seed).label}</p>
     <p><strong>Hobbies</strong> · {hobbiesFor(person.seed).join(", ")}</p>
     <p className="hint">Traits associés au signe · {traits.join(", ")}</p>
   </div>;
 }
 
-export function EncounterProfile({ person, playerSeed, week, social }: { person: Person; playerSeed: number; week: number; social?: SocialState }) {
+export function EncounterProfile({ person, playerSeed, week, social, country }: { person: Person; playerSeed: number; week: number; social?: SocialState; country?: string }) {
   const match = social?.partner?.person.seed === person.seed ? social.partner : social?.friends.find(friend => friend.person.seed === person.seed);
   const age = match ? ageAtWeek(friendBirthday(match), week) : contactAge(person, week);
   return <details className="social-encounter">
-    <summary><ContactPortrait person={person}/><span>Fiche de {person.name}<small>{age} ans · {persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
-    <ProfileFacts profile={person} playerSeed={playerSeed} age={age}/>
+    <summary><ContactPortrait person={person} country={country}/><span>Fiche de {person.name}<small>{age} ans · {persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
+    <ProfileFacts profile={person} playerSeed={playerSeed} age={age} country={country}/>
   </details>;
 }
 
@@ -56,21 +57,22 @@ function contactAge(person: Person, week: number) {
   return person.metWeek === undefined ? age : ageAtWeek(birthDateFor(person.seed, age, person.metWeek), week);
 }
 
-function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach }: {
-  bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; social: SocialState; partner?: Partner;
+function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach, country }: {
+  bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; social: SocialState; partner?: Partner; country?: string;
   onApproach?: (seed: number, kind: ApproachKind) => void;
 }) {
   const { person, strength, since } = bond;
   const duration = Math.max(1, week - since);
   const birth = friendBirthday(bond);
+  const age = ageAtWeek(birth, week);
   const actions = onApproach ? availableApproaches(social, bond, week, Boolean(partner)) : [];
   const boundary = social.boundaries?.[person.seed];
   return <details className="social-slot">
-    <summary><ContactPortrait person={person}/><span><strong>{person.name}</strong><small>{title} · {strength}/100{(bond.tension ?? 0) >= 2 ? " · Tensions" : ""}</small></span></summary>
+    <summary><ContactPortrait person={person} country={country}/><span><strong>{person.name}</strong><small>{title} · {strength}/100{(bond.tension ?? 0) >= 2 ? " · Tensions" : ""}</small></span></summary>
     <div className="social-slot-body">
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
       <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
-      <ProfileFacts profile={person} playerSeed={playerSeed} age={ageAtWeek(birth, week)}/>
+      <ProfileFacts profile={person} playerSeed={playerSeed} age={age} country={country}/>
       <p className="hint">Anniversaire · {birthdayLabel(birth)}</p>
       {partner?.separationReason && <p className="hint">{partner.separationReason}</p>}
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
@@ -89,15 +91,15 @@ function EmptySlot({ label }: { label: string }) {
   return <div className="social-slot social-empty"><span aria-hidden="true">＋</span><p>{label}</p></div>;
 }
 
-export function SocialPanel({ playerSeed, week, stored, onApproach }: { playerSeed: number; week: number; stored?: SocialState; onApproach?: (seed: number, kind: ApproachKind) => void }) {
+export function SocialPanel({ playerSeed, week, stored, onApproach, country }: { playerSeed: number; week: number; stored?: SocialState; country?: string; onApproach?: (seed: number, kind: ApproachKind) => void }) {
   const state = socialState(stored);
   const { partner, courtship, friends, history, acquaintances } = state;
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
-      {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed}/>
+      {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
         : courtship ? <div className="social-slot">
-          <div className="game-identity"><ContactPortrait person={courtship.person}/><div>
+          <div className="game-identity"><ContactPortrait person={courtship.person} country={country}/><div>
             <strong>{courtship.person.name}</strong><p>Flirt en cours · {courtship.steps}/{courtshipLength} rendez-vous</p>
           </div></div>
         </div> : <EmptySlot label="Sans partenaire"/>}
@@ -112,8 +114,8 @@ export function SocialPanel({ playerSeed, week, stored, onApproach }: { playerSe
     {Boolean(acquaintances?.length) && <section aria-label="Connaissances">
       <h4>Voisinage et travail</h4>
       <div className="social-slots">{acquaintances?.map(({ person, source }) => <details className="social-slot" key={person.seed}>
-        <summary><ContactPortrait person={person}/><span><strong>{person.name}</strong><small>{source === "work" ? "Collègue" : "Voisinage"}</small></span></summary>
-        <div className="social-slot-body"><ProfileFacts profile={person} playerSeed={playerSeed} age={contactAge(person, week)}/></div>
+        <summary><ContactPortrait person={person} country={country}/><span><strong>{person.name}</strong><small>{source === "work" ? "Collègue" : "Voisinage"}</small></span></summary>
+        <div className="social-slot-body"><ProfileFacts profile={person} playerSeed={playerSeed} age={contactAge(person, week)} country={country}/></div>
       </details>)}</div>
     </section>}
     {history.length > 0 && <details className="social-history">

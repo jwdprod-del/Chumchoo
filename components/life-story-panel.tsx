@@ -8,15 +8,15 @@ import { calendar } from "../lib/life-adult";
 import { GamePanel } from "./game-panel";
 import { ContactPortrait } from "./life-social";
 
-export function GossipPanel({ dialogue, person, player, onClose, onFinish }: {
-  dialogue: Gossip; person: Person; player: string; onClose: () => void; onFinish: (input: string) => void;
+export function GossipPanel({ dialogue, person, player, country, onClose, onFinish }: {
+  dialogue: Gossip; person: Person; player: string; country?: string; onClose: () => void; onFinish: (input: string) => void;
 }) {
   const [asked, setAsked] = useState<number[]>([]);
   function finish(action: string) {
     onFinish([action, ...asked].join(","));
   }
   return <GamePanel title={dialogue.witnessed ? "Raconter ce que tu as vu" : "Une conversation avec " + person.name} onClose={onClose}>
-    <div className="game-story-speaker"><ContactPortrait person={person}/><strong>{person.name}</strong></div>
+    <div className="game-story-speaker"><ContactPortrait person={person} country={country}/><strong>{person.name}</strong></div>
     <div aria-live="polite">
       <p className="game-story-message"><strong>{dialogue.witnessed ? player : person.name}</strong><br/>{dialogue.opening}</p>
       {asked.map(index => {

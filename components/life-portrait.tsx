@@ -1,3 +1,4 @@
+import { nameStyles, type Gender } from "../lib/life-identity";
 import { newLandscape, type Landscape } from "../lib/life-landscape";
 import { hash } from "../lib/life-social";
 import type { CSSProperties } from "react";
@@ -21,8 +22,10 @@ const hairstyles = [
   ["............", "...hhhhhh...", "..hhhhhhhh..", "..hhhhhhhh..", "..h......h..", "............"],
 ];
 
-export function LifePortrait({ seed }: { seed: number }) {
-  const pattern = hairstyles[seed % hairstyles.length];
+export function LifePortrait({ seed, gender }: { seed: number; gender?: Gender }) {
+  const style = gender && nameStyles[gender];
+  const styles = style === "feminine" ? [2, 4, 0, 1] : style === "masculine" ? [0, 1, 3, 5] : [0, 1, 2, 3, 4, 5];
+  const pattern = hairstyles[(seed >>> 0) % styles.length];
   const palette: Record<string, string> = {
     h: hairColors[Math.floor(seed / 7) % hairColors.length],
     f: skins[Math.floor(seed / 43) % skins.length],
@@ -42,11 +45,11 @@ export function LifePortrait({ seed }: { seed: number }) {
     if (earring && x === 10 && y === 6) color = "a";
     return color === "." ? [] : [`calc(var(--pixel) * ${x}) calc(var(--pixel) * ${y}) 0 ${palette[color]}`];
   }));
-  const style = {
+  const portraitStyle = {
     "--portrait-bg": backdrops[Math.floor(seed / 11) % backdrops.length],
     "--portrait-pixels": pixels.join(", "),
   } as CSSProperties;
-  return <span aria-hidden="true" className="life-portrait" style={style}><i/></span>;
+  return <span aria-hidden="true" className="life-portrait" style={portraitStyle}><i/></span>;
 }
 
 const palettes: Record<Landscape, [string, string, string, string]> = {
@@ -59,7 +62,7 @@ const palettes: Record<Landscape, [string, string, string, string]> = {
   aurora: ["#172c61", "#566ba2", "#2a426b", "#34565f"],
 };
 
-export function LifeScene({ seed, landscape = newLandscape(seed) }: { seed: number; landscape?: Landscape }) {
+export function LifeScene({ seed, gender, landscape = newLandscape(seed) }: { seed: number; gender?: Gender; landscape?: Landscape }) {
   const [sky, horizon, terrain, ground] = palettes[landscape];
   const variation = hash(seed ^ 44873);
   const sunset = variation % 3 === 0;
@@ -75,6 +78,6 @@ export function LifeScene({ seed, landscape = newLandscape(seed) }: { seed: numb
       return <i key={index} style={{ "--silhouette-height": height + "px" } as CSSProperties}/>;
     })}</div>
     <div className="scene-ground"/>
-    <div className="scene-cast"><LifePortrait seed={seed}/></div>
+    <div className="scene-cast"><LifePortrait seed={seed} gender={gender}/></div>
   </div>;
 }

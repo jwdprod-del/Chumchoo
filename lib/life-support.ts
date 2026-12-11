@@ -18,7 +18,7 @@ export function loanOffers(life: Life, state: AdultLife) {
     id: "friend-" + person.seed, lender: person.name, relation: "Amitié", limit: strength < 45 ? 0 : strength < 70 ? 240 : 600,
   }));
   const siblings = familyFor(life).background.siblings.map(sibling => ({
-    id: "sibling-" + sibling.name, lender: sibling.name, relation: sibling.role === "brother" ? "Frère" : "Sœur",
+    id: "sibling-" + (sibling.originalName ?? sibling.name), lender: sibling.name, relation: sibling.role === "brother" ? "Frère" : "Sœur",
     limit: ageAtWeek(sibling.birthDate, state.week) < 18 ? 0 : 360,
   }));
   return [...friends, ...siblings].map(offer => ({ ...offer, available: offer.limit > 0 && !personal.some(loan => loan.id === offer.id) }));

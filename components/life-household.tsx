@@ -1,3 +1,7 @@
+import { nameStyle } from "../lib/life-identity";
+import { adultPortrait } from "../lib/life-social";
+import { ContactPortrait } from "./life-social";
+import { LifePortrait } from "./life-portrait";
 import { habitLabel } from "../lib/life-habits";
 import type { AdultLife, Pet } from "../lib/life-adult";
 import { fantasyPets, isFantasyPet, petCatalog, petTimeline } from "../lib/life-pets";
@@ -9,8 +13,8 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, onNamePet, onPlacePet, onProperty }: {
-  life: LongLife; week: number; pet?: Pet; seed: number; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
+export function LifeHousehold({ life, week, pet, memorial, seed, country, onNameChild, onNamePet, onPlacePet, onProperty }: {
+  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
   onPlacePet?: () => void;
@@ -19,7 +23,6 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
   const petInfo = pet ? petCatalog[pet.kind] : undefined;
   const fantasy = pet && isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
   const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
-  const childPhotos = new Set<number>();
   return <section className="social-panel" aria-label="Famille et quotidien">
     <h3>Famille et quotidien</h3>
     <div className="social-slots">
@@ -27,11 +30,16 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
         const age = childAge(child, week);
         const level = schoolLevel(age);
         const result = schoolScore(child, seed);
-        let photo = hash(seed ^ child.born) % 8;
-        while (childPhotos.has(photo)) photo = (photo + 1) % 8;
-        childPhotos.add(photo);
+        const style = nameStyle(child.name, country);
+        const gender = style === "feminine" ? "woman" : style === "masculine" ? "man" : undefined;
+        const portraitSeed = hash(seed ^ child.born);
+        const faces = age < 13 ? style === "feminine" ? [0, 3, 5, 7] : [1, 2, 4, 6]
+          : style === "feminine" ? [9, 11, 13, 15] : [8, 10, 12, 14];
+        const portrait = age < 4 || !gender ? <LifePortrait seed={portraitSeed} gender={gender}/>
+          : age < 18 ? <LifeFamilyPhoto album="jeunes" cell={faces[portraitSeed % faces.length]}/>
+          : <ContactPortrait person={{ seed: portraitSeed, name: child.name, gender }} cell={adultPortrait(portraitSeed, age, gender)}/>;
         return <details key={child.born} className="social-slot">
-          <summary><LifeFamilyPhoto album="jeunes" cell={photo}/>
+          <summary>{portrait}
             <span><strong>{child.name}</strong><small>{age === 0 ? "Bébé" : age + " ans"}</small></span></summary>
           <div className="social-slot-body">
             {child.otherParent && <p className="hint">Autre parent · {child.otherParent}</p>}

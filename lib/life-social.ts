@@ -1,3 +1,4 @@
+import { genderForName, nameStyles, namesForStyle, type Gender } from "./life-identity";
 import type { Courtship } from "./life-courtship";
 const signs = [
   ["Bélier", "Feu", "spontané", "audacieux"],
@@ -14,17 +15,11 @@ const signs = [
   ["Poissons", "Eau", "imaginatif", "empathique"],
 ] as const;
 
-const profiles = [
-  { gender: "Femme", names: ["Lina", "Inès", "Maya", "Sarah", "Nora", "Éva", "Aïcha"] },
-  { gender: "Homme", names: ["Adam", "Gabriel", "Nassim", "Samuel", "Éliott", "Rayan", "Alexis"] },
-  { gender: "Femme trans", names: ["Camille", "Sofia", "Jade", "Anaïs", "Leïla", "Nina", "Louise"] },
-  { gender: "Homme trans", names: ["Sacha", "Noé", "Louis", "Jules", "Yanis", "Robin", "Léo"] },
-  { gender: "Personne non binaire", names: ["Lou", "Charlie", "Alex", "Maël", "Ariel", "Andrea", "Morgan"] },
-];
+const genders: Gender[] = ["woman", "man", "transWoman", "transMan", "nonbinary"];
 
 const temperaments = ["Calme", "Enthousiaste", "Réfléchi", "Réservé", "Aventurier", "Chaleureux", "Énergique"];
 
-export type Person = { seed: number; name: string; meetingAge?: number; metWeek?: number };
+export type Person = { seed: number; name: string; meetingAge?: number; metWeek?: number; gender?: Gender };
 export function hash(value: number) {
   value = Math.imul(value ^ (value >>> 16), 0x21f0aaad);
   value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
@@ -32,18 +27,33 @@ export function hash(value: number) {
 }
 
 export function persona(seed: number) {
-  const group = profiles[hash(seed ^ 2191) % profiles.length];
   const [sign, element, ...traits] = signs[hash(seed ^ 4123) % signs.length];
-  return { group, sign, element, traits, temperament: temperaments[hash(seed ^ 5981) % temperaments.length] };
+  return { sign, element, traits, temperament: temperaments[hash(seed ^ 5981) % temperaments.length] };
 }
 
+// The cells are assigned to fictional characters when the atlas is cast.
 const socialAgeBands = [
-  { minimum: 18, maximum: 27, first: 0, count: 18 },
-  { minimum: 28, maximum: 43, first: 18, count: 18 },
-  { minimum: 44, maximum: 59, first: 36, count: 18 },
-  { minimum: 60, maximum: 76, first: 54, count: 18 },
-  { minimum: 77, maximum: 98, first: 72, count: 21 },
+  { minimum: 18, maximum: 27, masculine: [0, 2, 4, 6, 8, 10, 12, 14, 15], feminine: [1, 3, 5, 7, 9, 11, 13, 16, 17] },
+  { minimum: 28, maximum: 43, masculine: [18, 20, 22, 24, 27, 30, 32, 34, 35], feminine: [19, 21, 23, 25, 26, 28, 29, 31, 33] },
+  { minimum: 44, maximum: 59, masculine: [37, 39, 41, 44, 45, 47, 49, 51], feminine: [36, 38, 40, 42, 43, 46, 48, 50, 52, 53] },
+  { minimum: 60, maximum: 76, masculine: [55, 57, 59, 62, 63, 65, 67, 69], feminine: [54, 56, 58, 60, 61, 64, 66, 68, 70, 71] },
+  { minimum: 77, maximum: 98, masculine: [72, 74, 76, 78, 80, 83, 85, 87, 89], feminine: [73, 75, 77, 79, 81, 82, 84, 86, 88, 90, 91, 92] },
 ] as const;
+
+export function generatedGender(seed: number) {
+  return genders[hash(seed ^ 2191) % genders.length];
+}
+
+export function personGender(person: Person, country?: string): Gender {
+  return person.gender ?? genderForName(person.name, generatedGender(person.seed), country);
+}
+
+export function adultPortrait(seed: number, age: number, gender: Gender) {
+  const band = socialAgeBands.find(group => age <= group.maximum) ?? socialAgeBands[socialAgeBands.length - 1];
+  const style = nameStyles[gender];
+  const portraits = style === "mixed" ? [...band.masculine, ...band.feminine] : band[style];
+  return portraits[hash(seed ^ 55009) % portraits.length];
+}
 
 const orientations = ["Hétérosexuelle", "Gay ou lesbienne", "Bisexuelle", "Pansexuelle", "Asexuelle"] as const;
 
@@ -52,7 +62,7 @@ export function socialIdentity(seed: number, meetingAge?: number) {
   const randomBand = socialAgeBands[ageGroup < 35 ? 0 : ageGroup < 57 ? 1 : ageGroup < 76 ? 2 : ageGroup < 91 ? 3 : 4];
   const band = socialAgeBands.find(band => meetingAge !== undefined && meetingAge <= band.maximum) ?? randomBand;
   return { age: meetingAge ?? band.minimum + hash(seed ^ 55001) % (band.maximum - band.minimum + 1),
-    portrait: band.first + hash(seed ^ 55009) % band.count, orientation: orientations[hash(seed ^ 55021) % orientations.length] };
+    orientation: orientations[hash(seed ^ 55021) % orientations.length] };
 }
 
 const hobbies = ["Plein air", "Cuisine", "Musique", "Sport", "Jeux", "Création", "Culture", "Voyage", "Photo", "Solidarité",
@@ -73,12 +83,10 @@ export function affinity(left: number, right: number) {
   return { astro, shared, score: Math.min(98, astro + shared.length * 7) };
 }
 
-export function createPerson(seed: number, existingNames: string[], areaNames?: string[]): Person {
-  const group = persona(seed).group;
-  const regional = areaNames?.filter(name => !existingNames.includes(name));
-  const available = regional?.length ? regional : group.names.filter(name => !existingNames.includes(name));
-  const names = regional?.length ? regional : areaNames?.length ? areaNames : available.length ? available : group.names;
-  return { seed, name: names[hash(seed ^ 1187) % names.length] };
+export function createPerson(seed: number, existingNames: string[], areaNames?: string[], country?: string): Person {
+  const gender = generatedGender(seed);
+  const names = namesForStyle(nameStyles[gender], country, areaNames, existingNames);
+  return { seed, gender, name: names[hash(seed ^ 1187) % names.length] };
 }
 
 export function partnerSalary(person: Person) { return 1160 + (hash(person.seed ^ 44031) % 42) * 25; }

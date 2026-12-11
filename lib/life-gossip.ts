@@ -65,7 +65,7 @@ export function gossipEvent({ life, state, draw }: AdultContext): WeeklyEvent | 
   const { item: [title, opening, questions], id } = pool[Math.floor(draw(95252) * pool.length)];
   const friends = state.social?.friends ?? [];
   const person = friends[Math.floor(draw(95253) * friends.length)]?.person ??
-    { ...createPerson(Math.floor(draw(95254) * 2 ** 31), [life.name]), meetingAge: Math.min(98, Math.max(18, life.age - 4 + Math.floor(draw(95255) * 9))), metWeek: state.week };
+    { ...createPerson(Math.floor(draw(95254) * 2 ** 31), [life.name], life.areaNames, life.countryCode), meetingAge: Math.min(98, Math.max(18, life.age - 4 + Math.floor(draw(95255) * 9))), metWeek: state.week };
   const witnessed = id === "gossip-0";
   const record = (note: string) => ({ id, title: "Potins · " + title, note, week: state.week });
   const scene = event(id, title, witnessed ? opening + " " + person.name + " te propose de comparer ce que vous avez vu."

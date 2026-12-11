@@ -26,7 +26,7 @@ export function meetPerson({ life, state, draw }: AdultContext, social: SocialSt
   const meetingAge = Math.min(98, Math.max(18, life.age + gap));
   const names = [life.name, life.companion ?? life.friend ?? "", social.partner?.person.name ?? "",
     ...social.friends.map(friend => friend.person.name), ...(social.acquaintances ?? []).map(item => item.person.name), ...social.history.map(past => past.name)];
-  return { ...createPerson(seed, names, life.areaNames), meetingAge, metWeek: week };
+  return { ...createPerson(seed, names, life.areaNames, life.countryCode), meetingAge, metWeek: week };
 }
 
 export function meetingPlace(context: AdultContext, source: Source) {

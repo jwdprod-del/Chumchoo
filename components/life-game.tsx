@@ -40,6 +40,7 @@ import { occupationById } from "../lib/life-career-catalog";
 import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
+import { personGender } from "../lib/life-social";
 import { LifePortrait, LifeScene } from "./life-portrait";
 import { euros, keys, useLocal } from "./use-local";
 
@@ -131,6 +132,7 @@ export function LifeGame() {
   const trip = adult.trip;
   const vacationWeeks = trip?.returns === undefined ? trip && tripWeeks(trip) : trip.returns - adult.week;
   const last = life.journal.find(entry => entry.week !== undefined);
+  const gender = personGender(life, life.countryCode);
   const origin = originLabel(life.countryCode ?? "FR");
   let ending = "Le parcours du personnage prend fin. Son journal retrace les choix qui ont compté.";
   if (adult.ended === "accident") ending = adult.ending ? adult.ending + "." : "Ton personnage est décédé dans un accident de la route.";
@@ -189,7 +191,7 @@ export function LifeGame() {
     <div className="game-top">
       <div className="game-top-content">
         <header className="game-hud">
-          <div className="game-hud-identity"><LifePortrait seed={life.seed}/><div><strong>{life.name}</strong>
+          <div className="game-hud-identity"><LifePortrait seed={life.seed} gender={gender}/><div><strong>{life.name}</strong>
             <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></div></div>
           <KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
@@ -200,7 +202,7 @@ export function LifeGame() {
     </div>
     <div ref={stage} className="game-stage" role="region" aria-label="Décision de la semaine">
       <section className="card game-turn" aria-labelledby="turn-heading" aria-busy={pending}>
-        <LifeScene seed={life.seed} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}/>
+        <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}/>
         <p className="eyebrow">{onAdventure ? "Aventure" : adult.investigation || event?.id === "mission-offer" ? "Enquête" : detained ? "Prison" : trip?.returns !== undefined ? "Vacances" : retired ? "Retraite" : "Décision de la semaine"}</p>
         {budgetMessage && <p role="status" className="hint">{budgetMessage}</p>}
         {dailyActions && justiceFile?.stage === "investigation" && adult.week < justiceFile.due && <button className="button outline" onClick={() => {
@@ -220,7 +222,7 @@ export function LifeGame() {
             <summary>Carnet d’enquête</summary>
             <ul>{investigationClues(adult.investigation).map(clue => <li key={clue}>{clue}</li>)}</ul>
           </details>}
-          {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social}/>}
+          {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}/>}
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
           <div className="game-choices">
@@ -286,8 +288,8 @@ export function LifeGame() {
       <button type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
     </nav>
     {panel === "profile" && <GamePanel title="Profil du personnage" onClose={() => setPanel(undefined)}>
-      <div className="game-identity"><LifePortrait seed={life.seed}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
-      <SelfProfile person={life}/>
+      <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
+      <SelfProfile person={life} country={life.countryCode}/>
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
       <dl className="game-budget">
         <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
@@ -299,7 +301,7 @@ export function LifeGame() {
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
       {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
-      <LifeHousehold life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
+      <LifeHousehold country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
         onProperty={dailyActions ? () => { setPanel(undefined); setPropertyOpen(true); } : undefined}
         onPlacePet={dailyActions ? () => setPanel("pet") : undefined}
         onNameChild={onAdventure ? undefined : child => { setPanel(undefined); setNameDialog({
@@ -314,7 +316,7 @@ export function LifeGame() {
         }); }}/>
       <ProfileTransport transport={long.transport} week={adult.week} onMarket={dailyActions ? () => setPanel("vehicles") : undefined}/>
       <KarmaRecord adult={adult}/>
-      <SocialPanel playerSeed={life.seed} week={adult.week} stored={adult.social}
+      <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
         onApproach={dailyActions ? (seed, kind) => {
             const next = queueApproach(life, adult, seed, kind);
             if (next === life) return;
@@ -452,7 +454,7 @@ export function LifeGame() {
       setReview(false);
     }}/>}
     {gossipOption !== undefined && event?.dialogue && event.person && <GossipPanel
-      dialogue={event.dialogue} person={event.person} player={life.name} onClose={() => setGossipOption(undefined)}
+      dialogue={event.dialogue} person={event.person} player={life.name} country={life.countryCode} onClose={() => setGossipOption(undefined)}
       onFinish={input => {
         setGossipOption(undefined);
         commitChoice(gossipOption, input);

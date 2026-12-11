@@ -17,7 +17,7 @@ export function rentalApplicants(life: Life, state: AdultLife, property: Investm
   const names: string[] = [];
   return Array.from({ length: 3 }, (_, i) => {
     const seed = hash(basis ^ Math.imul(i + 1, 29959));
-    const { name } = createPerson(seed, names, life.areaNames);
+    const { name } = createPerson(seed, names, life.areaNames, life.countryCode);
     names.push(name);
     return { name, rent: Math.round(Math.max(240, property.home.price * (.0037 + seed % 8 * .00017))),
       certainty: 65 + hash(seed ^ 29983) % 35 };
