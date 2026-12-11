@@ -545,7 +545,7 @@ export function LifeGame() {
       setReview(false);
     }}/>}
     {gossipOption !== undefined && event?.dialogue && event.person && <GossipPanel
-      dialogue={event.dialogue} person={event.person} player={life.name} country={life.countryCode} onClose={() => setGossipOption(undefined)}
+      dialogue={event.dialogue} person={event.person} player={life.name} country={life.countryCode} playerSeed={life.seed} week={adult.week} onClose={() => setGossipOption(undefined)}
       onFinish={input => {
         setGossipOption(undefined);
         commitChoice(gossipOption, input);

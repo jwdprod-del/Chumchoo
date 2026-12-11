@@ -1,3 +1,4 @@
+import { NpcCard } from "./npc-card";
 import { rentalPhotos, starterMotel } from "../lib/life-housing";
 import { MotelImage } from "./life-onboarding";
 import { euros } from "./use-local";
@@ -48,9 +49,8 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
         const portrait = age < 4 || !gender ? <LifePortrait seed={portraitSeed} gender={gender}/>
           : age < 18 ? <LifeFamilyPhoto album="jeunes" cell={faces[portraitSeed % faces.length]}/>
           : <ContactPortrait person={{ seed: portraitSeed, name: child.name, gender }} cell={adultPortrait(portraitSeed, age, gender)}/>;
-        return <details key={child.born} className="social-slot">
-          <summary>{portrait}
-            <span><strong>{child.name}</strong><small>{age === 0 ? "Bébé" : age + " ans"}</small></span></summary>
+        return <NpcCard key={child.born} className="social-slot" name={child.name}
+          portrait={portrait} subtitle={age === 0 ? "Bébé" : age + " ans"}>
           <div className="social-slot-body">
             {child.otherParent && <p className="hint">Autre parent · {child.otherParent}</p>}
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
@@ -58,7 +58,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
             {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}
             {onNameChild && <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>}
           </div>
-        </details>;
+        </NpcCard>;
       })}
       {children.length < 5 && <div className="social-slot social-empty">
         <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Case enfant disponible"}</p>

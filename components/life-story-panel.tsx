@@ -7,10 +7,10 @@ import type { Person } from "../lib/life-social";
 import type { Correspondence } from "../lib/life-weekly-choice";
 import { calendar } from "../lib/life-adult";
 import { GamePanel } from "./game-panel";
-import { ContactPortrait } from "./life-social";
+import { EncounterProfile } from "./life-social";
 
-export function GossipPanel({ dialogue, person, player, country, onClose, onFinish }: {
-  dialogue: Gossip; person: Person; player: string; country?: string; onClose: () => void; onFinish: (input: string) => void;
+export function GossipPanel({ dialogue, person, player, country, playerSeed, week, onClose, onFinish }: {
+  dialogue: Gossip; person: Person; player: string; country?: string; playerSeed: number; week: number; onClose: () => void; onFinish: (input: string) => void;
 }) {
   const [asked, setAsked] = useState<number[]>([]);
   function finish(action: string) {
@@ -20,7 +20,7 @@ export function GossipPanel({ dialogue, person, player, country, onClose, onFini
   const previous = asked.slice(0, -1);
   return <GamePanel paged title={dialogue.witnessed ? "Raconter ce que tu as vu" : "Une conversation avec " + person.name} onClose={onClose}>
     <FitPages key={asked.length} label="Pages de la conversation">
-      <div className="game-story-speaker"><ContactPortrait person={person} country={country}/><strong>{person.name}</strong></div>
+      <EncounterProfile person={person} country={country} playerSeed={playerSeed} week={week}/>
       <p className="game-story-message" aria-live="polite">{last === undefined ? dialogue.opening : dialogue.questions[last][1]}</p>
       {dialogue.questions.map(([question], index) => !asked.includes(index) &&
         <div className="game-choices" key={question}><button type="button" className="button outline" onClick={() => setAsked([...asked, index])}>{question}</button></div>)}

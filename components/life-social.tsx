@@ -1,3 +1,4 @@
+import { NpcCard } from "./npc-card";
 import { genderLabels } from "../lib/life-identity";
 import { courtshipLength } from "../lib/life-courtship";
 import { approachLabels, availableApproaches } from "../lib/life-approaches";
@@ -46,10 +47,11 @@ export function SelfProfile({ person, country }: { person: Person; country?: str
 export function EncounterProfile({ person, playerSeed, week, social, country }: { person: Person; playerSeed: number; week: number; social?: SocialState; country?: string }) {
   const match = social?.partner?.person.seed === person.seed ? social.partner : social?.friends.find(friend => friend.person.seed === person.seed);
   const age = match ? ageAtWeek(friendBirthday(match), week) : contactAge(person, week);
-  return <details className="social-encounter">
-    <summary><ContactPortrait person={person} country={country}/><span>Fiche de {person.name}<small>{age} ans · {persona(person.seed).sign} · {persona(person.seed).temperament}</small></span></summary>
+  const { sign, temperament } = persona(person.seed);
+  return <NpcCard className="social-encounter" name={person.name} label={"Fiche de " + person.name}
+    portrait={<ContactPortrait person={person} country={country}/>} subtitle={age + " ans · " + sign + " · " + temperament}>
     <ProfileFacts profile={person} playerSeed={playerSeed} age={age} country={country}/>
-  </details>;
+  </NpcCard>;
 }
 
 function contactAge(person: Person, week: number) {
@@ -67,8 +69,8 @@ function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach
   const age = ageAtWeek(birth, week);
   const actions = onApproach ? availableApproaches(social, bond, week, Boolean(partner)) : [];
   const boundary = social.boundaries?.[person.seed];
-  return <details className="social-slot">
-    <summary><ContactPortrait person={person} country={country}/><span><strong>{person.name}</strong><small>{title} · {strength}/100{(bond.tension ?? 0) >= 2 ? " · Tensions" : ""}</small></span></summary>
+  return <NpcCard className="social-slot" name={person.name} portrait={<ContactPortrait person={person} country={country}/>}
+    subtitle={title + " · " + strength + "/100" + ((bond.tension ?? 0) >= 2 ? " · Tensions" : "")}>
     <div className="social-slot-body">
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
       <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
@@ -84,7 +86,7 @@ function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach
         </button>)}
       </div>}
     </div>
-  </details>;
+  </NpcCard>;
 }
 
 function EmptySlot({ label }: { label: string }) {
@@ -98,25 +100,25 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, country }: {
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
       {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
-        : courtship ? <div className="social-slot">
-          <div className="game-identity"><ContactPortrait person={courtship.person} country={country}/><div>
-            <strong>{courtship.person.name}</strong><p>Flirt en cours · {courtship.steps}/{courtshipLength} rendez-vous</p>
-          </div></div>
-        </div> : <EmptySlot label="Sans partenaire"/>}
+        : courtship ? <NpcCard className="social-slot" name={courtship.person.name}
+          portrait={<ContactPortrait person={courtship.person} country={country}/>}
+          subtitle={"Flirt en cours · " + courtship.steps + "/" + courtshipLength + " rendez-vous"}>
+          <ProfileFacts profile={courtship.person} playerSeed={playerSeed} age={contactAge(courtship.person, week)} country={country}/>
+        </NpcCard> : <EmptySlot label="Sans partenaire"/>}
     </section>
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
       <div className="social-slots">
         {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
-          title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach}/>)
+          title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} country={country}/>)
           : <EmptySlot label="De nouvelles amitiés se créent au fil des rencontres"/>}
       </div>
     </section>
     {Boolean(acquaintances?.length) && <section aria-label="Connaissances">
       <h4>Voisinage et travail</h4>
-      <div className="social-slots">{acquaintances?.map(({ person, source }) => <details className="social-slot" key={person.seed}>
-        <summary><ContactPortrait person={person} country={country}/><span><strong>{person.name}</strong><small>{source === "work" ? "Collègue" : "Voisinage"}</small></span></summary>
-        <div className="social-slot-body"><ProfileFacts profile={person} playerSeed={playerSeed} age={contactAge(person, week)} country={country}/></div>
-      </details>)}</div>
+      <div className="social-slots">{acquaintances?.map(({ person, source }) => <NpcCard className="social-slot" name={person.name} key={person.seed}
+        portrait={<ContactPortrait person={person} country={country}/>} subtitle={source === "work" ? "Collègue" : "Voisinage"}>
+        <ProfileFacts profile={person} playerSeed={playerSeed} age={contactAge(person, week)} country={country}/>
+      </NpcCard>)}</div>
     </section>}
     {history.length > 0 && <details className="social-history">
       <summary>Historique des relations</summary>

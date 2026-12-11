@@ -1,3 +1,4 @@
+import { NpcCard } from "./npc-card";
 import { parentAge } from "../lib/life-relatives";
 import { familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
 import { ageAtWeek } from "../lib/life-calendar";
@@ -17,17 +18,17 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
         const label = parent.role === "mother" ? "Mère" : "Père";
         const status = (parent.deceased || parent.deathWeek !== undefined) ? parent.role === "mother" ? "décédée" : "décédé"
           : situation === "divorced" ? parent.role === "mother" ? "divorcée" : "divorcé" : undefined;
+        const subtitle = label + (status ? " · " + status : "")
+          + (!parent.deceased || parent.deathWeek !== undefined ? " · " + parentAge(parent, life.seed, week) + " ans" : "");
         return <li key={parent.portrait}>
-          <div className="origin-parent-photo" aria-hidden="true" style={{
-            backgroundPosition: String(parent.portrait % 4 * atlasStep) + "% " + String(Math.floor(parent.portrait / 4) * atlasStep) + "%",
-          }}/>
-          <div>
-            <strong>{parent.name}</strong>
-            <span>{label}{status ? " · " + status : ""}{(!parent.deceased || parent.deathWeek !== undefined) && " · " + parentAge(parent, life.seed, week) + " ans"}</span>
-            <span>{parent.occupation}</span>
-            {parent.incarcerated && <span>En prison</span>}
-            <span>{familyLabels[parent.means]}</span>
-          </div>
+          <NpcCard name={parent.name} subtitle={subtitle}
+            portrait={<span className="origin-parent-photo" aria-hidden="true" style={{
+              backgroundPosition: String(parent.portrait % 4 * atlasStep) + "% " + String(Math.floor(parent.portrait / 4) * atlasStep) + "%",
+            }}/>}>
+            <p>{parent.occupation}</p>
+            {parent.incarcerated && <p>En prison</p>}
+            <p>{familyLabels[parent.means]}</p>
+          </NpcCard>
         </li>;
       })}
     </ul>
@@ -37,13 +38,11 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
         const age = ageAtWeek(sibling.birthDate, week);
         const sister = sibling.role === "sister";
         return <li key={sibling.name}>
-          <LifeFamilyPhoto album="jeunes" cell={sibling.portrait}/>
-          <div>
-            <strong>{sibling.name}</strong>
-            <span>{sister ? "Sœur" : "Frère"} · {age} ans</span>
-            {sibling.married && <span>{sister ? "Mariée" : "Marié"}</span>}
-            <span>{age >= 18 ? sibling.occupation : sister ? "Étudiante" : "Étudiant"}</span>
-          </div>
+          <NpcCard name={sibling.name} subtitle={(sister ? "Sœur" : "Frère") + " · " + age + " ans"}
+            portrait={<LifeFamilyPhoto album="jeunes" cell={sibling.portrait}/>}>
+            {sibling.married && <p>{sister ? "Mariée" : "Marié"}</p>}
+            <p>{age >= 18 ? sibling.occupation : sister ? "Étudiante" : "Étudiant"}</p>
+          </NpcCard>
         </li>;
       })}
     </ul> : <p className="hint">Enfant unique</p>}
