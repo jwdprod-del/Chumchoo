@@ -4,6 +4,7 @@ import type { Life } from "./life-game";
 import { separatePartners, socialState, spendTime, type Bond, type Person, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
+type PetOffense = "abandon" | "kill";
 type JusticeCase = {
   stage: "investigation" | "court" | "custody";
   due: number;
@@ -13,11 +14,13 @@ type JusticeCase = {
   contact?: Person;
   lastAct?: number;
   lastReward?: number;
+  petOffense?: PetOffense;
 };
 export type Justice = {
   case?: JusticeCase;
   convictions?: number;
   reentryUntil?: number;
+  petCases?: { kind: PetOffense; due: number }[];
 };
 
 const proposals = [
@@ -107,13 +110,19 @@ export function sentenceLength(weeks: number) {
 
 export function justiceEvent({ state, draw }: AdultContext) {
   const { week, justice } = state;
-  const file = justice?.case;
+  const animalCases = justice?.petCases ?? [];
+  const animalCase = !justice?.case ? animalCases.filter(entry => entry.due <= week).sort((a, b) => a.due - b.due)[0] : undefined;
+  const file: JusticeCase | undefined = justice?.case ?? (animalCase && {
+    stage: "investigation", due: animalCase.due, count: 1, severity: animalCase.kind === "kill" ? 8 : 5, petOffense: animalCase.kind,
+  });
   if (!file || file.stage !== "custody" && file.due > week) return;
   if (file.stage === "investigation") {
     return event("justice-police", "La police t’interpelle",
-      "Une enquête a relié ton personnage à " + (file.count === 1 ? "l’infraction" : file.count + " infractions") + ". Tu es convoqué au tribunal.",
+      (file.petOffense ? file.petOffense === "abandon" ? "La police enquête sur l’abandon de ton animal." : "La police enquête sur la mort de ton animal."
+        : "Une enquête a relié ton personnage à " + (file.count === 1 ? "l’infraction" : file.count + " infractions") + ".") + " Tu es convoqué au tribunal.",
       decide("Prendre connaissance de la convocation", "Le tribunal examinera le dossier dans deux semaines.", {
-        resolve: () => ({ justice: { ...justice, case: { ...file, stage: "court", due: week + 2 } }, stress: 22 }),
+        resolve: () => ({ justice: { ...justice, case: { ...file, stage: "court", due: week + 2 },
+          petCases: animalCase ? animalCases.filter(entry => entry !== animalCase) : justice?.petCases }, stress: 22 }),
       }));
   }
   if (file.stage === "court") {

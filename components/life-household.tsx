@@ -8,10 +8,11 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, onNamePet, onProperty }: {
+export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, onNamePet, onPlacePet, onProperty }: {
   life: LongLife; week: number; pet?: Pet; seed: number; onNameChild: (child: Child) => void; onNamePet: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
+  onPlacePet?: () => void;
 }) {
   const { transport, home, children, arrival, care } = life;
   const petInfo = pet ? petCatalog[pet.kind] : undefined;
@@ -52,6 +53,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
           <small>{petInfo.equipment} · {petInfo.monthly} €/mois</small>
           {fantasy && <small>Longévité de l’espèce · {fantasy.lifespan.join(" à ")} ans</small>}
           <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>
+          {onPlacePet && <button type="button" className="text-button hint pet-placement-link" onClick={onPlacePet}>Gérer le départ de l’animal</button>}
         </div>
       </div>}
       {!pet && memorial && <div className="social-slot social-empty household-pet">
