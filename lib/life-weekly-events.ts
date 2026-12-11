@@ -1,3 +1,7 @@
+import { adventureEvent } from "./life-adventure";
+import { investigationEvent } from "./life-investigations";
+import { gossipEvent, relationshipDrama } from "./life-gossip";
+import { mailEvent } from "./life-mail";
 import { courtshipEvent } from "./life-courtship";
 import { contactLetter } from "./life-contact-letters";
 import { habitScene } from "./life-habits";
@@ -164,9 +168,14 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
   if (week === 0) return installation;
+  if (state.adventure) return adventureEvent(context)!;
   if (inCustody(state) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
   const judicial = justiceEvent(context);
   if (judicial) return judicial;
+  const mission = investigationEvent(context);
+  if (state.investigation && mission) return mission;
+  const adventure = adventureEvent(context);
+  if (adventure) return adventure;
   const unexpected = earlyLifeEnding(context);
   if (unexpected) return unexpected;
   const child = unexpectedChildEvent(context);
@@ -196,6 +205,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (proposal) return proposal;
   const reply = careerReply(context);
   if (reply) return reply;
+  if (mission) return mission;
   const continuation = storyFollowUp(context);
   if (continuation) return continuation;
   const retired = life.age >= retirementAge;
@@ -237,6 +247,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const extended = longEvent(context);
   if (extended) return extended;
+  const newStory = mailEvent(context) ?? gossipEvent(context) ?? relationshipDrama(context);
+  if (newStory) return newStory;
   const news = contactLetter(context);
   if (news) return news;
   const socialTwist = socialStory(context);

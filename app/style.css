@@ -201,6 +201,10 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-choices .button { justify-content: space-between; text-align: left; }
 .game-feedback { background: #edf4df; }
 .game-feedback p { margin-bottom: .3rem; }
+.game-story-speaker { display: flex; gap: .75rem; align-items: center; }
+.game-story-message { padding: .8rem; border-radius: .75rem; background: #e8ddff; }
+.game-story-actions { margin-top: 1rem; }
+
 .game-journal { padding-left: 1.6rem; }
 .game-panel summary { cursor: pointer; font-weight: 750; }
 .game-extra { margin-top: 1rem; }

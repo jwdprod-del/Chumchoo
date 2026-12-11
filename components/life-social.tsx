@@ -6,7 +6,7 @@ import { friendBirthday } from "../lib/life-relatives";
 import { affinity, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { euros } from "./use-local";
 
-function ContactPortrait({ person }: { person: Person }) {
+export function ContactPortrait({ person }: { person: Person }) {
   const { portrait } = socialIdentity(person.seed, person.meetingAge);
   return <span className="game-contact-portrait" aria-hidden="true" style={{
     backgroundPosition: `${portrait % 10 * (100 / 9)}% ${Math.floor(portrait / 10) * (100 / 9)}%`,

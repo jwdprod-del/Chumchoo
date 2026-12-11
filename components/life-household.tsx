@@ -10,7 +10,7 @@ import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
 export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, onNamePet, onPlacePet, onProperty }: {
-  life: LongLife; week: number; pet?: Pet; seed: number; onNameChild: (child: Child) => void; onNamePet: (pet: Pet) => void;
+  life: LongLife; week: number; pet?: Pet; seed: number; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
   onPlacePet?: () => void;
@@ -38,7 +38,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
             {level && <p className="hint">{level} · {child.privateSchool ? "École privée" : "École publique"}</p>}
             {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}
-            <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>
+            {onNameChild && <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>}
           </div>
         </details>;
       })}
@@ -54,7 +54,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, onNameChild, on
           <small>{petAge ? petAge + " ans" : "Moins d’un an"}</small>
           <small>{petInfo.equipment} · {petInfo.monthly} €/mois</small>
           {fantasy && <small>Longévité de l’espèce · {fantasy.lifespan.join(" à ")} ans</small>}
-          <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>
+          {onNamePet && <button type="button" className="text-button hint" onClick={() => onNamePet(pet)}>{pet.name ? "Modifier le nom" : "Donner un nom"}</button>}
           {onPlacePet && <button type="button" className="text-button hint pet-placement-link" onClick={onPlacePet}>Gérer le départ de l’animal</button>}
         </div>
       </div>}

@@ -1,3 +1,5 @@
+import type { Adventure } from "./life-adventure";
+import type { Investigation } from "./life-investigations";
 import { parseLotteryNumbers } from "./life-lottery";
 import { karmaScore } from "./life-karma";
 import { ownsVehicle } from "./life-vehicles";
@@ -21,7 +23,7 @@ import { needsFor, needsWeek, type Needs } from "./life-needs";
 import { practiceWeek, skillBonus, type Practice } from "./life-training";
 import { rentalMonth, taxMonth } from "./life-rentals";
 import { isQuirkyEvent } from "./life-quirks";
-import type { AdultContext, WeeklyChoice } from "./life-weekly-choice";
+import type { AdultContext, Correspondence, WeeklyChoice } from "./life-weekly-choice";
 import { advanceSocial, endPartner, hasActiveRelationships, partnerSalary, sharesHousehold, socialState, type SocialState } from "./life-social";
 
 export { weeksPerMonth } from "./life-calendar";
@@ -68,7 +70,13 @@ export type AdultLife = {
   recentDeficits?: boolean[];
   lastBudgetSurprise?: number;
   acknowledgedMonth?: number;
-  ended?: "accident" | "life" | "debt";
+  correspondence?: Correspondence[];
+  blockedCorrespondent?: string;
+  adventure?: Adventure;
+  investigation?: Investigation;
+  investigationsSeen?: number[];
+  investigationWeek?: number;
+  ended?: "accident" | "life" | "debt" | "adventure";
   ending?: string;
 };
 
@@ -165,10 +173,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (naming?.error || choice.numberPrompt && !numbers) return savedLife;
   const when = calendar(state.week);
   const context: AdultContext = { life, state, month: when.month, draw: salt => randomBetween(life.seed, state.week, salt) };
-  const effect = choice.resolve?.(context, naming?.name ?? numbers?.join(",") ?? "");
+  const effect = choice.resolve?.(context, naming?.name ?? numbers?.join(",") ?? (choice.dialoguePrompt ? enteredValue : ""));
   const detained = inCustody(state);
   const enteringPrison = !detained && effect?.justice?.case?.stage === "custody";
-  const frozen = detained || enteringPrison;
+  const inAdventure = Boolean(effect?.adventure ?? state.adventure);
+  const frozen = detained || enteringPrison || inAdventure;
   const cost = detained ? 0 : effect?.cost ?? choice.cost ?? 0;
   const immediate = (detained ? 0 : effect?.income ?? 0) - cost;
   const spend = [...state.spend, ...((detained ? undefined : effect?.spendEntries) ?? (immediate === 0 ? [] : [
@@ -186,7 +195,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const employed = !frozen && !retired && previous.status === "working";
   const work = effect?.work ?? {
     status: previous.status,
-    weeksWithoutWork: employed || detained ? 0 : previous.weeksWithoutWork + 1,
+    weeksWithoutWork: inAdventure ? previous.weeksWithoutWork : employed || detained ? 0 : previous.weeksWithoutWork + 1,
   };
   // Wages and assistance accrued this week are added to the balance at month-end.
   const previousPartner = state.social?.partner;
@@ -197,7 +206,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const remainingSocial = detained && hasActiveRelationships(previousSocial)
     ? { ...endPartner(previousSocial, "Rupture à l’entrée en prison", state.week), friends: [], courtship: undefined, pendingFlirt: undefined, pendingApproach: undefined, affair: undefined }
     : effect?.social ?? previousSocial;
-  const social = advanceSocial(remainingSocial, state.week, life.seed);
+  const social = inAdventure ? { next: remainingSocial, notices: [] } : advanceSocial(remainingSocial, state.week, life.seed);
   const isolated = hasActiveRelationships(previousSocial) && !hasActiveRelationships(social.next);
   const aloneWeeks = social.next.weeksAlone ?? 0;
   const wages = state.wages + (employed ? (life.pay + skillBonus(life.skills)) / weeksPerMonth : 0);
@@ -206,7 +215,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     ? Math.round(life.pay * 0.55) / weeksPerMonth : 0);
   const present = effect?.pet ?? state.pet;
   const timeline = present && petTimeline(present, life.seed, state.week);
-  const oldPet = effect?.pet !== null && timeline && timeline.deathWeek <= state.week + 1;
+  const oldPet = !inAdventure && effect?.pet !== null && timeline && timeline.deathWeek <= state.week + 1;
   const deceasedPet = oldPet || effect?.pet === null ? present : undefined;
   const petName = deceasedPet && (deceasedPet.name ?? petCatalog[deceasedPet.kind].label);
   const pet = present && !deceasedPet ? { ...present, ...timeline } : undefined;
@@ -217,9 +226,9 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   }
   const trip = effect?.trip === null ? undefined : effect?.trip ?? state.trip;
   const onVacation = !frozen && !effect?.ended && vacationInProgress(trip, state.week);
-  const needs = needsWeek(state, Boolean(onVacation), frozen, Boolean(state.practice?.focus), choice.care);
+  const needs = inAdventure ? needsFor(state) : needsWeek(state, Boolean(onVacation), frozen, Boolean(state.practice?.focus), choice.care);
   const practice = practiceWeek(state.practice, frozen ? 0 : needs.energy, life.ties >= 85 && hasActiveRelationships(previousSocial));
-  const collapsed = needs.energy === 0;
+  const collapsed = !inAdventure && needs.energy === 0;
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0) - (onVacation ? 8 : 0));
@@ -228,7 +237,14 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip: returning ? undefined : trip, stress,
+    ...state,
+    correspondence: effect?.correspondence ? [effect.correspondence, ...(state.correspondence ?? [])] : state.correspondence,
+    blockedCorrespondent: effect?.blockedCorrespondent ?? state.blockedCorrespondent,
+    adventure: effect?.adventure ?? state.adventure,
+    investigation: effect?.investigation === null ? undefined : effect?.investigation ?? state.investigation,
+    investigationWeek: effect?.investigationWeek ?? state.investigationWeek,
+    investigationsSeen: effect?.investigationsSeen ?? state.investigationsSeen,
+    career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip: returning ? undefined : trip, stress,
     needs, practice: practice.practice,
     karma: karmaScore((state.karma ?? 0) + (effect?.karma ?? 0)),
     riskySkill: score((state.riskySkill ?? 0) + (effect?.riskySkill ?? 0)),
@@ -237,7 +253,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     justice: effect?.justice ?? state.justice,
     petMemorial: deceasedPet && petName ? { name: petName, week: state.week + 1, kind: deceasedPet.kind, oldAge: Boolean(oldPet) } : state.petMemorial,
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
-    long: custodyAfterSeparation(evolveLong(longState(state.long),
+    long: inAdventure ? state.long : custodyAfterSeparation(evolveLong(longState(state.long),
       birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0, acquired: state.week } } : effect?.long,
       state.week), previousPartner, social.next, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
@@ -298,17 +314,17 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     adult.long = taxMonth(longState(adult.long), taxableIncome, state.week);
   }
   const age = ageAtWeek(life.birthDate, adult.week);
-  if (age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
+  if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
-    || event.id.startsWith("couple-crisis-")
+    || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || inAdventure
   ));
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),
     ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
     journal: [{ age: life.age, week: state.week, event: event.title, note, choice: choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
-  return advanceReplay({ ...next, project: advanceProject(life, next) });
+  return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next) });
 }
 
 
