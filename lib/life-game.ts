@@ -8,7 +8,7 @@ import type { AdultLife } from "./life-adult";
 import { localNames, traditionalNames } from "./life-names";
 import { newLandscape, type Landscape } from "./life-landscape";
 import { fallbackOrigins, type LifeOrigin } from "./life-origin";
-import { createPerson, generatedGender } from "./life-social";
+import { createPerson, generatedHeroGender } from "./life-social";
 import { nameStyles, namesForStyle, type Gender } from "./life-identity";
 import { luckFromSeed, type Luck } from "./life-luck";
 
@@ -70,7 +70,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const { city, countryCode } = place;
   const classics = place.classics ?? traditionalNames[countryCode] ?? [];
   const areaNames = [...new Set([...(place.names ?? localNames[countryCode] ?? []), ...classics])];
-  const gender = generatedGender(seed);
+  const gender = generatedHeroGender(seed);
   const style = nameStyles[gender];
   const exclusions = [previous?.name ?? "", previous?.companion ?? previous?.friend ?? ""];
   const preferred = draw(4) === 0 && classics.length ? classics : areaNames;

@@ -1,3 +1,4 @@
+import { hobbies } from "./life-leisure";
 import { weeklyMealHealth, type MealPlan } from "./life-meals";
 import { highStress } from "./life-stress";
 import { commuteEventId, currentCommute } from "./life-commute";
@@ -66,6 +67,8 @@ export type AdultLife = {
   trip?: Trip;
   stress: number;
   highStressWeeks?: number;
+  hobbyWeek?: number;
+  supplementWeek?: number;
   mealPlan?: MealPlan;
   mealPromptMonth?: number;
   health: "stable" | "support" | "recovery";
@@ -81,6 +84,7 @@ export type AdultLife = {
   correspondence?: Correspondence[];
   blockedCorrespondent?: string;
   adventure?: Adventure;
+  randomAdventureSeen?: boolean;
   investigation?: Investigation;
   investigationsSeen?: number[];
   investigationWeek?: number;
@@ -249,9 +253,9 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
   const recovered = onVacation && returning && trip ? vacationRecovery(trip) : undefined;
   const mealEffects = frozen || onVacation ? [] : weeklyMealHealth(state.mealPlan, state.week);
-  const baseNeeds = inAdventure || onVacation ? needsFor(state) : needsWeek(state, false, frozen, Boolean(state.practice?.focus), choice.care, [...mealEffects, choice.healthPoints ?? 0]);
+  const baseNeeds = onVacation ? needsFor(state) : needsWeek(state, false, detained || enteringPrison, Boolean(state.practice?.focus), choice.care, [...mealEffects, choice.healthPoints ?? 0]);
   const commuteEffort = employed && !onVacation && !commute.reason ? commute.energy : 0;
-  const activityEffort = frozen ? 0 : choice.exertion ?? 0;
+  const activityEffort = detained || enteringPrison ? 0 : choice.exertion ?? 0;
   const energyBeforeTraining = Math.max(0, baseNeeds.energy - commuteEffort - activityEffort);
   const practice = practiceWeek(state.practice, frozen ? 0 : energyBeforeTraining, life.ties >= 85 && hasActiveRelationships(previousSocial));
   const trainingEffort = state.practice?.focus === "sport" && practice.gain ? 7 : 0;
@@ -259,12 +263,12 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const remainingEnergy = spentEnergy ? Math.max(Math.min(baseNeeds.energy, 10), baseNeeds.energy - spentEnergy) : baseNeeds.energy;
   const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),
     energy: score(remainingEnergy + recovered.energy), sleep: score(baseNeeds.sleep + recovered.sleep), hardWeeks: 0 }
-    : { ...baseNeeds, energy: remainingEnergy, sleep: score(baseNeeds.sleep + (frozen ? 0 : choice.sleep ?? 0)) };
+    : { ...baseNeeds, energy: remainingEnergy, sleep: score(baseNeeds.sleep + (detained || enteringPrison ? 0 : choice.sleep ?? 0)) };
   const collapsed = !inAdventure && !onVacation && needs.energy === 0;
   const stressed = cash < 0 || (!retired && work.status === "looking");
-  const restRelief = !frozen && !onVacation && choice.care === "rest" && needsFor(state).rested !== state.week ? restStressRecovery : 0;
+  const restRelief = !detained && !enteringPrison && !onVacation && choice.care === "rest" && needsFor(state).rested !== state.week ? restStressRecovery : 0;
   const holidayRelief = onVacation && trip ? vacationStressRecovery(trip) : 0;
-  const backgroundPressure = onVacation ? -4 : stressed ? 7 : state.stress >= highStress ? 0 : -2;
+  const backgroundPressure = inAdventure ? 3 : onVacation ? -4 : stressed ? 7 : state.stress >= highStress ? 0 : -2;
   const stress = score(state.stress + backgroundPressure + (effect?.stress ?? choice.stress ?? 0) - restRelief - holidayRelief);
   const homeBonus = frozen ? 0 : Math.floor(homeComfort(state.long?.furniture ?? []) / 20);
   const well = onVacation ? score(life.well + (recovered?.health ?? 0)) : score(life.well + homeBonus + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
@@ -317,6 +321,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     const expanded = longState(adult.long);
     const charges = recurringCharges({ ...nextLife, adult }, adult, state.week, sharedCosts);
     const recurring = charges.entries;
+    const hobby = hobbies[expanded.hobby ?? -1];
+    if (hobby) {
+      adult.needs = { ...needs, food: score(needs.food + hobby.health), energy: score(needs.energy - hobby.exertion) };
+      note += " Loisir du mois · " + hobby.label + " (+" + hobby.health + " santé, −" + hobby.exertion + " énergie).";
+    }
     adult.long = charges.next;
     rentalIncome = charges.rentalIncome;
     const income = [

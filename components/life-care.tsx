@@ -1,7 +1,7 @@
 import type { AdultLife } from "../lib/life-adult";
 import { lastAge, startingAge } from "../lib/life-game";
 import { canRecover, mealCost, mealRecovery, pauseRecovery, restStressRecovery, sleepRecovery, spaCost, type Needs, type RecoveryAction } from "../lib/life-needs";
-import { disciplines, skillBonus, type Discipline } from "../lib/life-training";
+import { disciplines, maximumDiscipline, skillBonus, type Discipline } from "../lib/life-training";
 import { euros } from "./use-local";
 
 const gauges = [["Santé", "food", "eat"], ["Sommeil", "sleep", "sleep"], ["Énergie", "energy", "pause"], ["Stress", "stress", "spa"]] as const;
@@ -59,8 +59,8 @@ export function TrainingPanel({ adult, skills, onTrain }: { adult: AdultLife; sk
     <div className="game-choices">{tracks.map(([key, track]) => {
       const level = practice?.levels[key] ?? 0;
       const active = practice?.focus === key;
-      return <button key={key} className="button outline" disabled={active || level >= 100} onClick={() => onTrain(key)}>
-        <span>{track.label}<small className="game-choice-hint">{active ? "En cours · " : ""}{level}/100</small></span>
+      return <button key={key} className="button outline" disabled={active || level >= maximumDiscipline} onClick={() => onTrain(key)}>
+        <span>{track.label}<small className="game-choice-hint">{active ? "En cours · " : ""}{level}/{maximumDiscipline}</small></span>
       </button>;
     })}</div>
     {practice?.focus && <button className="text-button" onClick={() => onTrain()}>Mettre l’entraînement en pause</button>}

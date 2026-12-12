@@ -145,7 +145,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-hud-balance { text-align: right; white-space: nowrap; line-height: 1.15; }
 .game-hud small { display: block; margin-top: .15rem; color: #e8ddff; font-size: .73rem; }
 .game-hud .button { padding-inline: .55rem; font-size: .83rem; }
-.game-stage { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; padding: clamp(.55rem, 2vw, 1.35rem) max(.5rem, env(safe-area-inset-right)) clamp(.65rem, 2vw, 1.35rem) max(.5rem, env(safe-area-inset-left)); }
+.game-stage { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; padding: clamp(.55rem, 2vw, 1.35rem) max(.5rem, env(safe-area-inset-right)) clamp(.65rem, 2vw, 1.35rem) max(.5rem, env(safe-area-inset-left)); }
 .game-stage .game-turn { width: min(100%, var(--game-column-width)); min-height: 100%; margin-inline: auto; }
 @media (width > 720px) {
   .game-top, .game-stage {
@@ -415,10 +415,6 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .life-estate { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
 .tour-invitation .tour-card { position: static; width: auto; padding: 0; border: 0; box-shadow: none; }
 
-/* Only expanded details can scroll within the game pages. */
-.game-stage { overflow: hidden; min-height: 0; }
-.game-stage .game-turn { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.game-turn > :not(.fit-pages) { flex-shrink: 0; }
 .game-turn > progress { display: block; height: .55rem; }
 .fit-pages { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; gap: .4rem; }
 .fit-pages-items { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .4rem; overflow: hidden; }
@@ -440,16 +436,13 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .month-statement .month-continue { margin: 0 1rem .6rem; }
 .game-panel-paged[open] { height: min(100dvh, 48rem); }
 .game-panel-paged .game-panel-content { display: flex; overflow: hidden; }
-@media (max-height: 760px) {
-  .game-stage .game-turn > .life-scene { display: none; }
-}
 @media (max-height: 540px) {
   .game-turn > .eyebrow, .game-turn > progress, .life-age-track { display: none; }
   .game-stage .game-turn { padding: .45rem .65rem; }
   .game-turn > h2 { font-size: 1.15rem; }
 }
 
-.weekly-event-dialog { position: relative; inset: auto; margin: 0 auto; max-width: 100%; max-height: 100%; box-shadow: 0 8px 26px #29213f22; }
+.weekly-event-dialog { position: relative; inset: auto; margin: 0 auto; max-width: 100%; max-height: none; box-shadow: 0 8px 26px #29213f22; }
 .week-notice { max-height: calc(100dvh - 16px); }
 .week-notice h2 { font-size: clamp(1.15rem, 4vw, 1.65rem); margin: 0 0 .45rem; }
 .week-notice > p { margin: 0 0 .6rem; }
@@ -490,3 +483,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
   background: #e7ddd0 url("/images/chumchoo-menus.webp") no-repeat;
   background-size: 400% 600%;
 }
+
+.game-turn-content { display: grid; gap: .55rem; }
+.game-turn-content > p { margin: 0; }
+.bank-photo { width: 100%; aspect-ratio: 1.15; border-radius: .65rem; background: #e8ddff url("/images/chumchoo-banques.webp") no-repeat; background-size: 300% 100%; }

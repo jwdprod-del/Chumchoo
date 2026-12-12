@@ -1,5 +1,5 @@
 import { retirementAge } from "./life-long";
-import { createPerson, hash, type Bond, type SocialState } from "./life-social";
+import { compatibleAttraction, createPerson, hash, type Bond, type SocialState } from "./life-social";
 import type { AdultContext } from "./life-weekly-choice";
 
 type Source = NonNullable<Bond["source"]>;
@@ -18,7 +18,7 @@ export function meetingSource({ life, state, draw }: AdultContext): Source {
   return working && draw(84127) < .55 ? "work" : "neighbor";
 }
 
-export function meetPerson({ life, state, draw }: AdultContext, social: SocialState, salt: number, romantic = false) {
+export function meetPerson({ life, state, draw }: AdultContext, social: SocialState, salt: number, romantic: boolean | "casual" = false) {
   const { week } = state;
   const seed = hash(life.seed ^ Math.imul(week + 1, salt));
   const older = romantic && draw(salt + 2) < .09;
@@ -26,7 +26,13 @@ export function meetPerson({ life, state, draw }: AdultContext, social: SocialSt
   const meetingAge = Math.min(98, Math.max(18, life.age + gap));
   const names = [life.name, life.companion ?? life.friend ?? "", social.partner?.person.name ?? "",
     ...social.friends.map(friend => friend.person.name), ...(social.acquaintances ?? []).map(item => item.person.name), ...social.history.map(past => past.name)];
-  return { ...createPerson(seed, names, life.areaNames, life.countryCode), meetingAge, metWeek: week };
+  let person = createPerson(seed, names, life.areaNames, life.countryCode);
+  if (romantic) {
+    for (let attempt = 1; attempt <= 80 && !compatibleAttraction(life, person, life.countryCode, romantic === "casual"); attempt++) {
+      person = createPerson(hash(seed ^ Math.imul(attempt, 11243)), names, life.areaNames, life.countryCode);
+    }
+  }
+  return { ...person, meetingAge, metWeek: week };
 }
 
 export function meetingPlace(context: AdultContext, source: Source) {

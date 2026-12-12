@@ -1,3 +1,4 @@
+import { hobbies } from "./life-leisure";
 import type { CommuteMode } from "./life-commute";
 import { easeHabits, type HabitWeeks } from "./life-habits";
 import type { LotteryTicket } from "./life-lottery";
@@ -36,6 +37,9 @@ export type LongLife = {
   furniture?: number[];
   packInstalled?: boolean;
   personalLoans?: PersonalLoan[];
+  bankCreditWeek?: number;
+  hobby?: number;
+  shopping?: number;
   custody?: Custody[];
   allowance?: Allowance;
   licenses?: License[];
@@ -107,6 +111,8 @@ export function extendedCharges(long: LongLife, week: number): { entries: Entry[
     notices.push("Le prêt de " + loan.lender + " est entièrement remboursé.");
     return [];
   });
+  const hobby = hobbies[long.hobby ?? -1];
+  if (hobby) charge("Abonnement loisir · " + hobby.label, hobby.cost);
   const minors = long.children.filter(child => childAge(child, week) < 18);
   const share = (cost: (child: Child, age: number) => number) => Math.round(minors.reduce((sum, child) => sum + cost(child, childAge(child, week)) * childCareShare(long, child), 0));
   charge("Enfants · alimentation", share((_, age) => age < 3 ? 110 : 145));

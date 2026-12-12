@@ -129,9 +129,11 @@ export function licenseResult({ life, state, draw }: AdultContext) {
   const exam = long.licenseExam;
   if (!exam || state.week < exam.due) return;
   const plan = licenses[exam.kind];
-  const passed = draw(36119) < .82 + life.skills * .001;
+  const passingScore = 70;
+  const score = Math.max(0, Math.min(100, Math.floor(59 + draw(36119) * 47 + life.skills * .05)));
+  const passed = score >= passingScore;
   return event("license-result", plan.title + (passed ? " obtenu" : " · nouvelle tentative possible"),
-    passed ? "L’examen est réussi. Les annonces et candidatures correspondantes sont débloquées." : "Tu as raté cet examen simulé. Tu peux te réinscrire dans les outils.",
+    "Note simulée · " + score + "/100. Seuil · " + passingScore + "/100. " + (passed ? "L’examen est réussi. Les annonces et candidatures correspondantes sont débloquées." : "Tu as raté cet examen simulé. Tu peux te réinscrire dans les outils."),
     decide("Voir le résultat", passed ? "La qualification est ajoutée à ton profil." : "Le résultat est enregistré.", {
       resolve: () => ({ long: { licenseExam: undefined,
         licenses: passed ? [...(long.licenses ?? []), exam.kind] : long.licenses } }),

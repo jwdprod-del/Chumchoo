@@ -33,11 +33,34 @@ const stock = [
   ["cuisine", "Réfrigérateur avec compartiment congélateur", 329, 7],
   ["cuisson", "Plaques de cuisson et batterie de cuisine", 189, 6],
   ["vaisselle", "Vaisselle, verres et couverts", 79, 4],
+  ["décoration", "Tableau abstrait", 48, 3],
+  ["décoration", "Figurine de collection", 23, 2],
+  ["décoration", "Guirlande et décorations de Noël", 57, 3],
+  ["décoration", "Décorations d’Halloween", 36, 3],
+  ["décoration", "Lampe décorative vintage", 62, 3],
+  ["décoration", "Vase en céramique", 29, 2],
+  ["musique", "Coffret de CD", 28, 2],
+  ["musique", "Vinyles de collection", 64, 3],
+  ["musique", "Platine vinyle", 145, 5],
+  ["jeux et loisirs", "Puzzle de 1 000 pièces", 20, 2],
+  ["jeux et loisirs", "Jeu de société coopératif", 39, 3],
+  ["jeux et loisirs", "Jeu de cartes et coffret de dés", 17, 2],
+  ["jeux vidéo", "Jeu vidéo édition collector", 89, 3],
+  ["informatique", "Disque dur externe", 82, 2],
+  ["informatique", "Clé USB", 16, 1],
+  ["informatique", "Clavier et souris", 59, 2],
+  ["informatique", "Écran de bureau", 179, 4],
+  ["vêtements", "Blouson tendance", 95, 1],
+  ["vêtements", "Baskets en édition limitée", 125, 1],
+  ["vêtements", "Sac de créateur", 189, 1],
 ] as const;
 
 export const furnitureCatalog = stock.map(([category, name, price, comfort], id) => ({
   id, category, name, price, comfort, resale: Math.floor(price * .6),
 }));
+
+export const shoppingItems = furnitureCatalog.slice(29);
+export const shoppingLevel = (value: number) => Math.min(100, Math.max(0, value));
 
 export const completePackItems = [6, 9, 15, 26, 27, 28] as const;
 
@@ -75,12 +98,12 @@ export function tradeFurniture(life: Life, state: AdultLife, id: number, mode: "
   if (!item || state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
   if (mode === "sell" ? !owned.includes(id) || id === 1 || furnitureOnCredit(id, loans)
     : owned.includes(id) || mode === "cash" && life.cash < item.price) return life;
-  const loan = mode === "loan" ? furnitureCredit(id, loans) : undefined;
+  const loan = mode === "loan" && id < 29 ? furnitureCredit(id, loans) : undefined;
   if (mode === "loan" && !loan) return life;
   const amount = loan ? 0 : mode === "sell" ? item.resale : -item.price;
   const furniture = mode === "sell" ? owned.filter(value => value !== id) : furnitureAfterPurchase(owned, id);
   return { ...life, cash: life.cash + amount, adult: { ...state,
-    long: { ...long, furniture, packInstalled: long.packInstalled || id === 1, personalLoans: loan ? [...loans, loan] : long.personalLoans },
+    long: { ...long, furniture, packInstalled: long.packInstalled || id === 1, shopping: mode !== "sell" && id >= 29 ? shoppingLevel((long.shopping ?? 0) + 10) : long.shopping, personalLoans: loan ? [...loans, loan] : long.personalLoans },
     spend: amount ? [...state.spend, { label: (mode === "sell" ? "Revente · " : "Achat · ") + item.name, amount }] : state.spend } };
 }
 

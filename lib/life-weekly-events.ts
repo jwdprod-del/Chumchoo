@@ -1,6 +1,6 @@
 import { menuTiers } from "./life-menu-catalog";
 import { stressEvent } from "./life-stress";
-import { furnitureAfterPurchase, furnitureCatalog, furnitureCredit } from "./life-furniture";
+import { furnitureAfterPurchase, furnitureCatalog, furnitureCredit, shoppingItems, shoppingLevel } from "./life-furniture";
 import { conversationEvent } from "./life-conversations";
 import { commuteEvent } from "./life-commute";
 import { sharedRental } from "./life-housing";
@@ -262,6 +262,17 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (karma) return karma;
   const surprise = budgetSurprise(context);
   if (surprise) return surprise;
+  const shopping = state.long?.shopping ?? 0;
+  if (!recent.slice(0, 3).includes("shopping-urge") && draw(31920) < .027 + shopping * .0024) {
+    const owned = state.long?.furniture ?? [];
+    const stock = shoppingItems.filter(item => !owned.includes(item.id));
+    const item = stock[Math.floor(draw(31921) * stock.length)];
+    if (item) return event("shopping-urge", "Une envie de shopping", item.name + " te fait de l’œil. Ton envie de shopping est à " + shopping + "/100.",
+      pay("Acheter · " + item.name, item.price, "Tu ranges ton achat dans l’inventaire du logement.", {
+        well: 3, resolve: () => ({ long: { furniture: furnitureAfterPurchase(owned, item.id), shopping: shoppingLevel(shopping + 14) } }),
+      }),
+      decide("Passer mon tour", "L’envie retombe. Tu gardes ton argent.", { resolve: () => ({ long: { shopping: shoppingLevel(shopping - 9) } }) }));
+  }
   const luckyBreak = luckEvent(context);
   if (luckyBreak) return luckyBreak;
   if (week > 6 && !recent.includes("positive-network") && (life.ties >= 87 || life.well >= 80) && draw(74591) < .045 + life.ties / 1800) {

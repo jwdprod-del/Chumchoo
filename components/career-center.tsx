@@ -104,9 +104,9 @@ function JobDetails({ life, selected, submit }: {
     </dl>
     <button className="button primary" disabled={!eligible || Boolean(career.application)}
       onClick={() => submit({ kind: "application", occupation: role.id }, "Candidature envoyée. La réponse arrivera au fil des semaines.")}>Postuler</button>
-    {practice && <p className="hint">Entraînement requis · {disciplines[practice.discipline].label} à {practice.level}/100. Niveau actuel · {adult.practice?.levels[practice.discipline] ?? 0}/100.</p>}
-    {!eligible && !practice && <p className="hint">{permit ? "Ce poste demande « " + licenses[permit].title + " », disponible dans les outils du jeu." : "Ce poste demande la qualification correspondante."}</p>}
-    {!qualified && !permit && !practice && <section>
+    {practice.map(({ discipline, level }) => <p key={discipline} className="hint">{disciplines[discipline].label} · {adult.practice?.levels[discipline] ?? 0}/{level} points requis</p>)}
+    {!eligible && !practice.length && <p className="hint">{permit ? "Ce poste demande « " + licenses[permit].title + " », disponible dans les outils du jeu." : "Ce poste demande la qualification correspondante."}</p>}
+    {!qualified && !permit && role.weeks > 0 && <section>
       <h3>Formation · {role.weeks} semaines</h3>
       <p>Tu peux garder ton emploi pendant la formation. Une qualification terminée reste acquise.</p>
       <p>Coût total {money(role.fee)}{grant > 0 && <> · aide possible {money(grant)} · reste à payer {money(remainder)}</>}</p>

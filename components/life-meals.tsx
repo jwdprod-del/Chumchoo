@@ -5,7 +5,7 @@ import { menuTiers, type Menu } from "../lib/life-menu-catalog";
 import { euros } from "./use-local";
 
 const tiers = Object.entries(menuTiers);
-const budgetMenus = mealCatalog.filter(item => item.tier === "budget");
+
 
 function MenuIngredients({ menu }: { menu: Menu }) {
   return <dl className="game-budget">{menu.ingredients.map(({ name, cents }) =>
@@ -66,7 +66,10 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
     </details>}
     {!saved && <>
       <div className="actions">
-        <button className="button outline" type="button" onClick={() => setPicked(current => current.map((id, i) => id ?? budgetMenus[i].id))}>Compléter avec des menus low cost</button>
+        {tiers.map(([tier, { label }]) => <button key={tier} className="button outline" type="button" onClick={() => {
+          const menus = mealCatalog.filter(item => item.tier === tier);
+          setPicked(current => current.map((id, i) => id ?? menus[i].id));
+        }}>Compléter · {label}</button>)}
         <button className="button primary" type="button" disabled={chosen.length !== mealDays} onClick={() => onSave(chosen)}>Valider et payer {euros.format(cost)}</button>
       </div>
       <label className="market-filter">Chercher un plat ou un ingrédient

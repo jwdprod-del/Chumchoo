@@ -1,5 +1,5 @@
-import { commuteSummary, workplaceLocation } from "./life-commute";
-import type { Discipline } from "./life-training";
+import { commuteDistance, commuteOptions, commuteSummary, currentCommute, workplaceLocation } from "./life-commute";
+import { disciplines, skillBonus, type Discipline } from "./life-training";
 import type { AdultContext, WeeklyEvent } from "./life-weekly-choice";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
@@ -15,14 +15,22 @@ export function requiredLicense(role: Occupation) {
   return requiredLicenses[role.id];
 }
 
-const practiceRequirements: Record<string, { discipline: Discipline; level: number }> = {
-  "tech-q4": { discipline: "technique", level: 70 },
-  "sport-pro": { discipline: "sport", level: 80 },
-  "culture-q2": { discipline: "creation", level: 55 },
+const practiceRequirements: Record<string, Partial<Record<Discipline, number>>> = {
+  "tech-q4": { technique: 70 }, "sport-pro": { sport: 80 }, "culture-q2": { creation: 55, graphisme: 35 },
+  webmaster: { creation: 150, social: 50, web: 60 }, infographiste: { creation: 150, social: 50, graphisme: 70 },
+  "food-q0": { cuisine: 65 }, "food-q2": { cuisine: 90, gestion: 30 },
+  "build-q0": { bricolage: 45, electricite: 75 }, "build-q2": { bricolage: 80 }, "build-q3": { menuiserie: 75 },
+  "cars-q0": { mecanique: 65, bricolage: 40 }, "cars-q4": { mecanique: 120, gestion: 65 },
+  "tech-q1": { reseaux: 70 }, "tech-q3": { donnees: 75 },
+  "retail-q0": { vente: 60, social: 35 }, "transport-q4": { logistique: 65 },
+  "nature-q1": { jardinage: 65 }, "culture-q0": { video: 70 }, "culture-q1": { photo: 75 },
+  "office-q0": { comptabilite: 70 }, "tourism-q1": { langues: 65, social: 40 },
+  "education-q0": { pedagogie: 80 }, "craft-q1": { couture: 65 }, "sport-q2": { sport: 70, secourisme: 45 },
+  "sport-q3": { animation: 65, social: 55 },
 };
 
 export function requiredPractice(role: Occupation) {
-  return practiceRequirements[role.id];
+  return Object.entries(practiceRequirements[role.id] ?? {}).map(([discipline, level]) => ({ discipline: discipline as Discipline, level }));
 }
 
 const workplaces = ["petite structure", "entreprise régionale", "organisation nationale"];
@@ -58,7 +66,7 @@ export function canApply(life: Life, career: Career, role: Occupation) {
   if (permit) return Boolean(life.adult?.long?.licenses?.includes(permit));
   if (career.qualifications.includes(role.id)) return true;
   const practice = requiredPractice(role);
-  if (practice) return (life.adult?.practice?.levels[practice.discipline] ?? 0) >= practice.level;
+  if (practice.length) return practice.every(({ discipline, level }) => (life.adult?.practice?.levels[discipline] ?? 0) >= level);
   return !role.qualified;
 }
 
@@ -92,7 +100,7 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
     const application = { offer, resultWeek: state.week + 2, accepted };
     return { ...life, adult: { ...state, career: { ...career, application } } };
   }
-  if (career.training || career.qualifications.includes(role.id) || requiredLicense(role) || requiredPractice(role)) return life;
+  if (career.training || career.qualifications.includes(role.id) || requiredLicense(role) || requiredPractice(role).length && role.weeks === 0) return life;
   const grant = plan.funding === "grant" ? trainingFunding(life, state, role) : 0;
   const cost = role.fee - grant;
   if (plan.funding === "grant" && !grant || cost > 0 && life.cash < cost) return life;
@@ -119,10 +127,26 @@ export function careerReply(context: AdultContext): WeeklyEvent | undefined {
   const { offer, accepted } = application;
   const clear = { ...career, application: undefined };
   const workplace = offer.workplace ?? workplaceLocation(context.life.seed, hash(offer.salary ^ application.resultWeek), false);
+  const role = occupationById.get(offer.occupation);
+  const oldSalary = context.life.pay + skillBonus(context.life.skills);
+  const proposed = offer.salary + skillBonus(context.life.skills);
+  const delta = proposed - oldSalary;
+  const long = context.state.long;
+  const route = currentCommute({ ...context.life, workplace }, long);
+  const alternatives = commuteOptions(commuteDistance(context.life, long, workplace), long)
+    .filter(option => !option.reason).sort((a, b) => a.minutes - b.minutes);
+  const fastest = alternatives[0];
+  const travel = route.reason ? " Ton trajet actuel est incompatible. " + (fastest ? "Essaie " + fastest.label + " (" + fastest.minutes + " min)." : "Choisis un autre mode de transport dans les outils.")
+    : fastest && fastest.minutes < route.minutes ? " " + fastest.label + " peut économiser " + (route.minutes - fastest.minutes) + " min par trajet." : "";
+  const practiced = role && requiredPractice(role).filter(({ discipline, level }) => (context.state.practice?.levels[discipline] ?? 0) >= level)
+    .map(({ discipline }) => disciplines[discipline].label);
+  const strengths = (practiced && practiced.length ? "Compétences reconnues · " + practiced.join(", ") + ". " : "")
+    + "Tes compétences générales sont à " + context.life.skills + "/100. ";
   return {
-    id: "career-reply", title: accepted ? "Une offre pour ta reconversion" : "La réponse à ta candidature",
-    story: accepted ? "Ta candidature a été retenue. L’offre propose " + offer.title + " à " + offer.salary + " € nets simulés par mois. Depuis ton domicile : " + commuteSummary(context.life, context.state.long, workplace) + "."
-      : "Ta candidature pour " + offer.title + " n’a pas été retenue cette fois. Tu peux postuler de nouveau ou chercher une autre offre.",
+    id: "career-reply", title: accepted ? "Candidature acceptée" : "Candidature refusée",
+    story: accepted ? strengths + offer.title + " · " + proposed + " € nets simulés par mois contre " + oldSalary + " € à ton dernier poste (" + (delta >= 0 ? "+" : "") + delta + " €). Trajet · " + commuteSummary(context.life, long, workplace) + "." + travel
+      : strengths + "L’employeur a retenu un autre dossier pour « " + offer.title + " ». " +
+        (context.life.skills < 55 ? "Développer ton expérience et tes compétences peut renforcer la prochaine candidature." : "Ton niveau permettait de postuler. Le recruteur a privilégié un profil plus proche du poste."),
     options: accepted ? [
       { label: "Accepter le nouveau métier", note: "Tu acceptes le poste. Le nouveau salaire commence la semaine prochaine.",
         resolve: () => ({ career: clear, job: offer.title, jobId: offer.occupation, workplace, pay: offer.salary, work: { status: "working", weeksWithoutWork: 0 } }) },
@@ -144,12 +168,12 @@ export function searchJobs(context: AdultContext): WeeklyEvent {
       ? "Ton parcours judiciaire réduit tes chances dans la simulation. Une démarche de réinsertion peut progressivement faciliter tes candidatures."
       : "Plusieurs postes sont accessibles avec ton expérience et tes qualifications. Chaque candidature peut réussir ou être refusée.",
     options: [
-      ...offers.map((offer, index) => ({
+      ...(!state.career?.application ? offers : []).map((offer, index) => ({
         label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: offer.salary + " € nets simulés par mois · " + commuteSummary(life, state.long, offer.workplace),
-        resolve: () => draw(91 + index) < Math.min(0.94, 0.58 - index * 0.09 + state.work.weeksWithoutWork / 100 + life.skills / 500) - employmentRecordPenalty(state)
-          ? { work: { status: "working" as const, weeksWithoutWork: 0 }, job: offer.title, jobId: offer.occupation, workplace: offer.workplace, pay: offer.salary,
-            note: "Ta candidature est acceptée. Tu commences la semaine prochaine.", stress: -14 }
-          : { note: "L’employeur ne donne pas suite à cette candidature.", stress: -2 },
+        resolve: () => ({ career: { ...careerState(state.career), application: {
+          offer, resultWeek: state.week + 1,
+          accepted: draw(91 + index) < Math.min(0.94, 0.58 - index * 0.09 + state.work.weeksWithoutWork / 100 + life.skills / 500) - employmentRecordPenalty(state),
+        } } }),
       })),
       { label: "Faire une petite mission cette semaine", note: "La mission te rapporte un revenu ponctuel. Tu restes en recherche.", resolve: () => ({ income: 70, label: "Mission ponctuelle" }) },
     ],

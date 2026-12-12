@@ -3,14 +3,14 @@ import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { longState } from "./life-long";
 import { meetPerson, socialTemperament } from "./life-meetings";
-import { affinity, hash, partnerSalary, reactToConflict, separatePartners, socialIdentity, socialState, spendTime,
+import { affinity, compatibleAttraction, hash, partnerSalary, personGender, reactToConflict, separatePartners, socialIdentity, socialState, spendTime,
   type ApproachKind, type Bond, type Person, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
 export const approachLabels: Record<ApproachKind, string> = {
   date: "Proposer un rendez-vous",
   couple: "Proposer de se mettre en couple",
-  casual: "Proposer une relation sans engagement",
+  casual: "Proposer de coucher ensemble",
   marriage: "Faire une demande en mariage",
 };
 
@@ -40,7 +40,8 @@ function withCasualEncounter(context: AdultContext, social: SocialState, person:
   const { life, state, draw } = context;
   const { week } = state;
   const age = socialIdentity(person.seed, person.meetingAge).age + Math.floor((week - (person.metWeek ?? week)) / 48);
-  const couldHaveChild = life.age <= 52 && age <= 52;
+  const genders = [personGender(life, life.countryCode), personGender(person, life.countryCode)];
+  const couldHaveChild = life.age <= 52 && age <= 52 && genders.includes("woman") && genders.includes("man");
   const unexpected = couldHaveChild && draw(84261) < (protection ? .012 : .18);
   const affairs = social.partner && social.partner.status !== "separated"
     ? { person, due: week + 4 + Math.floor(draw(84267) * 8) } : social.affair;
@@ -51,13 +52,13 @@ function withCasualEncounter(context: AdultContext, social: SocialState, person:
 }
 
 function casualChoice(context: AdultContext, social: SocialState, person: Person, protection: boolean) {
-  return { cost: protection ? 5 : 0, label: "Protection", social: withCasualEncounter(context, social, person, protection), well: 3,
-    note: "Vous vous accordez sur une rencontre intime sans engagement." };
+  return { cost: protection ? 5 : 0, label: "Préservatif", social: withCasualEncounter(context, social, person, protection), well: 3,
+    note: "Vous êtes tous les deux d’accord pour coucher ensemble." };
 }
 
 function casualOptions(context: AdultContext, social: SocialState, person: Person, accepts: boolean, decline: ReturnType<typeof decide>) {
-  const option = (protectedEncounter: boolean) => decide("Choisir une rencontre " + (protectedEncounter ? "avec protection" : "sans protection"),
-    "Tu proposes une rencontre sans engagement.", { detail: protectedEncounter ? "Protection · 5 € si la personne accepte" : undefined, resolve: () => accepts ? casualChoice(context, social, person, protectedEncounter) : {
+  const option = (protectedEncounter: boolean) => decide("Coucher ensemble " + (protectedEncounter ? "avec préservatif" : "sans préservatif"),
+    "Tu proposes une rencontre sans engagement.", { detail: protectedEncounter ? "Préservatif · 5 € si la personne accepte" : undefined, resolve: () => accepts ? casualChoice(context, social, person, protectedEncounter) : {
       social: { ...social, boundaries: { ...social.boundaries, [person.seed]: { pressure: 0, kind: "casual" as const } } },
       note: person.name + " décline. Tu respectes sa réponse.",
     } });
@@ -69,10 +70,11 @@ export function casualMeeting(context: AdultContext) {
   const social = socialState(state.social);
   const { sociable, goesOut } = socialTemperament(life.seed);
   if (state.week < 8 || social.affair || state.recent.includes("casual-meeting") || draw(84271) >= (goesOut ? sociable ? .085 : .052 : .005)) return;
-  const person = meetPerson(context, social, 84273, true);
+  const person = meetPerson(context, social, 84273, "casual");
+  if (!compatibleAttraction(life, person, life.countryCode, true)) return;
   const decline = decide("Décliner la proposition", "Tu préfères en rester à la conversation.");
   return { ...event("casual-meeting", "Une rencontre sans engagement",
-    person.name + " te propose une rencontre intime. Vous pouvez en parler et décider ensemble des conditions.",
+    person.name + " te propose de coucher ensemble, sans vous mettre en couple. À toi de dire si ça te tente.",
     ...casualOptions(context, social, person, true, decline)), person };
 }
 
@@ -116,7 +118,7 @@ export function approachEvent(context: AdultContext) {
   const match = affinity(life.seed, person.seed).score;
   const disposition = hash(life.seed ^ person.seed ^ 84319) % 100 / 100;
   const willingness = kind === "marriage" ? (withinCouple ? .53 : .22) : kind === "date" ? .55 : kind === "couple" ? .38 : .44;
-  const accepts = disposition < willingness + match / 640 && draw(84323) < .92;
+  const accepts = (withinCouple || compatibleAttraction(life, person, life.countryCode, kind === "casual")) && disposition < willingness + match / 640 && draw(84323) < .92;
   const refusal = () => ({ social: {
     ...clean, boundaries: { ...clean.boundaries, [person.seed]: { pressure: 0, kind } },
   }, note: person.name + " refuse ta proposition. Tu respectes sa décision." });

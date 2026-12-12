@@ -44,6 +44,22 @@ export function generatedGender(seed: number) {
   return genders[hash(seed ^ 2191) % genders.length];
 }
 
+export function generatedHeroGender(seed: number): Gender {
+  const draw = hash(seed ^ 2191) % 100;
+  return draw < 46 ? "woman" : draw < 92 ? "man" : draw < 97 ? "nonbinary" : draw < 99 ? "transWoman" : "transMan";
+}
+
+export function compatibleAttraction(first: Person, second: Person, country?: string, casual = false) {
+  function accepts(person: Person, target: Person) {
+    const orientation = socialIdentity(person.seed, person.meetingAge).orientation;
+    if (orientation === "Asexuelle") return !casual;
+    const gender = (value: Gender) => value === "transWoman" ? "woman" : value === "transMan" ? "man" : value;
+    const same = gender(personGender(person, country)) === gender(personGender(target, country));
+    return orientation === "Hétérosexuelle" ? !same : orientation === "Gay ou lesbienne" ? same : true;
+  }
+  return accepts(first, second) && accepts(second, first);
+}
+
 export function personGender(person: Person, country?: string): Gender {
   return person.gender ?? genderForName(person.name, generatedGender(person.seed), country);
 }

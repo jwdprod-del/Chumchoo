@@ -1,3 +1,6 @@
+import type { Life } from "./life-game";
+import type { AdultLife } from "./life-adult";
+import { needsFor } from "./life-needs";
 import { decide, event, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type Chapter = [place: string, scene: string, discovery: string];
@@ -55,6 +58,26 @@ const worlds: World[] = [
     ["L’imprimerie des ancêtres", "Les livres imprimés racontent ce qui aurait pu t’arriver.", "Un chapitre blanc est réservé au jour de ton retour."],
     ["Le carrefour des reflets", "Toutes les vitrines montrent un autre décor. L’une rend le tien.", "Les derniers détails que tu as relevés correspondent à une seule vitrine."],
   ] },
+  { title: "L’horloge des marées", character: "Lou, une gardienne de phare", arrival: "Une panne isole une île. Le carnet du dernier traversier indique une route qui n’existe que lorsque la marée se retire.", haven: "le quai du continent", relic: "une horloge de marine", chapters: [
+    ["La digue déserte", "Le courant recouvre déjà les premiers barreaux.", "Un pêcheur a marqué l’heure la plus basse sur la rambarde."],
+    ["La criée", "Des habitantes rassemblent les vivres pour la nuit.", "Une caisse porte le numéro de l’ancien débarcadère."],
+    ["La cabine de l’éclusier", "Le registre explique comment rejoindre l’atelier.", "Le schéma indique quel escalier mène au mécanisme."],
+    ["Le hameau des salines", "Une voisine a mis un repas de côté pour les voyageurs.", "Il existe un chemin de repli par les bassins supérieurs."],
+    ["L’atelier des marées", "Un panneau signale l’ancien accès réservé aux agents.", "Les indications du registre coïncident avec les bornes du passage."],
+    ["Les potagers de l’île", "Un appel résonne depuis un vieux fourgon.", "Quelqu’un a laissé un signal à hauteur du portail."],
+    ["Le banc de sable", "Le vent change. Il faut décider à quel groupe faire confiance.", "Les deux feux alignés montrent la partie encore émergée."],
+    ["Le quai gris", "Une petite navette attend à la limite du chenal.", "Le pilote est la personne que Lou devait retrouver."],
+  ] },
+  { title: "Le train qui a oublié sa gare", character: "Maël, un contrôleur à la retraite", arrival: "Un train sans voyageurs traverse la ville et n’apparaît sur aucun panneau. Le billet sur ton siège porte une adresse de chez toi.", haven: "le terminus du matin", relic: "un billet à double encre", chapters: [
+    ["Le wagon-resto", "Une cuisinière prépare du café pour les absents.", "Le menu du jour cite le terminus à la ligne du dessert."],
+    ["Le quai des valises", "Les bagages portent tous des étiquettes retournées.", "Une couleur indique à quelle rame appartient leur propriétaire."],
+    ["Le bureau des objets trouvés", "Des enveloppes sont rangées sous les anciens horaires.", "Ton billet et le carnet des départs portent le même signe."],
+    ["L’arrêt des forains", "Une marchande propose un troc avant la prochaine cloche.", "Son étal donne sur une voie utilisée par le personnel."],
+    ["La salle des aiguillages", "La porte sépare la galerie passagers de la rame du matin.", "Le tableau de service indique le bon quai de sortie."],
+    ["Le wagon des messages", "Le téléphone d’un compartiment sonne pour la première fois.", "La personne au bout du fil se souvient de ta rue."],
+    ["La boucle sans nom", "Un groupe propose de descendre dès que le train ralentit.", "Les annonces donnent à la fois un faux et un vrai numéro."],
+    ["La verrière du terminus", "Les premiers rayons atteignent un seul quai.", "Les numéros relevés s’y lisent tous dans le bon ordre."],
+  ] },
 ];
 
 type Conditions = { label: string; situation: string; effort: number; supplies: number };
@@ -67,11 +90,42 @@ const conditions: Conditions[] = [
 ];
 
 export type Adventure = {
+  optional?: boolean; route?: "guided" | "expedition"; unlocked?: boolean; companion?: string;
   world: number; chapter: number; vitality: number; supplies: number; items: string[]; clues: string[]; allies: number;
 };
 
 export function adventureName(adventure: Adventure) { return worlds[adventure.world].title; }
 export function adventureLength(adventure: Adventure) { return worlds[adventure.world].chapters.length; }
+
+const questItems = ["la clé du poste de secours", "le badge du dépôt", "le laissez-passer de la vallée", "une carte d’accès au sas", "la clé du passage des reflets", "la clé de l’éclusier", "le badge des aiguilleurs"];
+export const adventureCatalog = worlds.map((world, id) => ({ id, title: world.title, arrival: world.arrival, goal: world.haven, weeks: world.chapters.length }));
+
+export function startAdventure(life: Life, state: AdultLife, world: number, route: "guided" | "expedition"): Life {
+  if (!worlds[world] || !state.week || state.ended || state.adventure || state.investigation || state.justice?.case?.stage === "custody" || state.trip?.returns !== undefined) return life;
+  const companion = state.social?.partner?.person.name ?? state.social?.friends[0]?.person.name
+    ?? life.family?.background?.siblings?.[0]?.name;
+  return { ...life, adult: { ...state, adventure: {
+    world, optional: true, route, chapter: 0, vitality: 85, supplies: route === "guided" ? 6 : 3,
+    items: [route === "guided" ? "une lampe de poche" : "une couverture"], clues: [], allies: 0, companion,
+  } } };
+}
+
+export function useAdventureSupply(life: Life, state: AdultLife): Life {
+  const arc = state.adventure;
+  if (!arc || !arc.supplies || state.ended) return life;
+  const needs = needsFor(state);
+  if (needs.food === 100) return life;
+  return { ...life, adult: { ...state, adventure: { ...arc, supplies: arc.supplies - 1 }, needs: {
+    ...needs, food: Math.min(100, needs.food + 18), energy: Math.min(100, needs.energy + 7),
+  } } };
+}
+
+export function resumeAfterAdventure(life: Life, state: AdultLife): Life {
+  if (state.ended !== "adventure" || !state.adventure || state.adventure.vitality <= 0) return life;
+  return { ...life, adult: { ...state, adventure: undefined, ended: undefined, ending: undefined,
+    randomAdventureSeen: state.randomAdventureSeen || !state.adventure.optional,
+  } };
+}
 
 function chapterEvent({ draw }: AdultContext, arc: Adventure) {
   const world = worlds[arc.world];
@@ -80,7 +134,8 @@ function chapterEvent({ draw }: AdultContext, arc: Adventure) {
   const condition = conditions[variant];
   const id = "adventure-" + arc.world + "-" + arc.chapter + "-" + variant;
   const finalChapter = arc.chapter === world.chapters.length - 1;
-  const advance = (label: string, note: string, changes: Partial<Adventure>, karma?: number) => decide(label, note, { karma,
+  const key = questItems[arc.world];
+  const advance = (label: string, note: string, changes: Partial<Adventure>, effects: Parameters<typeof decide>[2] = {}) => decide(label, note, { ...effects,
     resolve: () => {
       const survival = { ...arc, ...changes, chapter: arc.chapter + 1 };
       const vitality = Math.min(100, Math.max(0, survival.vitality));
@@ -88,23 +143,24 @@ function chapterEvent({ draw }: AdultContext, arc: Adventure) {
       const status = { ...survival, vitality, supplies };
       if (vitality === 0) return { adventure: status, ended: "adventure" as const, ending: "À " + place + ", tes forces s’épuisent. Ton aventure s’arrête ici", note };
       if (finalChapter) {
-        const escaped = status.clues.length + status.allies >= 4 || status.items.includes(world.relic) && vitality >= 30;
+        const escaped = Boolean(status.unlocked || status.clues.length + status.allies >= (arc.route === "expedition" ? 8 : 5) || status.items.includes(world.relic) && vitality >= 30);
         return { adventure: status, ended: "adventure" as const,
-          ending: escaped ? "Tu as survécu et atteint " + world.haven + ". Tu commences une nouvelle vie"
-            : "Le dernier passage se ferme. Tu survis encore quelque temps, sans parvenir à atteindre " + world.haven,
+          ending: escaped ? "Tu as survécu et atteint " + world.haven + ". Tu peux rentrer chez toi"
+            : "Les secours te ramènent chez toi, mais tu n’as pas atteint " + world.haven,
           note: note + (escaped ? " Tu atteins ton refuge." : " Tu rates le dernier passage.") };
       }
       return { adventure: status, note };
     },
   });
-  const travelling = arc.vitality - condition.effort - (arc.supplies === 0 ? 6 : 0);
+  const travelling = arc.vitality - condition.effort - (arc.route === "expedition" ? 3 : 0) - (arc.supplies === 0 ? 6 : 0);
   const cache = variant === 4 ? "Fouiller la cache et prendre ce qui peut servir" : "Explorer les environs et chercher des indices";
-  const explore = advance(cache, "Tu découvres un indice. " + discovery, { vitality: travelling - 4,
+  const foundItem = arc.chapter === 2 ? key : variant === 4 ? world.relic : undefined;
+  const explore = advance(cache, "Tu découvres un indice. " + discovery + (foundItem ? " Tu récupères " + foundItem + "." : ""), { vitality: travelling - 4,
     supplies: arc.supplies - 1 + condition.supplies, clues: [...arc.clues, discovery],
-    items: variant === 4 && !arc.items.includes(world.relic) ? [...arc.items, world.relic] : arc.items });
+    items: foundItem && !arc.items.includes(foundItem) ? [...arc.items, foundItem] : arc.items }, { exertion: 8, stress: 4 });
   const rest = advance(arc.supplies > 0 ? "Faire une pause et utiliser une provision" : "Continuer par le chemin le plus abrité",
     arc.supplies > 0 ? "Tu récupères pendant la halte et tu reprends la route." : "Tu t’économises, mais le détour te coûte des forces.",
-    { supplies: arc.supplies - 1, vitality: arc.supplies > 0 ? arc.vitality + (variant === 0 ? 24 : 15) : travelling + 5 });
+    { supplies: arc.supplies - 1, vitality: arc.supplies > 0 ? arc.vitality + (variant === 0 ? 24 : 15) : travelling + 5 }, arc.supplies > 0 ? { care: "rest", healthPoints: 12 } : { sleep: -4 });
   const barter = arc.chapter === 3 || variant === 3;
   const carrying = arc.items.find(item => item !== world.relic);
   const trade = barter && carrying ? advance("Troquer " + carrying + " contre du matériel", "Tu négocies du matériel et de quoi manger. " + discovery, {
@@ -112,13 +168,28 @@ function chapterEvent({ draw }: AdultContext, arc: Adventure) {
     items: [...arc.items.filter(item => item !== carrying), ...(arc.items.includes(world.relic) ? [] : [world.relic])],
   }) : advance("Rejoindre " + world.character.split(",")[0] + " et aider le groupe", world.character + ", te guide jusqu’au prochain lieu.", {
     vitality: travelling + 3, supplies: arc.supplies + (variant === 1 ? 0 : 1), allies: arc.allies + 1,
-  }, 4);
-  return event(id, place + " · " + condition.label, scene + " " + condition.situation, explore, rest, trade);
+  }, { karma: 4, exertion: 4, stress: -3 });
+  if (arc.chapter === 4) {
+    const hasKey = arc.items.includes(key);
+    const detour = advance("Contourner la porte et chercher du renfort", "Tu fais un détour. Il faudra trouver une autre route vers le refuge.",
+      { vitality: travelling - 6, allies: arc.allies + 1 }, { exertion: 12, sleep: -9, stress: 6 });
+    return event(id, place + " · La porte verrouillée", scene + " Un raccourci vers le refuge est fermé. Il faut " + key + ".",
+      ...(hasKey ? [advance("Utiliser l’objet pour ouvrir la porte", "Tu ouvres un raccourci vers le refuge et y trouves des réserves.",
+        { unlocked: true, vitality: arc.vitality, supplies: arc.supplies + 3, items: arc.items.filter(item => item !== key) }, { stress: -8 })] : []),
+      detour);
+  }
+  const reunion = arc.chapter === 5 && arc.companion ? [
+    advance("Suivre le signal de " + arc.companion, arc.companion + " te retrouve et rejoint le groupe.", {
+      vitality: travelling + 9, supplies: arc.supplies + 1, allies: arc.allies + 2,
+    }, { stress: -12, ties: 5 }),
+  ] : [];
+  return event(id, place + " · " + condition.label, scene + " " + condition.situation, explore, rest, trade, ...reunion);
 }
 
 export function adventureEvent(context: AdultContext): WeeklyEvent | undefined {
   const { life, state, draw } = context;
-  if (state.adventure) return chapterEvent(context, state.adventure);
+  if (state.adventure) return state.adventure.chapter < adventureLength(state.adventure) ? chapterEvent(context, state.adventure) : undefined;
+  if (state.randomAdventureSeen) return;
   // One fixed deadline per eligible life. Events that legitimately take priority can defer it.
   const roll = Math.imul(life.seed ^ (life.seed >>> 16), 0x45d9f3b) >>> 0;
   if (state.week < 20 + roll % 250 || (roll >>> 16) % 100 >= 24) return;

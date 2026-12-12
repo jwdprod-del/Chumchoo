@@ -55,7 +55,7 @@ export function FurnitureMarket({ cash, owned, loans, inventory, onTrade, onShop
     <div className="game-vehicle-list">
       {items.map(item => {
         const alreadyOwned = owned.includes(item.id);
-        const loan = onTrade && !alreadyOwned && !inventory ? furnitureCredit(item.id, loans) : undefined;
+        const loan = onTrade && !alreadyOwned && !inventory && item.id < 29 ? furnitureCredit(item.id, loans) : undefined;
         const financed = furnitureOnCredit(item.id, loans);
         return <article key={item.id} className="card">
           {item.id < 26 && <div className="furniture-photo" role="img" aria-label={item.name} style={{
@@ -72,7 +72,7 @@ export function FurnitureMarket({ cash, owned, loans, inventory, onTrade, onShop
             {loan && <button className="button outline" type="button" onClick={() => {
               if (window.confirm("Financer " + item.name + " sur " + loan.remaining + " mois à " + euros.format(loan.payment) + " par mois maximum, sans apport ?")) onTrade?.(item.id, "loan");
             }}>À crédit · {euros.format(loan.payment)}/mois sur {loan.remaining} mois</button>}
-            {!loan && onTrade && !alreadyOwned && <small className="hint">Plafond du crédit équipement atteint</small>}
+            {!loan && onTrade && !alreadyOwned && item.id < 29 && <small className="hint">Plafond du crédit équipement atteint</small>}
           </div>}
         </article>;
       })}
