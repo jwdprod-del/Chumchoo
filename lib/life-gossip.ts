@@ -102,7 +102,7 @@ export function relationshipDrama({ state, draw }: AdultContext): WeeklyEvent | 
     return stagedConversation(event("drama-friend", "Un secret de trop", name + " a appris que vous aviez entendu des choses sur sa vie dans le quartier. Cette personne te demande ce que tu as raconté.",
       respond("Dire ce que je sais et écouter sa version", "Vous clarifiez ce qui a circulé. La conversation vous rapproche.", 6, -6),
       respond("Proposer d’en parler plus tard, en privé", "Vous choisissez un moment pour en parler au calme.", 1, -2),
-      respond("Éluder et changer de sujet", name + " repart avec le sentiment que tu lui caches quelque chose.", -6, 9)), friend.person);
+      respond("Éluder et changer de sujet", name + " repart avec le sentiment que tu lui caches quelque chose.", -6, 9)), friend.person, { text: "J’aimerais savoir ce que tu as vraiment entendu. Je préférerais corriger le malentendu avec toi en privé avant que ça continue de circuler.", preferred: 0 });
   }
   if (!partner || partner.status === "separated") return;
   const name = partner.person.name;
@@ -125,5 +125,7 @@ export function relationshipDrama({ state, draw }: AdultContext): WeeklyEvent | 
     decide("Faire une pause avant d’en reparler", "Vous convenez de reprendre la discussion quand chacun aura retrouvé son calme."),
     argue("Rejeter toute la faute sur l’autre", "Les reproches prennent le dessus et le désaccord s’envenime."));
   const scene = [intimacy, routine, clash][Math.floor(draw(95261) * 3)];
-  return scene === intimacy ? { ...scene, person: partner.person } : stagedConversation(scene, partner.person);
+  return scene === intimacy ? { ...scene, person: partner.person } : stagedConversation(scene, partner.person, scene === routine
+    ? { text: "J’aimerais qu’on essaie quelque chose de nouveau chacun à notre tour. Ce qui me manque surtout, c’est un moment qu’on choisit ensemble.", preferred: 0 }
+    : { text: "Pour moi, c’est surtout une histoire d’heure mal comprise. On pourrait choisir une nouvelle date et s’écrire clairement quand et où se retrouver.", preferred: 0 });
 }

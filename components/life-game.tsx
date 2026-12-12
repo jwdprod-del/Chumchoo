@@ -582,10 +582,10 @@ export function LifeGame() {
       conversation={event.conversation} person={event.person} country={life.countryCode} playerSeed={life.seed} week={adult.week}
       labels={event.conversation.staged ? event.options.map(item => item.label + (item.cost ? " · " + money(item.cost) : "")) : undefined}
       disabled={event.conversation.staged ? event.options.map(item => choiceBlocked(life, item)) : undefined}
-      onClose={() => setGossipOption(undefined)} onFinish={index => {
+      onClose={() => setGossipOption(undefined)} onFinish={(index, asked) => {
         setGossipOption(undefined);
-        if (event.conversation?.staged) commitChoice(index);
-        else commitChoice(gossipOption, String(index));
+        if (event.conversation?.staged) commitChoice(index, asked ? "avis" : undefined);
+        else commitChoice(gossipOption, (asked ? "avis:" : "") + index);
       }}/>}
     {gossipOption !== undefined && event?.dialogue && event.person && <GossipPanel
       dialogue={event.dialogue} person={event.person} player={life.name} country={life.countryCode} playerSeed={life.seed} week={adult.week} onClose={() => setGossipOption(undefined)}

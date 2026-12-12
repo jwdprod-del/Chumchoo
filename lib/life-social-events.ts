@@ -112,7 +112,9 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
       ...(status === "together" ? [pay("Se pacser", 45, "Vous choisissez le Pacs dans la simulation.", { expense: "Organisation du Pacs", resolve: () => update(9, "pacs") })] : []),
       pay("Se marier avec une petite réception", 410, "Vous vous mariez. La réception apparaît dans le bilan.", { expense: "Réception de mariage", resolve: () => update(12, "married") }),
       decide(status === "pacs" ? "Rester pacsés" : "Rester en concubinage", "Vous conservez l’organisation qui vous convient aujourd’hui.", { resolve: () => update(6) }),
-      split), person);
+      split), person, status === "together"
+      ? { text: "Je me verrais bien me pacser. On partage déjà un foyer et ça me convient d’avancer doucement, sans organiser une réception maintenant.", preferred: 0 }
+      : { text: "Le Pacs me va très bien pour l’instant. Je préfère qu’on attende d’avoir vraiment envie d’un mariage tous les deux avant de fixer une date.", preferred: 1 });
   }
 
   const { activity, reset } = pickOuting(context.life, person, social.outingsSeen ?? [], context.draw(7531));

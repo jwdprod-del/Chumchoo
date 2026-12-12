@@ -1,25 +1,27 @@
 import { availableParents, familyFor } from "./life-family";
-import { conversationTopics, type ConversationCircle } from "./life-conversation-topics";
+import { conversationTopics, type ConversationCircle, type ConversationTopic } from "./life-conversation-topics";
 import { retirementAge } from "./life-long";
 import { createPerson, socialState, spendTime, type Person } from "./life-social";
 import { decide, event, type AdultContext, type WeeklyChoice, type WeeklyEvent } from "./life-weekly-choice";
 
 type Reaction = { label: string; reply: string };
-export type Conversation = { speaker: string; topic?: string; opening: string; reactions: Reaction[]; staged?: boolean };
+type Opinion = { text: string; preferred: number };
+export type Conversation = { speaker: string; topic?: string; opening: string; reactions: Reaction[]; opinion: Opinion; staged?: boolean };
 type Speaker = { name: string; circle: ConversationCircle; role: string; person?: Person };
 const changedBond = (bond: number, points: number) => Math.min(100, Math.max(0, bond + points));
 
 export function buildConversation(context: AdultContext, speaker: Speaker, extra: WeeklyChoice[] = []) {
   const { life, state, draw } = context;
   const circle = speaker.circle;
-  const topics = conversationTopics[circle].map((topic, index) => ({ topic, id: "discussion-" + circle + "-" + index }));
+  const topics = conversationTopics[circle].map((topic: ConversationTopic, index) => ({ topic, id: "discussion-" + circle + "-" + index }));
   const unseen = topics.filter(item => !state.correspondence?.some(entry => entry.id === item.id));
   const pool = unseen.length ? unseen : topics;
-  const { id, topic: [title, opening, suggestion, followUp] } = pool[Math.floor(draw(19333) * pool.length)];
+  const { id, topic: [title, opening, suggestion, followUp, advice] } = pool[Math.floor(draw(19333) * pool.length)];
+  const opinion = { text: advice.opinion, preferred: 1 };
   const reactions = [
-    { label: suggestion, reply: "D’accord, essayons. Je te dirai comment ça se passe." },
-    { label: "Je t’écoute. Qu’est-ce que tu en penses, toi ?", reply: "J’avais surtout besoin d’en parler à voix haute. Maintenant, je vois un peu mieux ce que je veux faire." },
-    { label: "Je préfère qu’on en reparle une autre fois", reply: "D’accord. On laisse le sujet de côté pour aujourd’hui." },
+    { label: suggestion, reply: "Tu proposes une autre piste. " + speaker.name + " accepte de l’essayer." },
+    { label: advice.action, reply: "Vous vous mettez d’accord sur la piste de " + speaker.name + "." },
+    { label: "Je préfère qu’on en reparle une autre fois", reply: "Vous laissez le sujet en suspens pour le moment." },
   ];
   const invitation = circle === "family" ? speaker.name + ", " + speaker.role + ", t’appelle et aimerait discuter."
     : speaker.name + " (" + speaker.role + ") te demande si tu as un moment pour parler.";
@@ -28,13 +30,18 @@ export function buildConversation(context: AdultContext, speaker: Speaker, extra
     decide(circle === "family" ? "Décrocher et discuter" : "Accepter de discuter", "Vous prenez le temps de discuter.", {
       dialoguePrompt: true,
       resolve: (_, input) => {
-        if (!/^[0-2]$/.test(input)) return {};
-        const index = Number(input);
+        const match = /^(avis:)?([0-2])$/.exec(input);
+        if (!match) return {};
+        const asked = Boolean(match[1]);
+        const index = Number(match[2]);
+        if (index === opinion.preferred && !asked) return {};
         const reaction = reactions[index];
-        const note = speaker.name + " · " + opening + " Ta réponse : " + reaction.label + ". " + reaction.reply;
+        const transcript = asked ? " Tu demandes son avis. " + speaker.name + " te répond : « " + opinion.text + " »" : "";
+        const note = speaker.name + " · " + opening + transcript + " Ta décision : « " + reaction.label + " » " + reaction.reply;
+        const nextMessage = index === 0 ? followUp : index === opinion.preferred ? advice.followUp : undefined;
         const family = familyFor(life);
         const social = socialState(state.social);
-        const points = [6, 3, 0][index];
+        const points = [5, 6, 0][index];
         const partner = social.partner;
         const activePartner = partner && circle === "couple" && speaker.person?.seed === partner.person.seed;
         const changeSocial = circle === "friendship" || activePartner;
@@ -46,14 +53,14 @@ export function buildConversation(context: AdultContext, speaker: Speaker, extra
             partner: activePartner ? spendTime(partner, state.week, points) : partner,
             friends: social.friends.map(friend => friend.person.seed === speaker.person?.seed ? spendTime(friend, state.week, points) : friend),
           } : undefined,
-          followUps: index === 0 ? [...(state.followUps ?? []),
-            { type: "conversation" as const, due: state.week + 2 + Math.floor(draw(19339) * 3), topic: title, speaker: speaker.name, message: followUp, person: speaker.person }] : undefined,
+          followUps: nextMessage ? [...(state.followUps ?? []),
+            { type: "conversation" as const, due: state.week + 2 + Math.floor(draw(19339) * 3), topic: title, speaker: speaker.name, message: nextMessage, person: speaker.person }] : undefined,
         };
       },
     }),
     ...extra,
     decide(circle === "family" ? "Laisser sonner" : "Décliner la discussion", "Tu ne participes pas à la discussion."));
-  return { ...scene, person: speaker.person, conversation: { speaker: speaker.name, topic: title, opening, reactions } };
+  return { ...scene, person: speaker.person, conversation: { speaker: speaker.name, topic: title, opening, reactions, opinion } };
 }
 
 export function conversationEvent(context: AdultContext, circle?: ConversationCircle) {
@@ -88,8 +95,21 @@ export function conversationEvent(context: AdultContext, circle?: ConversationCi
   return speaker ? buildConversation(context, speaker) : undefined;
 }
 
-export function stagedConversation(scene: WeeklyEvent, speaker: Person) {
-  return { ...scene, person: speaker, story: speaker.name + " te demande de prendre un moment pour en parler.",
-    conversation: { speaker: speaker.name, opening: scene.story, reactions: scene.options.map(choice => ({ label: choice.label, reply: choice.note })), staged: true },
+export function stagedConversation(scene: WeeklyEvent, speaker: Person, opinion: Opinion) {
+  const options = scene.options.map(choice => ({
+    ...choice,
+    dialoguePrompt: true,
+    resolve: (context: AdultContext, input: string) => {
+      const effect = choice.resolve?.(context, input);
+      const note = effect?.note ?? choice.note;
+      const transcript = input === "avis" ? speaker.name + " te répond : « " + opinion.text + " » " : "";
+      return { ...effect, note: transcript + note, correspondence: {
+        id: scene.id, week: context.state.week, title: "Conversation · " + scene.title,
+        note: scene.story + " " + transcript + " Ta décision : « " + choice.label + " » " + note,
+      } };
+    },
+  }));
+  return { ...scene, options, person: speaker, story: speaker.name + " te demande de prendre un moment pour en parler.",
+    conversation: { speaker: speaker.name, opening: scene.story, reactions: scene.options.map(choice => ({ label: choice.label, reply: choice.note })), opinion, staged: true },
   };
 }
