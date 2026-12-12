@@ -1,10 +1,11 @@
 import { availableParents, familyFor } from "./life-family";
+import { envelopeEvent, envelopeTitle } from "./life-found-property";
 import { conversationTopics, type ConversationCircle, type ConversationTopic } from "./life-conversation-topics";
 import { retirementAge } from "./life-long";
 import { createPerson, socialState, spendTime, type Person } from "./life-social";
-import { decide, event, type AdultContext, type WeeklyChoice, type WeeklyEvent } from "./life-weekly-choice";
+import { decide, event, type AdultContext, type ChoiceImpact, type WeeklyChoice, type WeeklyEvent } from "./life-weekly-choice";
 
-type Reaction = { label: string; reply: string };
+type Reaction = { label: string; reply: string; impact?: ChoiceImpact };
 type Opinion = { text: string; preferred: number };
 export type Conversation = { speaker: string; topic?: string; opening: string; reactions: Reaction[]; opinion: Opinion; staged?: boolean };
 type Speaker = { name: string; circle: ConversationCircle; role: string; person?: Person };
@@ -13,14 +14,19 @@ const changedBond = (bond: number, points: number) => Math.min(100, Math.max(0, 
 export function buildConversation(context: AdultContext, speaker: Speaker, extra: WeeklyChoice[] = []) {
   const { life, state, draw } = context;
   const circle = speaker.circle;
-  const topics = conversationTopics[circle].map((topic: ConversationTopic, index) => ({ topic, id: "discussion-" + circle + "-" + index }));
+  const pendingEnvelope = state.followUps?.some(item => item.type === "found-property");
+  const topics = conversationTopics[circle].map((topic: ConversationTopic, index) => ({ topic, id: "discussion-" + circle + "-" + index }))
+    .filter(({ topic }) => !pendingEnvelope || topic[0] !== envelopeTitle);
   const unseen = topics.filter(item => !state.correspondence?.some(entry => entry.id === item.id));
   const pool = unseen.length ? unseen : topics;
   const { id, topic: [title, opening, suggestion, followUp, advice] } = pool[Math.floor(draw(19333) * pool.length)];
   const opinion = { text: advice.opinion, preferred: 1 };
+  if (title === envelopeTitle && speaker.person) {
+    return stagedConversation(envelopeEvent(context, id), speaker.person, opinion);
+  }
   const reactions = [
-    { label: suggestion, reply: "Tu proposes une autre piste. " + speaker.name + " accepte de l’essayer." },
-    { label: advice.action, reply: "Vous vous mettez d’accord sur la piste de " + speaker.name + "." },
+    { label: suggestion, reply: "Tu proposes une autre piste. " + speaker.name + " accepte de l’essayer.", impact: { ties: 5 } },
+    { label: advice.action, reply: "Vous vous mettez d’accord sur la piste de " + speaker.name + ".", impact: { ties: 6 } },
     { label: "Je préfère qu’on en reparle une autre fois", reply: "Vous laissez le sujet en suspens pour le moment." },
   ];
   const invitation = circle === "family" ? speaker.name + ", " + speaker.role + ", t’appelle et aimerait discuter."
@@ -41,7 +47,7 @@ export function buildConversation(context: AdultContext, speaker: Speaker, extra
         const nextMessage = index === 0 ? followUp : index === opinion.preferred ? advice.followUp : undefined;
         const family = familyFor(life);
         const social = socialState(state.social);
-        const points = [5, 6, 0][index];
+        const points = reaction.impact?.ties ?? 0;
         const partner = social.partner;
         const activePartner = partner && circle === "couple" && speaker.person?.seed === partner.person.seed;
         const changeSocial = circle === "friendship" || activePartner;
@@ -110,6 +116,6 @@ export function stagedConversation(scene: WeeklyEvent, speaker: Person, opinion:
     },
   }));
   return { ...scene, options, person: speaker, story: speaker.name + " te demande de prendre un moment pour en parler.",
-    conversation: { speaker: speaker.name, opening: scene.story, reactions: scene.options.map(choice => ({ label: choice.label, reply: choice.note })), opinion, staged: true },
+    conversation: { speaker: speaker.name, topic: scene.title, opening: scene.story, reactions: scene.options.map(choice => ({ label: choice.label, reply: choice.note, impact: choice })), opinion, staged: true },
   };
 }

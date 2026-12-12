@@ -186,7 +186,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const inAdventure = Boolean(effect?.adventure ?? state.adventure);
   const frozen = detained || enteringPrison || inAdventure;
   const cost = detained ? 0 : effect?.cost ?? choice.cost ?? 0;
-  const immediate = (detained ? 0 : effect?.income ?? 0) - cost;
+  const immediate = (detained ? 0 : effect?.income ?? choice.income ?? 0) - cost;
   const spend = [...state.spend, ...((detained ? undefined : effect?.spendEntries) ?? (immediate === 0 ? [] : [
     { label: effect?.label ?? choice.expense ?? event.title, amount: immediate },
   ]))];
@@ -249,10 +249,10 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const remainingEnergy = spentEnergy ? Math.max(Math.min(baseNeeds.energy, 10), baseNeeds.energy - spentEnergy) : baseNeeds.energy;
   const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),
     energy: score(remainingEnergy + recovered.energy), sleep: score(baseNeeds.sleep + recovered.sleep), hardWeeks: 0 }
-    : { ...baseNeeds, energy: remainingEnergy };
+    : { ...baseNeeds, energy: remainingEnergy, sleep: score(baseNeeds.sleep + (frozen ? 0 : choice.sleep ?? 0)) };
   const collapsed = !inAdventure && !onVacation && needs.energy === 0;
   const stressed = cash < 0 || (!retired && work.status === "looking");
-  const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? 0) - (onVacation ? 8 : 0));
+  const stress = score(state.stress + (stressed ? 7 : -4) + (effect?.stress ?? choice.stress ?? 0) - (onVacation ? 8 : 0));
   const homeBonus = frozen ? 0 : Math.floor(homeComfort(state.long?.furniture ?? []) / 20);
   const well = onVacation ? score(life.well + (recovered?.health ?? 0)) : score(life.well + homeBonus + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
   const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, workplace: effect?.workplace ?? life.workplace, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
@@ -347,7 +347,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   ));
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),
-    ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
+    ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (effect?.ties ?? choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
     journal: [{ age: life.age, week: state.week, event: event.title, note, choice: choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
   return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next) });

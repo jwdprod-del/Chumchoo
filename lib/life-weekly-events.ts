@@ -11,6 +11,7 @@ import { habitScene } from "./life-habits";
 import { lotteryOffer, lotteryResult } from "./life-lottery";
 import { approachEvent, unexpectedChildEvent } from "./life-approaches";
 import { karmaEvent } from "./life-karma";
+import { envelopeEvent } from "./life-found-property";
 import { budgetSurprise } from "./life-budget-surprises";
 import { earlyLifeEnding, storyFollowUp } from "./life-stories";
 import { careerReply, searchJobs } from "./life-career";
@@ -81,17 +82,22 @@ const incidents: WeeklyEvent[] = [
     pay("Remplacer la monture", 77, "La monture est remplacée.", { essential: true, well: 3 }),
     pay("Faire réparer la monture", 22, "La réparation permet de réutiliser tes lunettes.", { essential: true })),
   event("tablet", "Un ancien appareil au placard", "Un appareil dont tu ne te sers plus intéresse quelqu’un.",
-    decide("Revendre l’appareil", "Tu fais de la place et récupères de l’argent.", { resolve: () => ({ income: 75, label: "Revente d’un appareil" }) }),
+    decide("Revendre l’appareil", "Tu fais de la place et récupères de l’argent.", { income: 75, expense: "Revente d’un appareil" }),
     decide("Donner l’appareil à un proche", "Ton ancien appareil rend service à un proche.", { ties: 5, karma: 5 })),
   event("help", "Un service rémunéré", "Un voisin cherche de l’aide pour vider une pièce.",
-    decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { exertion: 7, karma: 3, resolve: () => ({ income: 45, label: "Service ponctuel", well: -2 }) }),
+    decide("Accepter de donner un coup de main", "Le voisin te rémunère pour cette aide.", { exertion: 7, karma: 3, income: 45, well: -2, expense: "Service ponctuel" }),
     decide("Garder du temps pour me reposer", "Tu gardes du temps pour dormir et souffler.", { well: 5, care: "rest" })),
   event("discount", "Faire les courses autrement", "Tu peux cuisiner avec des amis et répartir le coût du repas.",
     pay("Partager les ingrédients", 10, "Vous partagez le repas et la dépense.", { ties: 5, care: "eat" }),
     decide("Utiliser ce que j’ai déjà", "Tu cuisines avec tes provisions.", { skills: 3, care: "eat" })),
   event("neighbor", "Un voisin a besoin d’aide", "Une personne de ton immeuble déménage ce week-end.",
-    decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { exertion: 8, ties: 7, resolve: () => ({ karma: 5 }) }),
+    decide("Proposer un coup de main", "Tu renforces ton lien avec le voisinage.", { exertion: 8, ties: 7, karma: 5 }),
     decide("Garder du temps pour moi", "Tu laisses le voisin se débrouiller et prends le temps de récupérer.", { well: 4, karma: -2 })),
+  event("extra-change", "Un billet de trop",
+    "En te rendant la monnaie, le caissier te donne 20 € de trop. Derrière toi, la file s’allonge.",
+    decide("Signaler l’erreur", "Le caissier reprend le billet et te remercie. Il évite un trou dans sa caisse.", { karma: 5 }),
+    decide("Garder les 20 €", "Tu gardes le billet. Le caissier devra expliquer l’écart en fin de journée.",
+      { income: 20, karma: -5, stress: 3, expense: "Monnaie gardée" })),
   event("quiet", "Une soirée calme", "Ta semaine a été chargée et tu n’as rien de prévu ce soir.",
     decide("Me reposer à la maison", "Tu récupères sans engager de dépense.", { well: 6, care: "rest" }),
     pay("M’offrir un bon repas", 24, "Tu profites de ta soirée avec un repas qui te fait plaisir.", { well: 8, care: "eat" })),
@@ -103,22 +109,22 @@ const installation = event("install", "Équiper ton premier logement", "Tu viens
   decide("Emprunter le nécessaire", "Tes proches te prêtent de quoi passer le premier mois.", { ties: 4 }));
 
 const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emploi. Les jours déjà travaillés compteront sur le bilan du mois. Ensuite, le simulateur peut verser une aide temporaire.",
-  decide("Démarrer les démarches et revoir mes dépenses", "Tu ouvres une période de recherche et réduis la pression sur ton budget.", { resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 }, stress: -8 }) }),
-  decide("Prendre quelques jours avant de candidater", "Tu prends le temps d’encaisser la nouvelle. La recherche reprendra ensuite.", { resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 }, well: 3 }) }));
+  decide("Démarrer les démarches et revoir mes dépenses", "Tu ouvres une période de recherche et réduis la pression sur ton budget.", { stress: -8, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }),
+  decide("Prendre quelques jours avant de candidater", "Tu prends le temps d’encaisser la nouvelle. La recherche reprendra ensuite.", { well: 3, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }));
 
 const debt = event("debt", "Le découvert s’accumule", "Ton solde est négatif. Au-delà de la limite simulée, les achats de plaisir sont refusés. Les factures essentielles restent dues.",
-  decide("Mettre les achats facultatifs en pause", "Tu évites de nouvelles dépenses cette semaine et reprends ton budget.", { skills: 4, resolve: () => ({ stress: -7 }) }),
-  pay("Demander à un proche de regarder les dépenses avec moi", 0, "Vous repérez quelques dépenses à différer et tu te sens moins seul.", { ties: 5, resolve: () => ({ stress: -9 }) }),
-  decide("Faire une mission ponctuelle", "Tu récupères un peu de trésorerie.", { resolve: () => ({ income: 85, label: "Mission de dépannage", well: -3 }) }));
+  decide("Mettre les achats facultatifs en pause", "Tu évites de nouvelles dépenses cette semaine et reprends ton budget.", { skills: 4, stress: -7 }),
+  pay("Demander à un proche de regarder les dépenses avec moi", 0, "Vous repérez quelques dépenses à différer et tu te sens moins seul.", { ties: 5, stress: -9 }),
+  decide("Faire une mission ponctuelle", "Tu récupères un peu de trésorerie.", { income: 85, expense: "Mission de dépannage", well: -3 }));
 
 function mentalHealth(state: AdultLife) {
   if (state.health === "stable") return event("health", "Le moral ne remonte pas", "Le stress dure depuis plusieurs semaines. Ton personnage se sent isolé et a du mal à retrouver de l’énergie.",
-    pay("Consulter et parler de mon état", 28, "Un professionnel évalue la situation et propose un suivi adapté à des symptômes dépressifs.", { essential: true, resolve: () => ({ health: "support", stress: -18, well: 6, label: "Consultation" }) }),
-    decide("Demander à un proche de m’accompagner", "Un proche t’aide à préparer un rendez-vous.", { ties: 7, resolve: () => ({ health: "support", stress: -10 }) }),
-    decide("Reporter les démarches", "Les difficultés persistent. Tu pourras demander de l’aide plus tard.", { resolve: () => ({ stress: 4, well: -4 }) }));
+    pay("Consulter et parler de mon état", 28, "Un professionnel évalue la situation et propose un suivi adapté à des symptômes dépressifs.", { essential: true, stress: -18, well: 6, expense: "Consultation", resolve: () => ({ health: "support" }) }),
+    decide("Demander à un proche de m’accompagner", "Un proche t’aide à préparer un rendez-vous.", { ties: 7, stress: -10, resolve: () => ({ health: "support" }) }),
+    decide("Reporter les démarches", "Les difficultés persistent. Tu pourras demander de l’aide plus tard.", { stress: 4, well: -4 }));
   return event("follow-up", "Le suivi de santé continue", "Un rendez-vous de suivi est proposé. Si un traitement a été prescrit, sa préparation à la pharmacie peut aussi entraîner un frais simulé.",
-    pay("Faire le suivi et récupérer le traitement prescrit en pharmacie", 24, "Tu poursuis le suivi. L’amélioration se fait dans le temps.", { essential: true, resolve: () => ({ health: "recovery", stress: -18, well: 8, label: "Suivi et pharmacie" }) }),
-    pay("Garder le rendez-vous et parler du coût du traitement", 12, "Tu gardes le contact avec ton professionnel de santé et discutes des options.", { essential: true, resolve: () => ({ health: "recovery", stress: -12, well: 5, label: "Suivi de santé" }) }));
+    pay("Faire le suivi et récupérer le traitement prescrit en pharmacie", 24, "Tu poursuis le suivi. L’amélioration se fait dans le temps.", { essential: true, stress: -18, well: 8, expense: "Suivi et pharmacie", resolve: () => ({ health: "recovery" }) }),
+    pay("Garder le rendez-vous et parler du coût du traitement", 12, "Tu gardes le contact avec ton professionnel de santé et discutes des options.", { essential: true, stress: -12, well: 5, expense: "Suivi de santé", resolve: () => ({ health: "recovery" }) }));
 }
 
 const adoption = event("adopt", "Accueillir un animal ?", "Ton foyer peut accueillir un animal à la fois. Le montant affiché comprend l’adoption et l’installation. L’alimentation et l’entretien reviennent chaque mois.",
@@ -160,7 +166,7 @@ function animalCare(pet: Pet, context: AdultContext) {
 }
 
 const promotion = event("promotion", "Un poste se libère", "Tu peux prendre davantage de responsabilités contre une hausse de salaire.",
-  decide("Accepter la promotion", "Ton salaire augmente à partir de la semaine prochaine.", { skills: 4, resolve: ({ life }) => ({ pay: life.pay + 95, stress: 12 }) }),
+  decide("Accepter la promotion", "Ton salaire augmente à partir de la semaine prochaine.", { skills: 4, stress: 12, resolve: ({ life }) => ({ pay: life.pay + 95 }) }),
   decide("Rester à mon poste", "Tu gardes ton rythme de travail et ton salaire.", { well: 5 }));
 
 const housing = event("housing", "Un logement partagé se libère", "{companion} a repéré une colocation. Emménager coûte de l’argent, puis le loyer mensuel diminue.",
@@ -244,7 +250,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     const [title, story, income, skills, ties] = opportunities[Math.floor(draw(74593) * opportunities.length)];
     return event("positive-network", title, story,
       decide("Accepter l’invitation", "Tu profites de cette occasion et tu élargis ton cercle.", {
-        well: 7, ties, skills, resolve: income ? () => ({ income, taxableIncome: income, label: "Mission proposée par ton réseau" }) : undefined,
+        well: 7, ties, skills, income, expense: "Mission proposée par ton réseau", resolve: income ? () => ({ taxableIncome: income }) : undefined,
       }),
       decide("Conserver mon temps libre", "Tu remercies le contact pour la proposition.", { well: 3 }));
   }
@@ -273,6 +279,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     if (gift) return gift;
   }
   const pool = [...everyday, ...incidents, routine];
+  if (week >= 4 && !state.followUps?.some(item => item.type === "found-property")) pool.push(envelopeEvent(context));
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
   if (!trip) pool.push(holidays(context));
   if (!pet) pool.push(adoption);

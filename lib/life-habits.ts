@@ -52,12 +52,13 @@ export function habitScene(context: AdultContext, long: LongLife) {
         ties: 3, expense: "Sortie au restaurant · un verre", resolve: () => ({ long: recordHabit(long, "alcohol", week, 1) }),
       }),
       pay("Enchaîner les verres puis rentrer accompagné", 39, "Tu rentres ivre et la soirée pèse sur ton budget.", {
-        expense: "Sortie au restaurant · plusieurs verres", resolve: () => ({ long: recordHabit(long, "alcohol", week, 3), well: -4 }),
+        expense: "Sortie au restaurant · plusieurs verres", well: -4, resolve: () => ({ long: recordHabit(long, "alcohol", week, 3) }),
       }),
       ...(arrivedByCar ? [pay("Boire puis reprendre le volant", 22, "Tu as pris un risque grave au retour.", {
+        karma: -9, risk: "Risque d’accident",
         resolve: () => {
           const outcome = draw(817);
-          const effect = { karma: -9, long: recordHabit(long, "alcohol", week, 3) };
+          const effect = { long: recordHabit(long, "alcohol", week, 3) };
           if (outcome < .06) return { ...effect, ended: "accident" as const, note: "Ton personnage est décédé dans un accident de la route.", well: -25 };
           if (outcome < .30) return { ...effect, cost: 460, label: "Soirée et frais après l’accident", note: "Un accident a interrompu le trajet. Tu dois gérer les frais et prendre du temps pour récupérer.", well: -18 };
           return { ...effect, note: "Tu es rentré cette fois. Conduire après avoir bu a exposé ton personnage et les autres à un danger." };

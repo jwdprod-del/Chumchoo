@@ -32,9 +32,9 @@ export function relativeEvent(context: AdultContext) {
     return event("parent-funeral", "Le décès de " + parent.name,
       "Ta famille organise les obsèques. Tu peux te joindre à elle ou rendre hommage autrement.",
       pay("Assister aux obsèques et participer aux frais", 480, "Tu accompagnes ta famille et participes à la cérémonie.", {
-        expense: "Participation aux obsèques", essential: true, ties: 5, resolve: () => ({ family: changed, well: -16 }),
+        expense: "Participation aux obsèques", essential: true, ties: 5, well: -16, resolve: () => ({ family: changed }),
       }),
-      decide("Rendre hommage avec les proches", "Vous prenez le temps de partager vos souvenirs.", { resolve: () => ({ family: changed, well: -20 }) }));
+      decide("Rendre hommage avec les proches", "Vous prenez le temps de partager vos souvenirs.", { well: -20, resolve: () => ({ family: changed }) }));
   }
   if (week > 15 && background.siblings.length && draw(92027) < .024 && !recent.some(id => id.startsWith("sibling-"))) {
     const sibling = background.siblings[Math.floor(draw(92029) * background.siblings.length)];

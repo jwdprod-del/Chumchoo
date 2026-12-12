@@ -19,10 +19,10 @@ export function socialStory(context: AdultContext) {
     return event("affair-result", "Ton partenaire découvre l’aventure",
       affair.person.name + " et toi avez gardé un secret. Ton partenaire te demande une explication.",
       decide("En parler franchement", "La confiance baisse et vous décidez d’en reparler.", {
-        resolve: () => ({ social: { ...social, affair: undefined, partner: reactToConflict(partner, week, -28, 2) }, stress: 10 }),
+        stress: 10, resolve: () => ({ social: { ...social, affair: undefined, partner: reactToConflict(partner, week, -28, 2) } }),
       }),
       decide("Mettre fin à ma relation", "Vous vous séparez et devez réorganiser votre quotidien.", {
-        resolve: () => ({ social: { ...separatePartners(social, "Séparation après une aventure", week), affair: undefined }, well: -9 }),
+        well: -9, resolve: () => ({ social: { ...separatePartners(social, "Séparation après une aventure", week), affair: undefined } }),
       }));
   }
   if (social.pendingFlirt && !partner) return event("affair-result", "Une relation qui a changé",
@@ -44,7 +44,7 @@ export function socialStory(context: AdultContext) {
             note: "Tu passes du temps avec " + contact.name + ". Cette aventure peut refaire surface.", well: 4, stress: 7 },
       }),
       decide(candidate ? "Ne pas faire d’avances" : "Refuser la proposition", "Tu poses une limite et prends du temps pour ton couple.", {
-        resolve: () => ({ social: { ...clean, partner: spendTime(partner, week, 5) }, well: 2 }),
+        well: 2, resolve: () => ({ social: { ...clean, partner: spendTime(partner, week, 5) } }),
       })), person: contact };
   }
   if (week >= 9 && !recent.includes("social-boundaries") && draw(7451) < .025) {
@@ -55,8 +55,8 @@ export function socialStory(context: AdultContext) {
       "Des rumeurs sur ta vie privée circulent. Une personne insiste pour que tu lui racontes tout.",
     ];
     return { ...event("social-boundaries", "Des limites à faire respecter", scenes[Math.floor(draw(7453) * scenes.length)],
-      decide("Poser une limite et en parler à une personne de confiance", "Tu clarifies ce qui te met mal à l’aise et cherches du soutien.", { ties: 5, resolve: () => ({ stress: -8 }) }),
-      decide("Garder mes distances", "Tu limites les contacts. La situation continue de te préoccuper.", { resolve: () => ({ stress: 5 }) })), person: contact };
+      decide("Poser une limite et en parler à une personne de confiance", "Tu clarifies ce qui te met mal à l’aise et cherches du soutien.", { ties: 5, stress: -8 }),
+      decide("Garder mes distances", "Tu limites les contacts. La situation continue de te préoccuper.", { stress: 5 })), person: contact };
   }
   if (life.age < retirementAge && state.work.status === "working" && week >= 6 && social.friends.length < friendLimit && !recent.includes("work-friend") && draw(7463) < (reentryPenalty(state) ? .02 : temperament.goesOut ? .03 : .075)) {
     const { person: colleague, remaining, remembered } = localContact(context, social, "work", 7273);

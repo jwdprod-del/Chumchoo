@@ -2,7 +2,7 @@ import type { Conversation } from "./life-conversations";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import type { Gossip } from "./life-gossip";
-import type { Care } from "./life-needs";
+import { mealRecovery, sleepRecovery, type Care } from "./life-needs";
 import type { FollowUp } from "./life-stories";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
@@ -28,16 +28,26 @@ type Effects = {
   correspondence?: Correspondence; blockedCorrespondent?: string; adventure?: Adventure;
   investigation?: Investigation | null; investigationWeek?: number; investigationsSeen?: number[];
   karma?: number; riskySkill?: number;
-  well?: number; stress?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];
+  well?: number; stress?: number; ties?: number; health?: AdultLife["health"]; ended?: AdultLife["ended"];
 };
-export type WeeklyChoice = {
+export type ChoiceImpact = {
+  care?: Care;
+  exertion?: number;
+  sleep?: number;
+  well?: number;
+  skills?: number;
+  ties?: number;
+  karma?: number;
+  stress?: number;
+  income?: number;
+  risk?: string;
+};
+export type WeeklyChoice = ChoiceImpact & {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
   namePrompt?: "child" | PetKind;
   numberPrompt?: boolean;
   dialoguePrompt?: boolean;
-  care?: Care;
-  exertion?: number;
-  well?: number; skills?: number; ties?: number; karma?: number; resolve?: (context: AdultContext, input: string) => Effects;
+  resolve?: (context: AdultContext, input: string) => Effects;
 };
 export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; conversation?: Conversation; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number };
 
@@ -51,4 +61,23 @@ export function decide(label: string, note: string, effects: Partial<WeeklyChoic
 
 export function pay(label: string, cost: number, note: string, effects: Partial<WeeklyChoice> = {}): WeeklyChoice {
   return decide(label, note, { cost, expense: label, ...effects });
+}
+
+export function impactText(impact: ChoiceImpact) {
+  const parts: string[] = [];
+  function add(points: number | undefined, label: string) {
+    if (points) parts.push((points > 0 ? "+" : "−") + Math.abs(points) + " " + label);
+  }
+  add(impact.karma, "karma");
+  add(impact.income, "€");
+  if (impact.care === "eat") add(mealRecovery, "santé");
+  add((impact.care === "rest" ? sleepRecovery : 0) + (impact.sleep ?? 0), "sommeil");
+  if (impact.care === "rest") parts.push("Énergie à 100 avant les activités");
+  add(-(impact.exertion ?? 0), "énergie");
+  add(impact.well, "bien-être");
+  add(impact.stress, "stress");
+  add(impact.skills, "compétences");
+  add(impact.ties, "entourage");
+  if (impact.risk) parts.push(impact.risk);
+  return parts.join(" · ");
 }

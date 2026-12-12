@@ -24,6 +24,7 @@ import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
 import { LifeTimeline, NeedsPanel, TrainingPanel } from "./life-care";
 import { careAction, needsFor } from "../lib/life-needs";
+import { impactText } from "../lib/life-weekly-choice";
 import { skillBonus, trainingFocus } from "../lib/life-training";
 import { assignTenant } from "../lib/life-rentals";
 import { GamePanel } from "./game-panel";
@@ -277,8 +278,9 @@ export function LifeGame() {
               : event.options.map((choice, index) => {
               const blocked = choiceBlocked(life, choice);
               const { cost, detail } = choice;
+              const impact = impactText(choice);
               return <div className="game-choices" key={choice.label}><button className="button outline" disabled={Boolean(pending || blocked)} onClick={() => choose(index)}>
-                <span>{eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{choice.exertion && <small className="game-choice-hint">−{choice.exertion} énergie</small>}{blocked && <small className="game-choice-hint">Limite de découvert atteinte</small>}</span>
+                <span>{eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{impact && <small className="game-choice-hint">{impact}</small>}{blocked && <small className="game-choice-hint">Limite de découvert atteinte</small>}</span>
                 {cost ? <strong>{money(cost)}</strong> : <span aria-hidden="true">↗</span>}
               </button></div>;
             })}

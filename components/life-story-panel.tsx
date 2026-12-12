@@ -3,9 +3,9 @@ import { useState } from "react";
 import type { Adventure } from "../lib/life-adventure";
 import { adventureLength, adventureName } from "../lib/life-adventure";
 import type { Conversation } from "../lib/life-conversations";
-import type { Gossip } from "../lib/life-gossip";
+import { gossipKarma, type Gossip } from "../lib/life-gossip";
 import type { Person } from "../lib/life-social";
-import type { Correspondence } from "../lib/life-weekly-choice";
+import { impactText, type Correspondence } from "../lib/life-weekly-choice";
 import { calendar } from "../lib/life-adult";
 import { GamePanel } from "./game-panel";
 import { EncounterProfile } from "./life-social";
@@ -25,8 +25,12 @@ export function GossipPanel({ dialogue, person, player, country, playerSeed, wee
       <p className="game-story-message" aria-live="polite">{last === undefined ? dialogue.opening : dialogue.questions[last][1]}</p>
       {dialogue.questions.map(([question], index) => !asked.includes(index) &&
         <div className="game-choices" key={question}><button type="button" className="button outline" onClick={() => setAsked([...asked, index])}>{question}</button></div>)}
-      {dialogue.witnessed && <button className="button outline" onClick={() => finish("spread")}>Raconter à quelqu’un d’autre</button>}
-      <button className="button outline" onClick={() => finish("confirm")}>Vérifier avant d’en parler</button>
+      {dialogue.witnessed && <button className="button outline" onClick={() => finish("spread")}>
+        <span>Raconter à quelqu’un d’autre<small className="game-choice-hint">{impactText({ karma: gossipKarma.spread })}</small></span>
+      </button>}
+      <button className="button outline" onClick={() => finish("confirm")}>
+        <span>Vérifier avant d’en parler<small className="game-choice-hint">{impactText({ karma: gossipKarma.confirm })}</small></span>
+      </button>
       <button className="button outline" onClick={() => finish("private")}>Garder la conversation pour moi</button>
       {last !== undefined && <details>
         <summary>Relire la conversation</summary>
@@ -77,17 +81,17 @@ export function ConversationPanel({ conversation, person, country, playerSeed, w
   const reaction = picked === undefined ? undefined : conversation.reactions[picked];
   const { opinion } = conversation;
   const choices = conversation.reactions.map((item, index) => ({...item, index}));
-  const order = asked
-    ? [choices[opinion.preferred], ...choices.filter(item => item.index !== opinion.preferred)]
-    : choices.filter(item => conversation.staged || item.index !== opinion.preferred);
+  const available = choices.filter(item => asked || conversation.staged || item.index !== opinion.preferred);
 
   return <GamePanel paged title={"Discuter avec " + conversation.speaker} onClose={onClose}>
     <FitPages key={picked ?? (asked ? "opinion" : "story")} label="Pages de la discussion">
       {person && <EncounterProfile person={person} country={country} playerSeed={playerSeed} week={week}/>}
-      {reaction ? <>
-        <p className="game-story-message">Ta décision · {reaction.label}</p>
+      {picked !== undefined && reaction ? <>
+        <p className="game-story-message">Ta décision · {labels?.[picked] ?? reaction.label}
+          {reaction.impact && <small className="game-choice-hint">{impactText(reaction.impact)}</small>}
+        </p>
         <p>{reaction.reply}</p>
-        <button type="button" className="button primary" onClick={() => picked !== undefined && onFinish(picked, asked)}>Confirmer ma réponse</button>
+        <button type="button" className="button primary" onClick={() => onFinish(picked, asked)}>Confirmer ma réponse</button>
         <button type="button" className="button outline" onClick={() => setPicked(undefined)}>Choisir une autre réponse</button>
       </> : <>
         {asked ? <>
@@ -99,11 +103,17 @@ export function ConversationPanel({ conversation, person, country, playerSeed, w
             <button type="button" className="button outline" onClick={() => setAsked(true)}>Qu’est-ce que tu en penses, toi ?</button>
           </div>
         </>}
-        {order.map(item => <div className="game-choices" key={item.index}>
-          <button type="button" className="button outline" disabled={disabled?.[item.index]} onClick={() => setPicked(item.index)}>
-            {asked && item.index === opinion.preferred && "Suivre ton idée · "}{labels?.[item.index] ?? item.label}
-          </button>
-        </div>)}
+        {available.map(item => {
+          const impact = item.impact && impactText(item.impact);
+          return <div className="game-choices" key={item.index}>
+            <button type="button" className="button outline" disabled={disabled?.[item.index]} onClick={() => setPicked(item.index)}>
+              <span>{asked && item.index === opinion.preferred && "Suivre ton idée · "}{labels?.[item.index] ?? item.label}
+                {impact && <small className="game-choice-hint">{impact}</small>}
+                {disabled?.[item.index] && <small className="game-choice-hint">Limite de découvert atteinte</small>}
+              </span>
+            </button>
+          </div>;
+        })}
         {asked && <details><summary>Relire le début de la conversation</summary><p>{conversation.opening}</p></details>}
       </>}
     </FitPages>

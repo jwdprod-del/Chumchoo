@@ -48,7 +48,7 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
     return withPerson(friend.person, event("story-moving", name + " a besoin de renfort",
       name + " déménage ce week-end. Il manque une paire de bras et il reste un canapé à descendre.",
       decide("Consacrer mon samedi au déménagement", "Ton ami te remercie et garde ton geste en mémoire.", { exertion: 9,
-        ties: 6, resolve: () => ({ ...change(16), karma: 6, followUps: [...(context.state.followUps ?? []), { type: "referral", due: week + 24, person: friend.person }] }),
+        ties: 6, karma: 6, resolve: () => ({ ...change(16), followUps: [...(context.state.followUps ?? []), { type: "referral", due: week + 24, person: friend.person }] }),
       }),
       decide("Garder mon samedi", "Tu déclines poliment. Ton ami s’organise autrement.")));
   }
@@ -65,7 +65,7 @@ function friendOuting(context: AdultContext, social: SocialState, friend: Friend
     }),
     decide("Se moquer de sa proposition", name + " se sent rabaissé. La conversation tourne à la dispute.", {
       ties: -8,
-      resolve: () => ({ karma: -4, social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
+      karma: -4, resolve: () => ({ social: { ...outing(0).social, friends: social.friends.map(bond => bond.person.seed === friend.person.seed ? reactToConflict(bond, week, -20, 2) : bond) } }),
     })));
 }
 
@@ -79,10 +79,10 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
   const divorceCost = 650 + (hash(person.seed ^ 4091) % 7) * 100;
   const divorce = pay("Demander le divorce", divorceCost, "Vous divorcez dans la simulation. Les honoraires sont inscrits au bilan et vos budgets sont séparés.", {
     essential: true, expense: "Honoraires d’avocat · divorce",
-    resolve: () => ({ social: endPartner(social, "Divorce", week), well: -8 }),
+    well: -8, resolve: () => ({ social: endPartner(social, "Divorce", week) }),
   });
   const split = decide("Mettre fin à la relation", "Vous vous séparez et reprenez chacun votre budget.", {
-    resolve: () => ({ social: endPartner(social, status === "pacs" ? "Rupture du Pacs" : "Rupture", week), well: -6 }),
+    well: -6, resolve: () => ({ social: endPartner(social, status === "pacs" ? "Rupture du Pacs" : "Rupture", week) }),
   });
 
   if (status === "separated") return withPerson(person, event("divorce", "Régler la séparation",
@@ -92,8 +92,8 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
   const risk = .0008 + Math.max(0, context.life.age - 62) * .00058;
   if (week - partner.since > 12 && context.draw(7301) < risk) {
     return withPerson(person, event("grief", "Une nouvelle difficile", name + (context.life.age > 61 || context.draw(7309) < .41 ? " est décédé après une maladie." : " est décédé dans un accident.") + " Tu traverses un deuil.",
-      decide("Demander du soutien", "Tu t’entoures pour traverser cette période.", { ties: 6, resolve: () => ({ social: endPartner(social, "Décès", week), well: -14 }) }),
-      decide("Prendre du temps pour moi", "Tu fais une pause pour encaisser la nouvelle.", { resolve: () => ({ social: endPartner(social, "Décès", week), well: -21 }) })));
+      decide("Demander du soutien", "Tu t’entoures pour traverser cette période.", { ties: 6, well: -14, resolve: () => ({ social: endPartner(social, "Décès", week) }) }),
+      decide("Prendre du temps pour moi", "Tu fais une pause pour encaisser la nouvelle.", { well: -21, resolve: () => ({ social: endPartner(social, "Décès", week) }) })));
   }
 
   const score = affinity(context.life.seed, person.seed).score;

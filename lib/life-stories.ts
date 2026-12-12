@@ -3,8 +3,10 @@ import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-
 import type { Person } from "./life-social";
 import { longState, retirementAge } from "./life-long";
 import { fantasyPetGift } from "./life-fantasy-pets";
+import { foundPropertyFollowUp, type FoundPropertyFollowUp } from "./life-found-property";
 
 export type FollowUp = { type: "referral"; due: number; person: Person }
+  | FoundPropertyFollowUp
   | { type: "conversation"; due: number; topic: string; speaker: string; message: string; person?: Person }
   | { type: "yeti-invite" | "yeti-wedding" | "alien-delivery"; due: number };
 
@@ -16,6 +18,8 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
   const clear = { followUps: remaining };
 
   switch (next.type) {
+    case "found-property":
+      return foundPropertyFollowUp(next, remaining);
     case "conversation":
       return { ...event("discussion-follow-up", "Des nouvelles · " + next.topic,
         next.speaker + " revient sur votre discussion. « " + next.message + " »",

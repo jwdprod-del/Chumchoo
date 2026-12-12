@@ -4,6 +4,7 @@ import { decide, event, type AdultContext, type WeeklyEvent } from "./life-weekl
 
 type Exchange = [question: string, answer: string];
 export type Gossip = { opening: string; questions: Exchange[]; witnessed?: boolean };
+export const gossipKarma = { spread: -1, confirm: 1 };
 
 const conversations: [title: string, opening: string, questions: Exchange[]][] = [
   ["Le vélo de la place", "De ta fenêtre, tu vois un vélo heurter une dame sur la place. Le cycliste pose son vélo et se précipite vers elle.", [
@@ -79,7 +80,7 @@ export function gossipEvent({ life, state, draw }: AdultContext): WeeklyEvent | 
         const conclusion = action === "spread" ? "Tu racontes ce que tu as vu à quelqu’un d’autre." :
           action === "confirm" ? "Tu décides de vérifier auprès des personnes concernées avant d’en parler." : "Tu gardes cette conversation pour toi.";
         const note = [opening, ...asked.map(([question, answer]) => question + " " + answer), conclusion].join(" ");
-        return { note, karma: action === "spread" ? -1 : action === "confirm" ? 1 : 0, correspondence: record(note) };
+        return { note, karma: action === "spread" || action === "confirm" ? gossipKarma[action] : 0, correspondence: record(note) };
       },
     }),
     decide(witnessed ? "Laisser les personnes concernées tranquilles" : "Décliner la conversation", "Tu laisses le sujet de côté.", {

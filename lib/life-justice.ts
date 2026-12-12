@@ -98,6 +98,7 @@ export function riskyInvitation(context: AdultContext, social: SocialState, cont
       resolve: () => ({ social: { ...social, friends: social.friends.map(friend => friend.person.seed === contact.person.seed ? spendTime(friend, week, -3) : friend) } }),
     }),
     decide("Accepter la proposition", "Tu prends part à l’infraction.", {
+      income: reward, stress: 9, karma: -12, expense: "Gain lié à une infraction", risk: "Risque de conséquences plus tard",
       resolve: () => {
         const severity = (pending?.severity ?? 0) + proposal.severity;
         const exposure = Math.floor((state.riskySkill ?? 0) / 14);
@@ -108,7 +109,7 @@ export function riskyInvitation(context: AdultContext, social: SocialState, cont
         };
         return {
           justice: { ...justice, case: nextCase, rehabilitation: false, changedAt: undefined },
-          income: reward, label: "Gain lié à une infraction", stress: 9, karma: -12, riskySkill: 8,
+          riskySkill: 8,
           note: "Tu touches la somme promise. Ton choix peut avoir des conséquences plus tard.",
         };
       },
@@ -148,7 +149,7 @@ export function justiceEvent({ state, draw }: AdultContext) {
   if (!file && justice?.convictions && !justice.rehabilitation && !state.recent.includes("justice-rebuild") && draw(87953) < .05) {
     return event("justice-rebuild", "Changer de cap", "Une structure de réinsertion te propose un accompagnement pour reconstruire ton quotidien et reprendre une activité.",
       decide("M’engager dans le parcours", "Tu commences à reconstruire ton parcours et prends du recul sur tes anciennes fréquentations.", {
-        skills: 4, resolve: () => ({ justice: { ...justice, rehabilitation: true, changedAt: week }, karma: 13, riskySkill: -20, stress: -10 }),
+        skills: 4, karma: 13, stress: -10, resolve: () => ({ justice: { ...justice, rehabilitation: true, changedAt: week }, riskySkill: -20 }),
       }),
       decide("Reporter cette démarche", "Tu gardes la possibilité d’y revenir plus tard."));
   }
@@ -158,9 +159,10 @@ export function justiceEvent({ state, draw }: AdultContext) {
       (complaint ? complaint.name + " a signalé tes sollicitations répétées après avoir refusé tes avances." : file.petOffense ? file.petOffense === "abandon" ? "La police enquête sur l’abandon de ton animal." : "La police enquête sur la mort de ton animal."
         : "Une enquête a relié ton personnage à " + (file.count === 1 ? "l’infraction" : file.count + " infractions") + ".") + " Tu es convoqué au tribunal.",
       decide("Prendre connaissance de la convocation", "Le tribunal examinera le dossier dans deux semaines.", {
+        stress: 22,
         resolve: () => ({ justice: { ...justice, case: { ...file, stage: "court", due: week + 2 },
           petCases: animalCase ? animalCases.filter(entry => entry !== animalCase) : justice?.petCases,
-          complaints: complaint ? justice?.complaints?.filter(entry => entry !== complaint) : justice?.complaints }, stress: 22 }),
+          complaints: complaint ? justice?.complaints?.filter(entry => entry !== complaint) : justice?.complaints } }),
       }));
   }
   if (file.stage === "court") {
@@ -178,6 +180,7 @@ export function justiceEvent({ state, draw }: AdultContext) {
     return event("justice-court", "Le tribunal rend son jugement",
       "Le jugement prévoit une amende simulée de " + fine + " €" + (prison ? " et " + months + " mois de prison." : "."),
       decide("Prendre connaissance du jugement", "Tu prends connaissance des conséquences.", {
+        stress: prison ? 38 : 17, well: prison ? -20 : -8,
         resolve: () => ({
           justice: { ...justice, convictions, record, case: prison ? { ...file, stage: "custody", started: week + 1, due: week + 1 + duration } : undefined },
           cost: fine, label: "Amende du tribunal",
@@ -186,7 +189,6 @@ export function justiceEvent({ state, draw }: AdultContext) {
             career: state.career && { ...state.career, training: undefined, application: undefined },
             social: lostSocial,
           } : {}),
-          stress: prison ? 38 : 17, well: prison ? -20 : -8,
           note: prison ? "La prison commence la semaine prochaine. Le compte est gelé après l’amende. Ton couple et tes amitiés prennent fin et les visites aux enfants sont suspendues."
             : "L’amende apparaît dans ton budget et le dossier est clos.",
         }),
@@ -195,13 +197,12 @@ export function justiceEvent({ state, draw }: AdultContext) {
   if (week >= file.due) {
     const finish = (support: boolean) => ({
       justice: { ...justice, case: undefined, reentryUntil: week + 1 + (support ? 20 : 36), rehabilitation: support || undefined, changedAt: support ? week : undefined },
-      karma: support ? 13 : 0, riskySkill: support ? -20 : 0,
-      stress: support ? -20 : -6,
+      riskySkill: support ? -20 : 0,
     });
     return event("justice-release", "Sortie de prison",
       "Ton compte est débloqué, ainsi que l’accès à ta famille. Il faudra du temps pour retrouver un emploi et reconstruire ton entourage.",
-      decide("Me faire accompagner pour retrouver un emploi", "L’accompagnement facilite progressivement ton retour vers l’emploi.", { resolve: () => finish(true) }),
-      decide("Reprendre mes démarches à mon rythme", "Tu choisis de relancer tes candidatures puis de reconstruire ton quotidien.", { resolve: () => finish(false) }));
+      decide("Me faire accompagner pour retrouver un emploi", "L’accompagnement facilite progressivement ton retour vers l’emploi.", { karma: 13, stress: -20, resolve: () => finish(true) }),
+      decide("Reprendre mes démarches à mon rythme", "Tu choisis de relancer tes candidatures puis de reconstruire ton quotidien.", { stress: -6, resolve: () => finish(false) }));
   }
   return event("justice-custody", "Une semaine en prison", "Il te reste " + sentenceLength(file.due - week) + " à purger. Ton compte reste gelé.",
     decide("Écrire à ma famille", "Tu donnes des nouvelles à ta famille."),
