@@ -134,7 +134,7 @@ dialog::backdrop { background: #24213b77; }
 .game-start { display: grid; grid-template-columns: 1.3fr minmax(0, 1fr); align-items: center; gap: 1.8rem; padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--lilac); }
 .game-start p { max-width: 46ch; }
 body:has(.game-shell) { overflow: hidden; overscroll-behavior: none; }
-body:has(.game-shell) > .top, body:has(.game-shell) .page-intro, body:has(.game-shell) .game-extra,
+body:has(.game-shell) > .top, body:has(.game-shell) .page-intro,
 body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, body:has(.game-shell) .footer nav > button { visibility: hidden; }
 .game-shell { --game-column-width: 780px; position: fixed; inset: 0; z-index: 2; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #f0ebfb; }
 .game-hud, .game-dock { background: #29213f; color: white; }
@@ -487,3 +487,11 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-turn-content { display: grid; gap: .55rem; }
 .game-turn-content > p { margin: 0; }
 .bank-photo { width: 100%; aspect-ratio: 1.15; border-radius: .65rem; background: #e8ddff url("/images/chumchoo-banques.webp") no-repeat; background-size: 300% 100%; }
+
+
+.faq-groups { display: grid; gap: 1.5rem; margin-block: 1.5rem; }
+.faq-item { margin-block: .55rem; }
+.faq-item summary { cursor: pointer; font-weight: 750; }
+.faq-item p { margin-block: .75rem .4rem; }
+
+body:has(.game-shell) .game-extra { display: none; }

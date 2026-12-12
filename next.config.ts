@@ -5,7 +5,12 @@ const config: NextConfig = {
   serverExternalPackages: ["all-the-cities"],
   outputFileTracingIncludes: { "/api/jeu-de-vie/origine": ["./node_modules/all-the-cities/cities.pbf", "./lib/data/given-names.json.gz"] },
   async redirects() {
-    return [{ source: "/index.html", destination: "/budget", permanent: true }];
+    return [
+      { source: "/index.html", destination: "/budget", permanent: true },
+      { source: "/:legacy(abonnement|commande|mon-abonnement)", destination: "/gratuit", permanent: true },
+      { source: "/cgv", destination: "/conditions-utilisation", permanent: true },
+      { source: "/:legacy(inscription|connexion|mot-de-passe-oublie)", destination: "/compte", permanent: false },
+    ];
   },
 };
 

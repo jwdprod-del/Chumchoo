@@ -500,6 +500,7 @@ export function LifeGame() {
         {dailyActions && adult.week > 0 && !adult.investigation && trip?.returns === undefined && <button className="button outline" onClick={() => setPanel("adventures")}>Espace aventures</button>}
         {mealAccess && <button className="button outline" onClick={() => setPanel("meals")}>Menus et liste des courses</button>}
         <Link className="button outline" href="/scenarios">Scénarios courts</Link>
+        <Link className="button outline" href="/faq#mini-jeux">Aide sur le jeu et les mini-jeux</Link>
       </div>
       {(event || life.project) && <LifeProject life={life}
         onChoose={dailyActions && (life.project?.abroadStarted === undefined || life.project.reached.includes(2)) ? kind => save(chooseProject(life, kind)) : undefined}

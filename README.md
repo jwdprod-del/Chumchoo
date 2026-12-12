@@ -29,6 +29,6 @@ L’avance rapide traverse les semaines tranquilles sans achat facultatif et s�
 
 ## Paramètres de la version publique
 
-Voir `.env.example`. La valeur de `NEXT_PUBLIC_SITE_URL` doit correspondre à l’origine du domaine public final et active les URL canoniques et le sitemap. Sans cette variable, la version de test demande aux moteurs de ne pas l’indexer. `CHUMCHOO_CONTACT_EMAIL` affiche l’adresse confirmée de Chumchoo.
+Voir `.env.example`. La valeur de `NEXT_PUBLIC_SITE_URL` fixe l’origine des URL canoniques. La production Vercel utilise `https://www.chumchoo.fr` par défaut. Les aperçus Vercel et les builds locaux sans URL publique restent hors index. `CHUMCHOO_CONTACT_EMAIL` affiche l’adresse confirmée de Chumchoo.
 
 Avant l’ouverture des comptes et des ventes, connecter Supabase et le paiement, confirmer l’offre Premium et compléter les mentions légales, la politique de confidentialité et les CGV avec les coordonnées réelles, les traitements et les modalités de vente. Aucun déploiement n’est nécessaire pour tester le dépôt.
