@@ -1,7 +1,7 @@
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { startCredit } from "./life-credit";
-import { longState } from "./life-long";
+import { longState, type LongLife } from "./life-long";
 
 const stock = [
   ["packs", "Pack d’occasion · lit, table et chaise", 300, 6],
@@ -68,6 +68,14 @@ export function furnitureAfterPurchase(owned: number[], id: number) {
   return [...new Set([...owned, id, ...(id === 1 ? completePackItems : [])])];
 }
 
+export function furnitureHistory(previous: LongLife, furniture: number[], week: number) {
+  const prior = new Set(previous.furniture ?? []);
+  return Object.fromEntries(furniture.flatMap(id => {
+    const since = prior.has(id) ? previous.furnitureSince?.[id] : week;
+    return since === undefined ? [] : [[id, since]];
+  }));
+}
+
 export function homeComfort(ids: readonly number[]) {
   const best = new Map<string, number>();
   for (const id of ids) {
@@ -103,7 +111,7 @@ export function tradeFurniture(life: Life, state: AdultLife, id: number, mode: "
   const amount = loan ? 0 : mode === "sell" ? item.resale : -item.price;
   const furniture = mode === "sell" ? owned.filter(value => value !== id) : furnitureAfterPurchase(owned, id);
   return { ...life, cash: life.cash + amount, adult: { ...state,
-    long: { ...long, furniture, packInstalled: long.packInstalled || id === 1, shopping: mode !== "sell" && id >= 29 ? shoppingLevel((long.shopping ?? 0) + 10) : long.shopping, personalLoans: loan ? [...loans, loan] : long.personalLoans },
+    long: { ...long, furniture, furnitureSince: furnitureHistory(long, furniture, state.week), packInstalled: long.packInstalled || id === 1, shopping: mode !== "sell" && id >= 29 ? shoppingLevel((long.shopping ?? 0) + 10) : long.shopping, personalLoans: loan ? [...loans, loan] : long.personalLoans },
     spend: amount ? [...state.spend, { label: (mode === "sell" ? "Revente · " : "Achat · ") + item.name, amount }] : state.spend } };
 }
 

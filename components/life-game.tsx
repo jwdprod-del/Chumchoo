@@ -1,4 +1,5 @@
 "use client";
+import { RecapPanel } from "./life-recap";
 import { MealPlanner } from "./life-meals";
 import { saveMeals } from "../lib/life-meals";
 import { foodBudget } from "../lib/life-expenses";
@@ -99,7 +100,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures">();
+  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -182,6 +183,8 @@ export function LifeGame() {
     setPanel(action === "travel" ? "travel" : "needs");
   }
   const last = life.journal.find(entry => entry.week !== undefined);
+  const memory = event?.memory;
+  const rememberedChoice = memory && life.journal.find(entry => entry.week === memory.week && entry.event === memory.title);
   const gender = personGender(life, life.countryCode);
   const origin = originLabel(life.countryCode ?? "FR");
   let ending = "Le parcours du personnage prend fin. Son journal retrace les choix qui ont compté.";
@@ -224,7 +227,7 @@ export function LifeGame() {
     if (!skipped) return;
     focusTurn.current = true;
     const closed = after.lastStatement?.month !== adult.lastStatement?.month;
-    setBudgetMessage(skipped + " semaine" + (skipped > 1 ? "s tranquilles passées" : " tranquille passée") + "." + (closed ? " Le bilan reste consultable." : ""));
+    setBudgetMessage(skipped + " semaine" + (skipped > 1 ? "s tranquilles passées" : " tranquille passée") + "." + (closed ? " Le bilan du mois est prêt." : ""));
     save(next);
   }
   function sameStart() {
@@ -261,8 +264,6 @@ export function LifeGame() {
     </div>
     <div ref={stage} className="game-stage" role="region" aria-label="Décision de la semaine">
       <dialog open className="card game-turn weekly-event-dialog" aria-labelledby="turn-heading" aria-busy={pending}>
-        <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}
-          onProfile={() => setPanel("profile")}/>
         <p className="eyebrow">{onAdventure ? "Aventure" : adult.investigation || event?.id === "mission-offer" ? "Enquête" : detained ? "Prison" : trip?.returns !== undefined ? "Vacances" : retired ? "Retraite" : "Décision de la semaine"}</p>
         <h2 id="turn-heading" ref={turnHeading} tabIndex={-1}>{(resultEvent ? "Un résultat est disponible" : event?.title) ?? "Bilan de cette vie"}</h2>
         <progress value={when.weekInMonth} max={weeksPerMonth} aria-label="Semaine dans le mois"/>
@@ -275,6 +276,9 @@ export function LifeGame() {
         }}>Couper les ponts avec {justiceFile.contact?.name ?? "ce contact"}</button>}
         {event ? <>
           <p>{resultEvent ? "Ouvre le résultat pour découvrir la réponse." : eventText(event.story, life)}</p>
+          {event.memory && <button type="button" className="text-button game-story-memory" onClick={() => setPanel("journal")}>
+            Ça remonte à tes {event.memory.age} ans · {event.memory.title}
+          </button>}
           {adventure && <>
             <AdventureStatus adventure={adventure} active/>
             <button type="button" className="button outline" disabled={!adventure.supplies || needs.food >= 100}
@@ -331,9 +335,11 @@ export function LifeGame() {
             <p className="hint">Les semaines, les dépenses et les changements dans ta vie continuent pendant la peine.</p>
           </div>}
           {canAdvanceQuietly(life, event) && <div className="life-fast-forward">
-            <button className="button outline" disabled={pending} onClick={fastForward}>Avancer jusqu’au prochain événement important</button>
-            <p className="hint">Les semaines tranquilles passent sans achat facultatif.</p>
+            <button type="button" className="button outline" disabled={pending} onClick={fastForward}>Passer les semaines calmes</button>
+            <p className="hint">Arrêt au bilan du mois, à un événement ou si tes jauges demandent de l’attention.</p>
           </div>}
+          {life.journal[0]?.age < life.age && (life.age === 30 || life.age === retirementAge) &&
+            <button type="button" className="button outline" onClick={() => setPanel("recap")}>Voir ma rétrospective à {life.age} ans</button>}
           {last && <details className="game-last-choice">
             <summary>Conséquence du dernier choix</summary>
             <p>{eventText(last.note, life)}</p>
@@ -343,18 +349,18 @@ export function LifeGame() {
           {adventure && <AdventureStatus adventure={adventure} active={false}/>}
           <p><strong>{life.age} ans</strong> · Solde final {money(life.cash)}{long.children.length ? " · Enfants accueillis " + long.children.length : ""}</p>
           {adult.ended === "adventure" && adventure && adventure.vitality > 0 && <button className="button primary" onClick={() => save(resumeAfterAdventure(life, adult))}>Continuer ma vie</button>}
-          <div className="actions"><button className="button primary" disabled={pending} onClick={newGame}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
+          <div className="actions"><button className="button outline" onClick={() => setPanel("recap")}>Voir ma rétrospective</button><button className="button primary" disabled={pending} onClick={newGame}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
         </>}
         </div>
+        <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}
+          onProfile={() => setPanel("profile")}/>
       </dialog>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
       <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => setPanel("profile")}><span aria-hidden="true">◉</span>Profil</button>
       <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => setPanel("budget")}><span aria-hidden="true">€</span>Budget</button>
-      {adult.pet && dailyActions && <button type="button" aria-haspopup="dialog" onClick={() => setPanel("pet")}><span aria-hidden="true">♥</span>Animal</button>}
-      {dailyActions && <button type="button" aria-haspopup="dialog" onClick={() => setPanel("training")}><span aria-hidden="true">✦</span>Compétences</button>}
-      <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
+      <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
     </nav>
     {panel === "profile" && <GamePanel title="Profil du personnage" onClose={() => setPanel(undefined)}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
@@ -492,7 +498,8 @@ export function LifeGame() {
         {dailyActions && !retired && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setCareerOpen(true); }}>Métiers et formations</button>}
         {dailyActions && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setPropertyOpen(true); }}>Annonces immobilières</button>}
         {dailyActions && <button className="button outline" disabled={pending} onClick={() => setPanel("vehicles")}>Véhicules, permis et CACES</button>}
-        {dailyActions && <button className="button outline" onClick={() => setPanel("training")}>Salle d’entraînement</button>}
+        {dailyActions && <button className="button outline" onClick={() => setPanel("training")}>Compétences et entraînement</button>}
+        {adult.pet && dailyActions && <button className="button outline" onClick={() => setPanel("pet")}>Gérer mon animal</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("travel")}>Agence de voyages</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("furniture")}>Magasin de la maison</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("hobbies")}>Loisirs et abonnements</button>}
@@ -552,7 +559,14 @@ export function LifeGame() {
         if (next !== life) save(next);
       }}/>
     </GamePanel>}
+    {panel === "recap" && <RecapPanel life={life} state={adult} onClose={() => setPanel(undefined)} onReplay={sameStart}/>}
     {panel === "journal" && <GamePanel title="Journal de la partie" onClose={() => setPanel(undefined)}>
+      {rememberedChoice && <article className="card">
+        <h3>Le souvenir qui refait surface</h3>
+        <p><strong>{rememberedChoice.age} ans · {rememberedChoice.event}</strong></p>
+        <p>{eventText(rememberedChoice.note, life)}</p>
+      </article>}
+      <button type="button" className="button outline" onClick={() => setPanel("recap")}>Ma rétrospective</button>
       {!last && <p>Les conséquences de tes décisions apparaîtront ici.</p>}
       {life.replay && <LifeComparison replay={life.replay}/>}
       {last && <section className="card game-feedback" aria-label="Conséquence du dernier choix">

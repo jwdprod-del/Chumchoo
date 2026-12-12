@@ -35,6 +35,7 @@ export type LongLife = {
   home?: Home;
   rental?: string;
   furniture?: number[];
+  furnitureSince?: Record<number, number>;
   packInstalled?: boolean;
   personalLoans?: PersonalLoan[];
   bankCreditWeek?: number;

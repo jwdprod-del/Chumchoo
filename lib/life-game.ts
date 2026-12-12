@@ -48,7 +48,7 @@ export type Life = {
   opening?: Opening;
   at25?: Checkpoint;
   replay?: Replay;
-  journal: { age: number; week?: number; event: string; note: string; change: number; choice?: string; pivotal?: boolean }[];
+  journal: { age: number; eventId?: string; week?: number; event: string; note: string; change: number; choice?: string; pivotal?: boolean }[];
 };
 
 function random(seed: number) {

@@ -1,3 +1,6 @@
+import { echoOpening } from "./life-echoes";
+import { npcProjectOpening } from "./life-npc-projects";
+import { improvisedEvent } from "./life-improvised";
 import { menuTiers } from "./life-menu-catalog";
 import { stressEvent } from "./life-stress";
 import { furnitureAfterPurchase, furnitureCatalog, furnitureCredit, shoppingItems, shoppingLevel } from "./life-furniture";
@@ -301,6 +304,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const extended = longEvent(context);
   if (extended) return extended;
+  const personalStory = echoOpening(context) ?? npcProjectOpening(context) ?? improvisedEvent(context);
+  if (personalStory) return personalStory;
   const chat = conversationEvent(context);
   if (chat) return chat;
   const newStory = mailEvent(context) ?? gossipEvent(context) ?? relationshipDrama(context);

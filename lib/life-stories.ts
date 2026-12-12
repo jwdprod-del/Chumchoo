@@ -1,3 +1,5 @@
+import { echoFollowUp, type EchoFollowUp } from "./life-echoes";
+import { npcProjectFollowUp, type NpcProjectFollowUp } from "./life-npc-projects";
 import { commuteSummary, workplaceLocation } from "./life-commute";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import type { Person } from "./life-social";
@@ -6,7 +8,7 @@ import { fantasyPetGift } from "./life-fantasy-pets";
 import { foundPropertyFollowUp, type FoundPropertyFollowUp } from "./life-found-property";
 
 export type FollowUp = { type: "referral"; due: number; person: Person }
-  | FoundPropertyFollowUp
+  | FoundPropertyFollowUp | EchoFollowUp | NpcProjectFollowUp
   | { type: "conversation"; due: number; topic: string; speaker: string; message: string; person?: Person }
   | { type: "yeti-invite" | "yeti-wedding" | "alien-delivery"; due: number };
 
@@ -18,6 +20,11 @@ export function storyFollowUp(context: AdultContext): WeeklyEvent | undefined {
   const clear = { followUps: remaining };
 
   switch (next.type) {
+    case "echo":
+      return echoFollowUp(context, next, remaining);
+    case "npc-project":
+    case "npc-invitations":
+      return npcProjectFollowUp(context, next, remaining);
     case "found-property":
       return foundPropertyFollowUp(next, remaining);
     case "conversation":

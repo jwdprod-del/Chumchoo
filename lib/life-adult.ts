@@ -2,7 +2,7 @@ import { hobbies } from "./life-leisure";
 import { weeklyMealHealth, type MealPlan } from "./life-meals";
 import { highStress } from "./life-stress";
 import { commuteEventId, currentCommute } from "./life-commute";
-import { furnitureAfterPurchase, homeComfort } from "./life-furniture";
+import { furnitureAfterPurchase, furnitureHistory, homeComfort } from "./life-furniture";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import { parseLotteryNumbers } from "./life-lottery";
@@ -76,6 +76,7 @@ export type AdultLife = {
   lastQuirk?: number;
   quirksSeen?: string[];
   followUps?: FollowUp[];
+  jobChanges?: number;
   lastStatement?: Statement;
   reserveMonths?: number;
   recentDeficits?: boolean[];
@@ -302,8 +303,12 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
     quirksSeen: isQuirkyEvent(event.id) ? [...(state.quirksSeen?.includes(event.id) ? [] : state.quirksSeen ?? []), event.id] : state.quirksSeen,
     lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
+    jobChanges: effect?.job && effect.job !== life.job ? (state.jobChanges ?? 0) + 1 : state.jobChanges,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
+  if (adult.long && effect?.long?.furniture) {
+    adult.long.furnitureSince = furnitureHistory(longState(state.long), effect.long.furniture, state.week);
+  }
   const karmaChange = (adult.karma ?? 0) - (state.karma ?? 0);
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
   if (mealEffects.length) note += " Les " + mealEffects.length + " repas planifiés de la semaine ont été comptés dans ta santé.";
@@ -369,12 +374,12 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.conversation || event.birthdayNotice || missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
-    || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || inAdventure
+    || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
   ));
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),
     ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (effect?.ties ?? choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
-    journal: [{ age: life.age, week: state.week, event: event.title, note, choice: choice.label, pivotal, change: cash - life.cash }, ...life.journal],
+    journal: [{ age: life.age, week: state.week, eventId: event.id, event: event.title, note, choice: choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
   return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next) });
 }
@@ -383,9 +388,9 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
 export function canAdvanceQuietly(life: Life, offer = situation(life)) {
   const state = adultState(life);
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, state.week);
-  const unreadDeficit = state.lastStatement && state.lastStatement.month !== state.acknowledgedMonth && state.lastStatement.closing < 0;
+  const unreadStatement = state.lastStatement && state.lastStatement.month !== state.acknowledgedMonth;
   const needs = needsFor(state);
-  return !state.ended && life.age < lastAge && needs.food > 15 && needs.sleep > 15 && !unreadDeficit && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
+  return !state.ended && life.age < lastAge && needs.food > 15 && needs.sleep > 15 && needs.energy > 20 && state.stress < 80 && life.well > 10 && !unreadStatement && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
 }
 
 export function advanceCustody(life: Life) {
@@ -422,7 +427,7 @@ export function advanceVacation(life: Life) {
 
 export function advanceQuietWeeks(life: Life) {
   let next = life;
-  for (let count = 0; count < 24; count++) {
+  for (let count = 0; count < weeksPerMonth; count++) {
     const offer = situation(next);
     if (!canAdvanceQuietly(next, offer) || offer.autoChoice === undefined) break;
     const before = adultState(next);
@@ -435,7 +440,7 @@ export function advanceQuietWeeks(life: Life) {
     const important = after.ended || closed && Boolean(after.lastStatement?.notices?.length) || after.social?.history[0] !== previousSocialEvent || after.social?.partner?.status !== before.social?.partner?.status
       || after.career?.qualifications.length !== before.career?.qualifications.length && Boolean(before.career?.training)
       || changedProject || after.petMemorial !== before.petMemorial || advanced.at25 !== next.at25 || advanced.replay?.after !== next.replay?.after
-      || (advanced.age >= retirementAge && next.age < retirementAge);
+      || (advanced.age >= retirementAge && next.age < retirementAge) || (advanced.age >= 30 && next.age < 30);
     next = advanced;
     if (important || closed) break;
   }
