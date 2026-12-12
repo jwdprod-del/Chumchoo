@@ -1,3 +1,5 @@
+import { isMotor, quoteClaim, type InsuranceKind, type Risk } from "./life-insurance";
+import { longState } from "./life-long";
 import { weeksPerMonth, weeksPerYear } from "./life-calendar";
 import { commuteDistance, currentCommute } from "./life-commute";
 import { vacationInProgress } from "./life-holidays";
@@ -6,7 +8,7 @@ import { skillLevels } from "./life-training";
 import { vehicleMarketValue } from "./life-vehicles";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
-type Bill = { id: string; title: string; story: string; label: string; min: number; spread: number };
+type Bill = { id: string; title: string; story: string; label: string; min: number; spread: number; risk?: Risk };
 const householdBills: Bill[] = [
   { id: "dentist", title: "Le rendez-vous chez le dentiste", story: "Une dent cassée doit être soignée. Il reste une somme à ta charge après les remboursements simulés.", label: "Dentiste · reste à charge", min: 130, spread: 310 },
   { id: "glasses", title: "Tes lunettes ont rendu l’âme", story: "La monture a cassé et les verres sont à remplacer. Tu récupères tes nouvelles lunettes cette semaine.", label: "Optique · reste à charge", min: 85, spread: 165 },
@@ -14,6 +16,21 @@ const householdBills: Bill[] = [
   { id: "utility", title: "Une régularisation des charges", story: "Le décompte du logement tombe. La régularisation reste à payer après les avances mensuelles.", label: "Charges · régularisation", min: 115, spread: 260 },
   { id: "laundry", title: "Une panne qui vide la corbeille", story: "La machine à laver lâche au mauvais moment. Entre la réparation et la laverie, il faut dégager une somme cette semaine.", label: "Linge · réparation et laverie", min: 80, spread: 220 },
   { id: "heating", title: "Un dépannage dans le logement", story: "Le chauffage ne démarre plus. L’intervention et les frais annexes du dépannage restent à ta charge dans la simulation.", label: "Logement · dépannage", min: 125, spread: 280 },
+  { id: "toilet", title: "Les toilettes sont bouchées", story: "Le plombier intervient et te remet la facture du débouchage.", label: "Plombier · toilettes bouchées", min: 115, spread: 290, risk: "toilet" },
+  { id: "gas-meter", title: "Un problème sur le compteur de gaz", story: "Le prestataire fait contrôler le compteur. Une intervention sur l’installation du logement reste à ta charge dans le jeu.", label: "Intervention · compteur de gaz", min: 135, spread: 340, risk: "gas-meter" },
+  { id: "gas-leak", title: "Une fuite de gaz dans le logement", story: "Les secours et un technicien prennent la situation en charge. La réparation de l’installation entraîne des frais.", label: "Travaux après une fuite de gaz", min: 350, spread: 1100, risk: "gas-leak" },
+  { id: "water", title: "Le plafond prend l’eau", story: "Une fuite chez le voisin endommage ton plafond et une partie de tes affaires. Les réparations sont chiffrées.", label: "Dégât des eaux du voisin", min: 580, spread: 2100, risk: "water" },
+  { id: "neighbor-damage", title: "Le voisin du dessous signale une fuite", story: "Une fuite dans ton logement a abîmé le plafond du voisin. Il demande la prise en charge des dégâts.", label: "Dommages chez le voisin", min: 385, spread: 1000, risk: "liability" },
+  { id: "burglary", title: "Un cambriolage à la maison", story: "Tu retrouves ta porte forcée et plusieurs objets ont disparu. La remise en état et le remplacement des biens ont un coût.", label: "Cambriolage et porte endommagée", min: 460, spread: 2400, risk: "burglary" },
+  { id: "fire", title: "Des dégâts de fumée dans le logement", story: "Après un départ de feu maîtrisé, une entreprise intervient pour remettre le logement en état.", label: "Nettoyage et dégâts après l’incendie", min: 400, spread: 1650, risk: "fire" },
+
+];
+const vehicleClaims: Bill[] = [
+  { id: "scrape", title: "Ton véhicule a été abîmé sur le parking", story: "Quelqu’un a endommagé ton véhicule sans laisser de coordonnées. Le garage te propose un devis.", label: "Réparation après un dommage en stationnement", min: 180, spread: 950, risk: "third-party" },
+  { id: "theft", title: "Ton véhicule a été volé", story: "Le véhicule est retrouvé quelques jours plus tard. Il a besoin de réparations après le vol.", label: "Réparations après le vol du véhicule", min: 450, spread: 2400, risk: "theft" },
+  { id: "hail", title: "La grêle a endommagé ton véhicule", story: "Après l’orage, le garage chiffre la remise en état.", label: "Réparations après la grêle", min: 260, spread: 1550, risk: "hail" },
+  { id: "collision", title: "Un accrochage à la sortie du parking", story: "Tu es responsable de l’accrochage. Tu dois avancer le coût des réparations de ton propre véhicule.", label: "Dommages sur ton véhicule", min: 300, spread: 1750, risk: "collision" },
+  { id: "other-damage", title: "Un rétroviseur abîmé lors d’une manœuvre", story: "Tu abîmes un autre véhicule en manœuvrant. Le propriétaire te transmet la facture.", label: "Dommages causés à un autre véhicule", min: 155, spread: 460, risk: "liability" },
 ];
 const ownModes = ["bike", "scooter", "moto", "car"] as const;
 const publicModes = ["bus", "metro", "train"];
@@ -48,6 +65,21 @@ function vehicleIncident(context: AdultContext) {
       affordable, "La réparation te coûte moins cher, avec du temps et des efforts en plus.", { expense: "Réparation économique · " + title, essential: true, exertion: 8, stress: 7 }));
 }
 
+function billEvent(context: AdultContext, bill: Bill, id: string, cost: number, kind: InsuranceKind) {
+  const long = longState(context.state.long);
+  const claim = bill.risk && quoteClaim(long, context.state.week, kind, bill.risk, cost, bill.label);
+  if (!claim) return event(id, bill.title, bill.story,
+    pay("Régler la note", cost, "Tu règles cette dépense imprévue. Elle figure dans ton budget.", { expense: bill.label, essential: true, stress: 5 }));
+  if (!claim.amount) return event(id, bill.title, bill.story + " Aucun remboursement prévu avec ton contrat actuel : garantie exclue ou montant inférieur à la franchise.",
+    pay("Régler la note", cost, "Tu règles la facture à tes frais.", { expense: bill.label, essential: true, stress: 7 }));
+  return event(id, bill.title, bill.story + " " + claim.insurer + " peut rembourser " + claim.amount
+    + " € après traitement du dossier. Ton reste à charge sera de " + (cost - claim.amount) + " €.",
+    pay("Payer et déclarer le sinistre", cost, "La facture est payée. Le remboursement apparaîtra dans un prochain bilan.", {
+      expense: bill.label, essential: true, stress: 4, resolve: () => ({ long: { insuranceClaims: [...(long.insuranceClaims ?? []), claim] } }),
+    }),
+    pay("Payer sans déclarer", cost, "Tu règles la facture sans demander de remboursement.", { expense: bill.label, essential: true, stress: 6 }));
+}
+
 export function expenseIncident(context: AdultContext) {
   const { state, life, month, draw } = context;
   if (!state.week || vacationInProgress(state.trip, state.week)) return;
@@ -65,13 +97,17 @@ export function expenseIncident(context: AdultContext) {
       decide("Rester chez moi et renoncer à la paie de la semaine", "Tu évites le taxi. Les heures de cette semaine ne seront pas payées.",
         { stress: 12, resolve: () => ({ missedPay: true }) }));
   }
+  if (isMotor(state.long?.transport) && !state.recent.some(id => id.startsWith("forced-motor-claim-")) && draw(73393) < .055) {
+    const bill = vehicleClaims[Math.floor(draw(73397) * vehicleClaims.length)];
+    const cost = Math.round((bill.min + bill.spread * draw(73399)) / 5) * 5;
+    return billEvent(context, bill, "forced-motor-claim-" + bill.id, cost, "motor");
+  }
   const repair = vehicleIncident(context);
   if (repair) return repair;
   const eligible = state.week % weeksPerMonth >= 1 + Math.floor(draw(73377) * 2);
   if (!eligible || state.lastHouseholdBillMonth === month) return;
-  const pool = householdBills.filter(bill => !state.recent.includes("forced-home-" + bill.id));
+  const pool = householdBills.filter(bill => (!bill.risk || state.long?.care !== "residence") && !state.recent.includes("forced-home-" + bill.id));
   const bill = pool[Math.floor(draw(73379) * pool.length)] ?? householdBills[0];
   const cost = Math.round((bill.min + bill.spread * draw(73381)) / 5) * 5;
-  return event("forced-home-" + bill.id, bill.title, bill.story,
-    pay("Régler la note", cost, "Tu règles cette dépense imprévue. Elle figure dans ton budget.", { expense: bill.label, essential: true, stress: 5 }));
+  return billEvent(context, bill, "forced-home-" + bill.id, cost, "home");
 }

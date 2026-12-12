@@ -1,3 +1,5 @@
+import { insuranceMonth } from "./life-insurance";
+import { settleSavings } from "./life-savings";
 import { hobbies } from "./life-leisure";
 import { weeklyMealHealth, type MealPlan } from "./life-meals";
 import { highStress } from "./life-stress";
@@ -133,7 +135,8 @@ function recurringCharges(life: Life, state: AdultLife, week: number, sharedCost
   if (support.allowance) entries.push({ label: "Allocations familiales simulées", amount: support.allowance });
   for (const pension of support.pensions) entries.push({ label: "Pension alimentaire · " + pension.name, amount: pension.amount });
   const rentals = rentalMonth(life, additional.next, week);
-  return { entries: [...entries, ...rentals.entries], next: rentals.next, notices: [...additional.notices, ...rentals.notices], rentalIncome: rentals.income };
+  const insured = insuranceMonth(rentals.next, week);
+  return { entries: [...entries, ...rentals.entries, ...insured.entries], next: insured.next, notices: [...additional.notices, ...rentals.notices], rentalIncome: rentals.income };
 }
 
 function partnerMonthlyCosts(life: Life) {
@@ -352,6 +355,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
       cash -= fee;
       recurring.push({ label: "Frais de découvert simulés", amount: -fee });
     }
+    const saving = settleSavings(adult.long, cash);
+    cash += saving.entries.reduce((sum, entry) => sum + entry.amount, 0);
+    recurring.push(...saving.entries);
+    charges.notices.push(...saving.notices);
+    adult.long = saving.next;
     adult.long.negativeMonths = cash < 0 ? expanded.negativeMonths + 1 : 0;
     adult.recentDeficits = recordDeficit(state, cash);
     adult.reserveMonths = cash >= savingsThreshold ? (state.reserveMonths ?? 0) + 1 : 0;

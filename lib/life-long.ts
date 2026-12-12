@@ -1,3 +1,5 @@
+import type { Insurance, InsuranceClaim } from "./life-insurance";
+import type { SavingsAccounts } from "./life-savings";
 import { hobbies } from "./life-leisure";
 import type { CommuteMode } from "./life-commute";
 import { easeHabits, type HabitWeeks } from "./life-habits";
@@ -29,6 +31,9 @@ export type Child = { name: string; born: number; otherParent?: string; privateS
 export type Home = Installment & { price: number; listing?: number; upkeep?: number };
 export type LongLife = {
   clothes: number;
+  insurance?: Insurance;
+  insuranceClaims?: InsuranceClaim[];
+  savings?: SavingsAccounts;
   warnedAt?: number;
   transport?: Transport;
   commuteMode?: CommuteMode;

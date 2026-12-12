@@ -10,7 +10,6 @@ export const expenseOptions = {
   food: { label: "Courses alimentaires", plans: [{ name: "Courses habituelles", rate: 1 }, { name: "Menus planifiés et marques distributeur", rate: 0.83 }, { name: "Cuisine maison et achats de saison", rate: 0.73 }] },
   phone: { label: "Téléphone", plans: [{ name: "Forfait habituel", rate: 1 }, { name: "Forfait mobile essentiel", rate: 0.57 }] },
   internet: { label: "Internet", plans: [{ name: "Box habituelle", rate: 1 }, { name: "Box seule, sans options", rate: 0.68 }] },
-  insurance: { label: "Assurance et frais courants", plans: [{ name: "Contrat habituel", rate: 1 }, { name: "Comparer à garanties équivalentes", rate: 0.9 }] },
   hygiene: { label: "Entretien et hygiène", plans: [{ name: "Achats habituels", rate: 1 }, { name: "Produits essentiels et recharges", rate: 0.79 }] },
 } as const;
 
@@ -45,13 +44,13 @@ export function baseExpenses(life: Life, expanded: LongLife, billingWeek = life.
     { label: "Transport quotidien", base: Math.round(88 * scale), amount: -Math.round(88 * scale) },
     editable("phone", phone),
     editable("internet", telephoneInternet - phone),
-    editable("insurance", Math.round(72 * scale)),
   ];
-  const other = life.bills - basics.reduce((sum, entry) => sum + (entry.base ?? 0), 0);
+  // The old insurance estimate is replaced by the selected monthly premiums.
+  const other = life.bills - Math.round(72 * scale) - basics.reduce((sum, entry) => sum + (entry.base ?? 0), 0);
   const costs = basics.filter(entry => {
     if (entry.key === "food" && life.adult?.mealPlan && life.adult.mealPlan.month === mealMonth(billingWeek)) return false;
     if (expanded.transport && !entry.key) return false;
-    return expanded.care !== "residence" || !entry.key || ["phone", "internet", "insurance"].includes(entry.key);
+    return expanded.care !== "residence" || !entry.key || ["phone", "internet"].includes(entry.key);
   });
   return [
     ...(!expanded.home && expanded.care !== "residence" ? [{ label: "Loyer", amount: -life.rent }] : []),

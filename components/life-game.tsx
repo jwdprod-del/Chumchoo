@@ -2,6 +2,8 @@
 import { RecapPanel } from "./life-recap";
 import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
 import { GiftChoices } from "./life-gifts";
+import { emptySavings, savingsKinds } from "../lib/life-savings";
+import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
 import { travelRestricted } from "../lib/life-justice";
 import { PlayerConnections } from "./player-connections";
@@ -106,7 +108,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones">();
+  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -471,6 +473,7 @@ export function LifeGame() {
       {detained && <p>Le compte est gelé pendant la détention. Les dépenses et revenus reprennent après la sortie.</p>}
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
+        {long.savings && <div><dt>Épargne disponible</dt><dd>{money(savingsKinds.reduce((total, kind) => total + (long.savings?.[kind] ?? emptySavings).balance, 0) / 100)}</dd></div>}
         <div><dt>Situation</dt><dd>{onAdventure ? "Budget de la vie quotidienne suspendu" : detained ? "En prison" : retired ? "À la retraite" : adult.work.status === "working" ? life.job : "En recherche d’emploi"}</dd></div>
         {!retired && !detained && adult.work.status === "working" && <div><dt>Trajet domicile-travail</dt><dd><CommuteOverview life={life} state={adult}/></dd></div>}
         {!detained && !retired && reentryPenalty(adult) > 0 && <div><dt>Emploi</dt><dd>Réinsertion en cours</dd></div>}
@@ -499,11 +502,13 @@ export function LifeGame() {
       <div className="actions">
         {dailyActions && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setReview(true); }}>Réviser mes dépenses</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("loans")}>Emprunter à un proche</button>}
+        {dailyActions && <button className="button outline" onClick={() => setPanel("insurance")}>Assurances et épargne</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("banks")}>Demander un crédit à la banque</button>}
         {statement && <button className="button outline" onClick={() => { setPanel(undefined); setReplayStatement(true); }}>Revoir le dernier bilan</button>}
       </div>
       <LiveExpenseSummary life={life}/>
     </GamePanel>}
+    {panel === "insurance" && <InsuranceAndSavings life={life} state={adult} onSave={save} onClose={() => setPanel("budget")}/>}
     {panel === "hobbies" && <LeisurePanel life={life} state={adult} onSave={save} onClose={() => setPanel("tools")}/>}
     {panel === "sports" && <SportShop life={life} state={adult} onSave={save} onClose={() => setPanel("tools")}/>}
     {panel === "adventures" && <GamePanel title="Espace aventures" onClose={() => setPanel("tools")}>
