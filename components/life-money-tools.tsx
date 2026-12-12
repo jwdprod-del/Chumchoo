@@ -125,7 +125,7 @@ export function VehicleMarket({ life, state, onBuy, onExam, onSell, onTransit }:
     </section>
     <section aria-label="Véhicules à acheter">
       <h3>Annonces de véhicules</h3>
-      {locked && <p>Revends ton véhicule ou termine ton leasing avant d’en choisir un autre.</p>}
+      {locked && <p>Tu ne peux avoir qu’un seul véhicule. Revends ton véhicule actif ou termine ton leasing avant un nouvel achat.</p>}
       <div className="expense-select">
         <label htmlFor="vehicle-filter">État du véhicule</label>
         <select id="vehicle-filter" value={filter} onChange={event => setFilter(event.target.value)}>

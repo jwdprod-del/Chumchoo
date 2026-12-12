@@ -1,3 +1,4 @@
+import { travelRestricted } from "./life-justice";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import type { Trip, TripRecovery } from "./life-holidays";
@@ -65,7 +66,7 @@ export const travelCatalog = destinations.map(([name, packageName, price, photo]
 
 export function reserveTrip(life: Life, state: AdultLife, id: number, month: number): Life {
   const plan = travelCatalog.find(item => item.id === id);
-  if (!plan || state.adventure || state.ended || state.justice?.case?.stage === "custody" || state.trip?.returns !== undefined || life.cash - plan.price < -350) return life;
+  if (!plan || travelRestricted(state) || state.adventure || state.ended || state.justice?.case?.stage === "custody" || state.trip?.returns !== undefined || life.cash - plan.price < -350) return life;
   const transport = Math.round(plan.price * .30);
   const stay = Math.round(plan.price * .45);
   const trip: Trip = { name: plan.name, due: month, transport, stay, other: plan.price - transport - stay,

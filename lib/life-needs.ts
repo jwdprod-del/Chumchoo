@@ -48,10 +48,13 @@ export function needsWeek(state: AdultLife, restedVacation: boolean, detained: b
   const initial = care && !detained ? recoverNeeds(stored, state.week, care) : stored;
   if (detained) return { ...initial, food: Math.max(70, initial.food), sleep: Math.max(64, initial.sleep),
     energy: Math.max(55, initial.energy), hardWeeks: 0 };
-  const food = meals.reduce((health, points) => clamp(health + points), clamp(initial.food - 6));
-  const sleep = clamp(initial.sleep - (restedVacation ? 2 : 7));
+  const onerousWeek = initial.food < 20 || initial.sleep < 20;
+  const ordinaryDrain = (state.week + 1) % 2 === 0;
+  const food = meals.reduce((health, points) => clamp(health + points), clamp(initial.food - (ordinaryDrain && !restedVacation ? 4 : 0)));
+  const sleep = clamp(initial.sleep - (ordinaryDrain && !restedVacation ? 4 : 0));
   const hardWeeks = food <= 8 && sleep <= 8 ? initial.hardWeeks + 1 : 0;
+  const energyChange = hardWeeks > 1 ? -14 : restedVacation ? 8 : onerousWeek ? (ordinaryDrain ? -5 : 0) : practicing ? -1 : 3;
   const energy = Math.max(hardWeeks > 1 ? 0 : 10,
-    initial.rested === state.week ? 100 : clamp(initial.energy + (hardWeeks > 1 ? -24 : food < 20 || sleep < 20 ? -9 : restedVacation ? 8 : practicing ? -1 : 3)));
+    initial.rested === state.week ? 100 : clamp(initial.energy + energyChange));
   return { ...initial, food, sleep, energy, hardWeeks };
 }

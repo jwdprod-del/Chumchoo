@@ -1,3 +1,4 @@
+import { travelRestricted } from "./life-justice";
 import type { AdultContext } from "./life-weekly-choice";
 import { decide, event, pay } from "./life-weekly-choice";
 import { weeksPerMonth } from "./life-calendar";
@@ -53,7 +54,9 @@ export function vacationInProgress(trip: Trip | undefined, week: number) {
   return trip?.returns !== undefined && trip.returns > week;
 }
 
-export function holidays({ life, month, draw }: AdultContext) {
+export function holidays({ life, month, draw, state }: AdultContext) {
+  if (travelRestricted(state)) return event("holiday-restricted", "Voyage suspendu", "Le bracelet électronique te maintient à ton domicile pour l’instant.",
+    decide("Rester dans le secteur", "Tu reportes le départ."));
   const canVisit = availableParents(life).length > 0;
   const available = holidayPlans.filter(plan => canVisit || !plan.family);
   const start = Math.floor(draw(13107) * available.length);
@@ -77,6 +80,8 @@ export function holidayEvent({ state, month }: AdultContext) {
     decide("Prendre une semaine de repos", "Tu lèves le pied. La récupération du séjour sera appliquée au retour."),
     decide("Participer aux activités prévues", "Tu profites des activités déjà comprises dans ton budget.", { ties: 2, exertion: trip.name.includes("randonnée") ? 8 : undefined }));
   if (trip.returns !== undefined || (trip.departWeek === undefined ? month < trip.due || month === trip.due && week % weeksPerMonth < 2 : week < trip.departWeek)) return;
+  if (travelRestricted(state)) return event("holiday-restricted", "Départ suspendu", "Tu ne peux pas partir en vacances pendant le placement sous bracelet électronique.",
+    decide("Annuler le séjour sans partir", "Le voyage est retiré de tes projets.", { resolve: () => ({ trip: null }) }));
   const duration = tripWeeks(trip);
   if (!trip.reviewed && trip.stay > 0) return event("travel-review", "Ton séjour approche",
     trip.name + " · " + duration + (duration === 1 ? " semaine" : " semaines") + ". Le budget prévu est de " + tripTotal(trip) + " €.",

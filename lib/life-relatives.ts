@@ -1,6 +1,7 @@
-import { ageAtWeek, birthDateFor, isBirthdayWeek } from "./life-calendar";
+import { gifts } from "./life-gifts";
+import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerYear } from "./life-calendar";
 import { familyFor, type Parent } from "./life-family";
-import { hash, socialIdentity, socialState, spendTime, type Bond } from "./life-social";
+import { hash, hobbiesFor, socialIdentity, socialState, spendTime, type Bond } from "./life-social";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
 export function friendBirthday(friend: Bond) {
@@ -77,24 +78,52 @@ export function birthdayEvent({ life, state }: AdultContext) {
           : bond.source === "outing" ? " · vous vous êtes rencontrés lors d’une sortie" : "") })),
     ...relatives,
   ];
-  if (!people.length) return;
-  const change = (amount: number) => ({
+  const position = week % weeksPerYear;
+  const occasion = position === 46 ? "Noël" : position === 5 && partner?.status !== "separated" && partner ? "Saint-Valentin" : undefined;
+  const seasonal = occasion && !people.length ? (partner?.status !== "separated" ? partner : undefined) ?? (occasion === "Noël" ? social.friends[0] : undefined) : undefined;
+  if (!people.length && !seasonal) return;
+  const contacts = [
+    ...(seasonal ? [{ bond: seasonal, name: seasonal.person.name }] : [
+      ...(partnerCelebrates && partner ? [{ bond: partner, name: partner.person.name }] : []),
+      ...friends.map(bond => ({ bond, name: bond.person.name })),
+    ]),
+    ...relatives.map(relative => ({ name: relative.name, bond: undefined })),
+  ];
+  const change = (bond: Bond | undefined, amount: number) => ({
     social: {
       ...social,
-      partner: partnerCelebrates && partner ? spendTime(partner, week, amount) : partner,
-      friends: social.friends.map(item => friends.includes(item) ? spendTime(item, week, amount) : item),
+      partner: partner && bond === partner ? spendTime(partner, week, amount) : partner,
+      friends: social.friends.map(item => bond === item ? spendTime(item, week, amount) : item),
     },
-    family: relatives.length ? { ...family, bond: Math.min(100, family.bond + amount) } : undefined,
+    family: bond ? undefined : { ...family, bond: Math.max(0, Math.min(100, family.bond + amount)) },
   });
-  const title = people.length === 1 ? "L’anniversaire de " + people[0].name : "Des anniversaires cette semaine";
+  const title = seasonal ? occasion + " avec " + seasonal.person.name
+    : people.length === 1 ? "L’anniversaire de " + people[0].name : "Des anniversaires cette semaine";
   const names = new Intl.ListFormat("fr-FR").format(people.map(person => person.name));
-  return { ...event("friend-birthday", title, names + (people.length > 1 ? " fêtent leur anniversaire" : " fête son anniversaire")
-    + " cette semaine. Tu peux participer au cadeau, envoyer un message ou passer ton tour.",
-    pay(people.length === 1 ? "Participer au cadeau" : "Participer aux cadeaux", 27 * people.length, "Ton attention fait plaisir.", {
-      karma: 3, ties: 4, resolve: () => change(12),
+  const options = [
+    decide(seasonal ? "Souhaiter une bonne fête" : "Souhaiter un bon anniversaire sans cadeau", "Tu prends des nouvelles.", {
+      ties: 3, resolve: () => {
+        const first = contacts[0];
+        return first ? change(first.bond, 5) : {};
+      },
     }),
-    decide("Souhaiter un bon anniversaire sans cadeau", "Tu prends des nouvelles et partages un bon moment.", { ties: 3, resolve: () => change(7) }),
-    decide("Passer mon tour", "Vous aurez d’autres occasions de vous voir.")),
-    birthdayNotice: { title, reasons: people.map(({ name, reason }) => name + " · " + reason) },
-    person: people.length !== 1 ? undefined : partnerCelebrates ? partner?.person : friends[0]?.person };
+    decide("Passer mon tour", "Vous aurez d’autres occasions de vous voir."),
+  ];
+  const giftOptions = contacts.flatMap(({ bond, name }) => gifts.map(gift => {
+    const likes = Boolean(bond && hobbiesFor(bond.person.seed).includes(gift.affinity));
+    const impact = likes ? 12 : gift.quirky && (bond?.strength ?? family.bond) < 60 ? -3 : gift.quirky ? 8 : 5;
+    const option = options.push(pay(gift.name, gift.cost, impact < 0
+      ? name + " ne comprend pas ta blague. Le lien se tend un peu."
+      : likes ? name + " adore ton cadeau, qui colle à ses goûts." : name + " apprécie l’attention.", {
+      ties: impact < 0 ? -2 : 3, karma: 3, expense: "Cadeau · " + gift.name, resolve: () => change(bond, impact),
+    })) - 1;
+    return { recipient: name, option, section: gift.section };
+  }));
+  return {
+    ...event(seasonal ? "seasonal-gift" : "friend-birthday", title, seasonal ? "Tu peux choisir un cadeau pour l’occasion ou envoyer un mot."
+      : names + (people.length > 1 ? " fêtent leur anniversaire" : " fête son anniversaire")
+        + " cette semaine. Tu peux choisir un cadeau, envoyer un message ou passer ton tour.", ...options),
+    giftOptions,
+    birthdayNotice: seasonal ? undefined : { title, reasons: people.map(({ name, reason }) => name + " · " + reason) },
+  };
 }

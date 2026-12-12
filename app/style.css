@@ -512,3 +512,15 @@ body:has(.game-shell) .game-extra { display: none; }
 .game-couple-pop span { font-size: 4.1rem; line-height: 1; color: #d83a6d; animation: game-couple-heart .62s ease-in-out 2; }
 @keyframes game-couple-heart { 0%, 42%, 100% { transform: scale(1); } 18% { transform: scale(1.23); } 60% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .game-couple-pop span { animation: none; } }
+
+.player-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem; }
+.player-form label { display: grid; gap: .35rem; min-width: min(100%, 14rem); }
+.player-form input, .player-form select { min-width: 0; width: 100%; }
+.player-connections > details { margin-top: .75rem; }
+.meal-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr)); gap: .35rem; margin-block: 1rem; }
+.meal-days .button { padding: .35rem; }
+.meal-days .button[aria-pressed="true"] { background: #d7edb5; border-color: #356546; color: #15241b; }
+.meal-tier-list { display: grid; gap: .75rem; margin-block: .75rem; }
+.meal-tier-list > div { border-top: 1px solid #d5cbe4; padding-block: .5rem; }
+.meal-tier-list .text-button { margin-inline-start: .65rem; }
+.meal-checkout { position: sticky; bottom: -.5rem; z-index: 1; background: #fff; padding-block: .5rem; }

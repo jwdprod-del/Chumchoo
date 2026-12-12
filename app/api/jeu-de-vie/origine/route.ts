@@ -7,7 +7,8 @@ import { localNames, traditionalNames } from "../../../../lib/life-names";
 import type { LifeOrigin } from "../../../../lib/life-origin";
 
 const catalog = JSON.parse(gunzipSync(readFileSync(path.join(process.cwd(), "lib/data/given-names.json.gz"))).toString("utf8")) as Record<string, string[]>;
-const origins = new Map<string, string[]>();
+const north = new Map<string, string[]>();
+const south = new Map<string, string[]>();
 
 function regionalPool(country: string) {
   // For thin or noisy coverage in East Asia and Cambodia, use the reviewed pool.
@@ -19,14 +20,16 @@ const regions = new Map([...new Set([...Object.keys(catalog), ...Object.keys(loc
   .map(country => [country, regionalPool(country)] as const)
   .filter(([, names]) => names.length >= 12));
 
-for (const { name, country } of cities) {
+for (const { name, country, loc } of cities) {
   if (!name || !regions.has(country)) continue;
+  const origins = loc.coordinates[1] >= 0 ? north : south;
   const list = origins.get(country);
   if (list) list.push(name);
   else origins.set(country, [name]);
 }
 
-const countries = [...origins.entries()];
+const northernCountries = [...north.entries()];
+const southernCountries = [...south.entries()];
 
 function sample(names: string[], count: number) {
   const remaining = [...names];
@@ -34,6 +37,7 @@ function sample(names: string[], count: number) {
 }
 
 export function GET() {
+  const countries = randomInt(5) === 0 ? southernCountries : northernCountries;
   const [countryCode, places] = countries[randomInt(countries.length)];
   const origin: LifeOrigin = {
     city: places[randomInt(places.length)],

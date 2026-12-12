@@ -1,5 +1,10 @@
 "use client";
 import { RecapPanel } from "./life-recap";
+import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
+import { GiftChoices } from "./life-gifts";
+import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
+import { travelRestricted } from "../lib/life-justice";
+import { PlayerConnections } from "./player-connections";
 import { MealPlanner } from "./life-meals";
 import { saveMeals } from "../lib/life-meals";
 import { foodBudget } from "../lib/life-expenses";
@@ -101,7 +106,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap">();
+  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -314,6 +319,7 @@ export function LifeGame() {
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
             {resultEvent ? <button className="button primary" onClick={() => setResultWeek(adult.week)}>{event.id === "license-result" ? "Visualiser les résultats" : "Voir la réponse à ma candidature"}</button> : event.conversation?.staged
               ? <div className="game-choices"><button type="button" className="button outline" onClick={() => setGossipOption(0)}>Accepter de discuter</button></div>
+              : event.giftOptions ? <GiftChoices key={adult.week} event={event} life={life} onChoose={choose} disabled={pending}/>
               : event.options.map((choice, index) => {
               const blocked = choiceBlocked(life, choice);
               const { cost, detail } = choice;
@@ -416,8 +422,20 @@ export function LifeGame() {
         {dailyActions && <button type="button" className="button outline" onClick={() => setPanel("commute")}>Choisir mon trajet</button>}
       </section>}
       <ProfileTransport transport={long.transport} week={adult.week} onMarket={dailyActions ? () => setPanel("vehicles") : undefined}/>
+      {long.phone && <section className="card"><h3>Mon téléphone</h3><p>{phoneCatalog[long.phone.model]?.[0]}{long.phone.broken ? " · en panne" : ""}</p>
+        {dailyActions && <button className="text-button" onClick={() => setPanel("phones")}>Boutique et réparations</button>}</section>}
+      {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
+      {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
+      <PlayerConnections life={life} played={adult.playedOutings} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+        const next = planSharedOuting(life, adult, id, guest, outing);
+        if (next !== life) { save(next); setPanel(undefined); }
+      } : undefined}/>
       <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
+        onOuting={dailyActions && !adult.outing && !adult.recent.slice(0, 2).includes("planned-outing") ? (seed, outing) => {
+          const next = planOuting(life, adult, seed, outing);
+          if (next !== life) { save(next); setPanel(undefined); }
+        } : undefined}
         onApproach={dailyActions ? (seed, kind) => {
             const next = queueApproach(life, adult, seed, kind);
             if (next === life) return;
@@ -439,7 +457,15 @@ export function LifeGame() {
       </section>
     </GamePanel>}
     {panel === "karma" && <GamePanel title="Mes choix et leurs conséquences" onClose={() => setPanel(undefined)}>
+      {long.phone && <section className="card"><h3>Mon téléphone</h3><p>{phoneCatalog[long.phone.model]?.[0]}{long.phone.broken ? " · en panne" : ""}</p>
+        {dailyActions && <button className="text-button" onClick={() => setPanel("phones")}>Boutique et réparations</button>}</section>}
+      {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
+      {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
+      <PlayerConnections life={life} played={adult.playedOutings} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+        const next = planSharedOuting(life, adult, id, guest, outing);
+        if (next !== life) { save(next); setPanel(undefined); }
+      } : undefined}/>
     </GamePanel>}
     {panel === "budget" && <GamePanel title="Budget du foyer" onClose={() => setPanel(undefined)}>
       {detained && <p>Le compte est gelé pendant la détention. Les dépenses et revenus reprennent après la sortie.</p>}
@@ -517,6 +543,7 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => setPanel("training")}>Compétences et entraînement</button>}
         {adult.pet && dailyActions && <button className="button outline" onClick={() => setPanel("pet")}>Gérer mon animal</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("travel")}>Agence de voyages</button>}
+        {dailyActions && <button className="button outline" onClick={() => setPanel("phones")}>Téléphones et réparations</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("furniture")}>Magasin de la maison</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("hobbies")}>Loisirs et abonnements</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("sports")}>Boutique sportive</button>}
@@ -603,7 +630,20 @@ export function LifeGame() {
         setPanel(undefined);
       }}/>
     </GamePanel>}
-    {panel === "travel" && <TravelMarket cash={life.cash} booked={trip?.name} travelling={trip?.returns !== undefined}
+    {panel === "phones" && <GamePanel title="Téléphones et réparations" onClose={() => setPanel("tools")}>
+      {long.phone?.broken && <button className="button outline" disabled={!dailyActions || life.cash < repairPrice(phoneCatalog[long.phone.model], long.phone.broken === "screen")}
+        onClick={() => save(repairPhone(life, adult))}>Réparer mon téléphone · {money(repairPrice(phoneCatalog[long.phone.model], long.phone.broken === "screen"))}</button>}
+      <div className="game-vehicle-list">{phoneCatalog.map((model, id) => <article className="card" key={model[0]}>
+        <h3>{model[0]}</h3><p>{model[1]} · {money(model[2])}</p>
+        <p>Réparation · batterie {money(repairPrice(model, false))} · écran {money(repairPrice(model, true))}</p>
+        <button className="button outline" disabled={!dailyActions || life.cash < model[2] || long.phone?.model === id && !long.phone.broken}
+          onClick={() => save(buyPhone(life, adult, id))}>{long.phone ? "Remplacer mon téléphone" : "Acheter"}</button>
+      </article>)}</div>
+    </GamePanel>}
+    {panel === "travel" && travelRestricted(adult) && <GamePanel title="Voyages suspendus" onClose={() => setPanel("tools")}>
+      <p>Le bracelet électronique empêche le départ en vacances jusqu’à la fin de la mesure.</p>
+    </GamePanel>}
+    {panel === "travel" && !travelRestricted(adult) && <TravelMarket cash={life.cash} booked={trip?.name} travelling={trip?.returns !== undefined}
       onClose={() => setPanel(undefined)} onReserve={id => {
         const next = reserveTrip(life, adult, id, when.month);
         if (next === life) return;
@@ -654,7 +694,7 @@ export function LifeGame() {
       if (unreadStatement) save({ ...life, adult: { ...adult, acknowledgedMonth: statement.month } });
     }}/>}
     {(panel === "meals" || mealPrompt) && <MealPlanner key={when.month} month={calendarMonthLabel(when.month)}
-      target={foodBudget(life)} saved={adult.mealPlan?.month === when.month ? adult.mealPlan.menus : undefined}
+      target={foodBudget(life)} savedTotal={adult.mealPlan?.month === when.month ? adult.mealPlan.total : undefined} saved={adult.mealPlan?.month === when.month ? adult.mealPlan.menus : undefined}
       onSave={menus => {
         const planned = saveMeals(life, adult, menus);
         if (planned !== life) { save(planned); setPanel(undefined); }

@@ -44,6 +44,8 @@ export type Statement = { month: number; opening: number; entries: Entry[]; clos
 export type AdultLife = {
   week: number;
   commuteAbsences?: number;
+  outing?: { contact: number; outing: string } | { sharedId: string; guest: string; outing: string };
+  playedOutings?: string[];
   opening: number;
   spend: Entry[];
   expensePlans?: ExpensePlans;
@@ -295,6 +297,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     health: effect?.health ?? state.health, ended: effect?.ended ?? (collapsed ? "life" : undefined),
     ending: effect?.ending ?? (collapsed ? "Épuisement après une longue période sans récupération" : undefined),
     justice: effect?.justice ?? state.justice,
+    outing: effect?.outing === null ? undefined : effect?.outing ?? state.outing,
     petMemorial: deceasedPet && petName ? { name: petName, week: state.week + 1, kind: deceasedPet.kind, oldAge: Boolean(oldPet) } : state.petMemorial,
     birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
     long: inAdventure ? state.long : custodyAfterSeparation(evolveLong(longState(state.long),

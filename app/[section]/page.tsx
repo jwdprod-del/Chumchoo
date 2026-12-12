@@ -1,3 +1,4 @@
+import { PlayerConnections } from "../../components/player-connections";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -49,6 +50,7 @@ const sections: Record<string, Section> = {
     <p className="hint">Les profils publics et les échanges entre membres sont en préparation.</p>
   </section> },
   compte: { title: "Mon espace", description: "Retrouve ta simulation, ta progression et les réglages de ton profil.", content: <div className="grid">
+    <PlayerConnections/>
     <section className="card"><h2>Ma simulation</h2>{spaceLinks([["Mon profil", "/profil"], ["Ma progression", "/progression"], ["Mode jeu", "/jeu-de-vie"], ["Scénarios", "/scenarios"], ["Mon coach", "/coach"], ["Quiz", "/quiz"], ["Communauté", "/communaute"]])}</section>
     <section className="card"><h2>Ton espace sur cet appareil</h2><p>Tu peux jouer et reprendre ta partie gratuitement, sans compte. Ta sauvegarde reste dans ce navigateur.</p>{spaceLinks([["Jouer une autre vie", "/jeu-de-vie"], ["Comprendre la sauvegarde", "/faq#acces"]])}</section>
   </div> },
@@ -68,7 +70,8 @@ const sections: Record<string, Section> = {
     <h2>Durée et destinataires</h2><p>Les données locales restent sur l’appareil tant qu’elles ne sont pas effacées. Le cookie de préférence est conservé 180 jours. Le jeu fonctionne sans compte ni paiement. Le coach proposé sur le site fonctionne localement.</p>
     <h2>Tes droits et ta maîtrise des données</h2><p>Tu peux modifier tes données dans les écrans de simulation et les effacer ci-dessous. Pour toute question ou demande relative à tes droits, passe par la page <Link href="/contact">Contact</Link>. Tu peux également adresser une réclamation à la <a href="https://www.cnil.fr/fr/adresser-une-plainte">CNIL</a>.</p>
     <ClearLocalData/>
-    <h2>Avant l’ouverture des comptes</h2><p>Cette notice sera complétée avec l’identité et les coordonnées du responsable du traitement, les bases légales, les prestataires et leurs éventuels transferts, les durées de conservation et le parcours adapté aux mineurs.</p>
+    <h2>Compte et partage entre joueurs</h2><p>Si tu utilises un compte, Supabase héberge son identifiant et son adresse e-mail ainsi que les liens et propositions de sorties. Le compte utilise un stockage de session dans ton navigateur. La partie complète reste sur ton appareil.</p>
+    <p>En activant le partage, tu publies le prénom, l’âge, la ville et le pays du personnage ainsi que les titres de ses huit événements les plus récents pour tes joueurs reliés. Tu peux masquer cette fiche ou retirer un lien depuis ton espace. Les invitations sont à usage unique et expirent au bout de 48 heures.</p>
   </div> },
   "conditions-utilisation": { title: "Conditions d’utilisation de Chumchoo", description: "Les conditions d’accès gratuit, les règles de sauvegarde et le rôle des simulations dans Chumchoo.", content: <div className="prose">
     <h2>Accès gratuit à vie</h2><p>Chumchoo propose le jeu de vie, la gestion complète du personnage, les mini-jeux et les outils de budget gratuitement à vie. Tu peux y accéder sans inscription, sans abonnement et sans paiement.</p>

@@ -42,6 +42,7 @@ export const occupations: Occupation[] = sectors.flatMap(([sectorId, sector, pay
 ]);
 occupations.push({ id: "transport-moto", sector: "Mobilité et logistique", title: "Coursier à moto", qualified: true, base: 1680, weeks: 6, fee: 840 });
 occupations.push({ id: "sport-pro", sector: "Sport et loisirs", title: "Sportif professionnel", qualified: true, base: 3600, weeks: 0, fee: 0 });
+occupations.push({ id: "public-military", sector: "Sécurité et service public", title: "Militaire", qualified: true, base: 1840, weeks: 16, fee: 0 });
 occupations.push({ id: policeOccupation, sector: "Sécurité et service public", title: "Policier chargé des enquêtes", qualified: true, base: 2020, weeks: 20, fee: 920 });
 occupations.push(
   { id: "webmaster", sector: "Informatique et numérique", title: "Webmaster", qualified: true, base: 2130, weeks: 0, fee: 0 },

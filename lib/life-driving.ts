@@ -4,6 +4,17 @@ import type { License } from "./life-vehicles";
 
 export type Driving = { points: number; style: number; suspended?: License[]; rehabilitation?: boolean; recoveryAt?: number };
 
+const fines = [
+  ["Stationnement impayé", 35, 0], ["Stationnement gênant", 55, 0], ["Stationnement sur piste cyclable", 135, 0],
+  ["Éclairage défectueux", 68, 0], ["Plaque illisible", 90, 0], ["Contrôle technique expiré", 125, 0],
+  ["Stationnement sur un passage piéton", 145, 0], ["Circulation dans un couloir de bus", 105, 0],
+  ["Petit excès de vitesse", 85, 1], ["Vitesse excessive en ville", 165, 2], ["Excès de vitesse important", 245, 4],
+  ["Téléphone au volant", 155, 3], ["Ceinture oubliée", 145, 3], ["Stop non marqué", 175, 4],
+  ["Feu rouge franchi", 185, 4], ["Distance de sécurité insuffisante", 115, 3],
+  ["Dépassement dangereux", 280, 5], ["Refus de priorité à un piéton", 310, 6],
+  ["Conduite sous l’emprise de l’alcool", 475, 6], ["Très grand excès de vitesse", 680, 6],
+] as const;
+
 export function drivingEvent({ state, draw }: AdultContext) {
   const { week, recent } = state;
   const long = longState(state.long);
@@ -26,14 +37,14 @@ export function drivingEvent({ state, draw }: AdultContext) {
   const motor = long.transport?.kind === "car" ? "b" : long.transport?.kind === "moto" || long.transport?.kind === "scooter" ? "a" : undefined;
   if (!motor || !long.licenses?.includes(motor) || week < 5 || recent.some(id => id.startsWith("driving-"))) return;
   if (draw(54811) < .035 + driving.style * .012) {
-    const speed = driving.style >= 1 && draw(54813) < .72;
-    const points = Math.max(0, driving.points - (speed ? Math.min(5, 2 + Math.floor(driving.style / 2)) : 0));
+    const range = driving.style > 0 && draw(54813) < .7 ? fines.slice(8) : fines.slice(0, driving.style >= 5 ? fines.length : 16);
+    const [violation, amount, deduction] = range[Math.floor(draw(54819) * range.length)];
+    const points = Math.max(0, driving.points - deduction);
     const suspended = points ? undefined : long.licenses.filter(item => item !== "caces");
-    const amount = speed ? 155 + driving.style * 25 : 55;
-    return event("driving-fine", speed ? "Une amende pour excès de vitesse" : "Une amende de stationnement",
-      speed ? "Le contrôle a relevé un excès de vitesse." + (suspended ? " Le permis est suspendu." : " Ton solde de points baisse.")
-        : "Une amende de stationnement arrive. Elle n’enlève pas de points dans cette simulation.",
-      pay("Régler l’amende", amount, "L’amende apparaît au bilan.", { essential: true, expense: "Amende de conduite",
+    return event("driving-fine", "Amende · " + violation,
+      "Dans le jeu : " + amount + " €" + (deduction ? " et " + deduction + " point(s) retiré(s)." : " sans retrait de points.")
+        + (suspended ? " Le permis est suspendu : tu n’as plus de points." : ""),
+      pay("Régler l’amende", amount, "L’amende apparaît au bilan.", { essential: true, expense: "Amende · " + violation,
         resolve: () => ({ long: { driving: { ...driving, points, suspended }, licenses: suspended ? long.licenses?.filter(item => item === "caces") : long.licenses } }),
       }));
   }

@@ -111,6 +111,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
       <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
       <div><dt>Tabac</dt><dd>{habitLabel(life.tobacco)}</dd></div>
       <div><dt>Alcool</dt><dd>{habitLabel(life.alcohol)}</dd></div>
+      <div><dt>Stupéfiants</dt><dd>{habitLabel(life.substances ?? 0)}</dd></div>
       <div><dt>Jeux d’argent</dt><dd>{habitLabel(life.gambling ?? 0)}{life.lotteryTicket && " · grille en attente"}</dd></div>
       {transport && <div><dt>Transport</dt><dd>{transport.label ?? transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
       {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}

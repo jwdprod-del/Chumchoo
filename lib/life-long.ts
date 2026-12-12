@@ -54,6 +54,8 @@ export type LongLife = {
   tobacco: number;
   alcohol: number;
   gambling?: number;
+  substances?: number;
+  phone?: { model: number; broken: false | "screen" | "battery" };
   habitWeeks?: HabitWeeks;
   lotteryTicket?: LotteryTicket;
   exposures: number;
@@ -75,7 +77,7 @@ export function evolveLong(previous: LongLife, change: Partial<LongLife> | undef
   const next = easeHabits({ ...previous, ...change }, week);
   if (week % 3 === 2 && change?.clothes === undefined) next.clothes = Math.max(0, next.clothes - 1);
   if (week % 8 === 7 && change?.fitness === undefined) next.fitness = Math.max(0, next.fitness - 1);
-  next.exposures += Number(next.tobacco >= 3) + Number(next.alcohol >= 5);
+  next.exposures += Number(next.tobacco >= 3) + Number(next.alcohol >= 5) + Number((next.substances ?? 0) >= 5);
   return next;
 }
 

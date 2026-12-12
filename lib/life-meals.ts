@@ -1,4 +1,4 @@
-import { menuTiers, newMenus, type Menu } from "./life-menu-catalog";
+import { menuTiers, newMenus, type Menu, type MenuTier } from "./life-menu-catalog";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { weeksPerMonth } from "./life-calendar";
@@ -44,13 +44,30 @@ export function weeklyMealHealth(plan: MealPlan | undefined, week: number) {
 }
 
 
-export type MealPlan = { month: number; menus: number[] };
+export const mealMonthlyExtra: Record<MenuTier, number> = { budget: 0, standard: 500, premium: 1000, junk: 0 };
+
+export function mealSurcharge(tier?: MenuTier) {
+  return tier ? Math.round(mealMonthlyExtra[tier] * 100 / mealDays) : 0;
+}
+
+export function repetitiveMenu(menus: readonly number[]) {
+  const count = new Map<number, number>();
+  for (const id of menus) count.set(id, (count.get(id) ?? 0) + 1);
+  const favorite = [...count].find(([, occurrences]) => occurrences >= 5);
+  return favorite && findMenu(favorite[0]);
+}
+
+export type MealPlan = { month: number; menus: number[]; total?: number };
 export const mealMonth = (week: number) => Math.floor(week / weeksPerMonth) + 1;
-export function menuTotal(menus: readonly number[]) {
-  return menus.reduce((total, id) => {
+export function menuTotal(menus: readonly number[], legacy = false) {
+  let monthlyExtra = 0;
+  const base = menus.reduce((total, id) => {
     const menu = findMenu(id);
-    return menu ? total + menu.cents + dailyPantryCents : total;
-  }, 0) / 100;
+    if (!menu) return total;
+    if (!legacy && menu.tier) monthlyExtra += mealMonthlyExtra[menu.tier] * 100;
+    return total + menu.cents + dailyPantryCents;
+  }, 0);
+  return (base + Math.round(monthlyExtra / mealDays)) / 100;
 }
 
 export function saveMeals(life: Life, state: AdultLife, menus: number[]): Life {
@@ -59,6 +76,6 @@ export function saveMeals(life: Life, state: AdultLife, menus: number[]): Life {
     || state.mealPlan?.month === month || menus.length !== mealDays || !Array.from(menus).every(id => Number.isInteger(id) && findMenu(id)?.tier)) return life;
   const amount = menuTotal(menus);
   return { ...life, cash: Math.round((life.cash - amount) * 100) / 100, adult: { ...state,
-    mealPlan: { month, menus: [...menus] }, mealPromptMonth: month, spend: [...state.spend, { label: "Menus et courses du mois", amount: -amount }],
+    mealPlan: { month, menus: [...menus], total: amount }, mealPromptMonth: month, spend: [...state.spend, { label: "Menus et courses du mois", amount: -amount }],
   } };
 }

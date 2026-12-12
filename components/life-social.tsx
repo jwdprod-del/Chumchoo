@@ -1,3 +1,4 @@
+import { plannedOutings } from "../lib/life-outings";
 import { NpcCard } from "./npc-card";
 import { genderLabels } from "../lib/life-identity";
 import { courtshipLength } from "../lib/life-courtship";
@@ -59,9 +60,10 @@ function contactAge(person: Person, week: number) {
   return person.metWeek === undefined ? age : ageAtWeek(birthDateFor(person.seed, age, person.metWeek), week);
 }
 
-function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach, country }: {
+function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach, onOuting, country }: {
   bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; social: SocialState; partner?: Partner; country?: string;
   onApproach?: (seed: number, kind: ApproachKind) => void;
+  onOuting?: (seed: number, outing: string) => void;
 }) {
   const { person, strength, since } = bond;
   const duration = Math.max(1, week - since);
@@ -80,6 +82,13 @@ function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? "Budget commun." : "Budgets séparés."}</p>}
       {partner?.engaged && partner.status !== "married" && <p>Vous êtes fiancés.</p>}
       {boundary && <p className="hint">{boundary.closed ? "Contact fermé après des refus répétés." : "Cette personne a déjà refusé une proposition."}</p>}
+      {onOuting && partner?.status !== "separated" && <form className="player-form" onSubmit={event => {
+        event.preventDefault();
+        onOuting(person.seed, String(new FormData(event.currentTarget).get("outing")));
+      }}>
+        <label>Proposer une sortie<select name="outing">{plannedOutings.map(item => <option value={item.id} key={item.id}>{item.title} · {euros.format(item.cost)}</option>)}</select></label>
+        <button className="button outline">Inviter {person.name}</button>
+      </form>}
       {onApproach && actions.length > 0 && <div className="actions">
         {actions.map(kind => <button key={kind} className="button outline" type="button" onClick={() => onApproach(person.seed, kind)}>
           {boundary ? "Revenir sur sa réponse" : approachLabels[kind]}
@@ -93,13 +102,13 @@ function EmptySlot({ label }: { label: string }) {
   return <div className="social-slot social-empty"><span aria-hidden="true">＋</span><p>{label}</p></div>;
 }
 
-export function SocialPanel({ playerSeed, week, stored, onApproach, country }: { playerSeed: number; week: number; stored?: SocialState; country?: string; onApproach?: (seed: number, kind: ApproachKind) => void }) {
+export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, country }: { playerSeed: number; week: number; stored?: SocialState; country?: string; onApproach?: (seed: number, kind: ApproachKind) => void; onOuting?: (seed: number, outing: string) => void }) {
   const state = socialState(stored);
   const { partner, courtship, friends, history, acquaintances } = state;
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
-      {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
+      {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} onOuting={onOuting} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
         : courtship ? <NpcCard className="social-slot" name={courtship.person.name}
           portrait={<ContactPortrait person={courtship.person} country={country}/>}
           subtitle={"Flirt en cours · " + courtship.steps + "/" + courtshipLength + " rendez-vous"}>
@@ -109,7 +118,7 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, country }: {
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
       <div className="social-slots">
         {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
-          title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} country={country}/>)
+          title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} onOuting={onOuting} country={country}/>)
           : <EmptySlot label="De nouvelles amitiés se créent au fil des rencontres"/>}
       </div>
     </section>

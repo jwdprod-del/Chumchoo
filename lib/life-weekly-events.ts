@@ -1,3 +1,5 @@
+import { plannedOutingEvent } from "./life-planned-outing";
+import { phoneIncident } from "./life-phones";
 import { expenseIncident } from "./life-expense-incidents";
 import { echoOpening } from "./life-echoes";
 import { npcProjectOpening } from "./life-npc-projects";
@@ -220,8 +222,12 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (unexpected) return unexpected;
   const child = unexpectedChildEvent(context);
   if (child) return child;
+  const damagedPhone = phoneIncident(context);
+  if (damagedPhone) return damagedPhone;
   const celebration = birthdayEvent(context);
   if (celebration) return celebration;
+  const plannedOuting = plannedOutingEvent(context);
+  if (plannedOuting) return plannedOuting;
   const approach = approachEvent(context);
   if (approach) return approach;
   const interrupt = longEvent(context, true);

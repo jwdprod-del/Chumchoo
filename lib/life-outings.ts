@@ -26,3 +26,16 @@ export function pickOuting(player: Person, other: Person, seen: number[], roll: 
   const pool = shared.length && roll < .5 ? shared : options;
   return { activity: pool[Math.floor((roll * 2917 % 1) * pool.length)], reset: !remaining.length };
 }
+
+export const plannedOutings = [
+  { id: "club", title: "Soirée en boîte", cost: 36, exertion: 8, sleep: -5, scene: "La piste se remplit et la soirée se prolonge. Vous décidez ensemble quand rentrer." },
+  { id: "sauna", title: "Après-midi au sauna", cost: 28, stress: -13, scene: "Vous coupez les notifications et prenez un moment au calme." },
+  { id: "parapente", title: "Baptême de parapente", cost: 115, exertion: 8, scene: "Un moniteur vous accompagne. Vous regardez la vallée défiler sous vos pieds." },
+  { id: "golf", title: "Initiation au golf", cost: 48, exertion: 7, scene: "Le premier coup finit derrière vous. Au bout d’une heure, le parcours commence à ressembler à quelque chose." },
+  { id: "bowling", title: "Soirée bowling", cost: 19, exertion: 3, scene: "Un strike improbable et quelques boules dans la gouttière deviennent les meilleurs souvenirs de la soirée." },
+  { id: "billard", title: "Partie de billard", cost: 13, scene: "Vous tentez un dernier coup compliqué avant de rentrer. La revanche est déjà prévue." },
+  { id: "cinema", title: "Séance de cinéma", cost: 14, scene: "Vous refaites la fin du film pendant le trajet du retour." },
+  { id: "escape", title: "Escape game", cost: 29, exertion: 3, scene: "Vous ouvrez le dernier cadenas alors qu’il reste vingt secondes au compteur." },
+  { id: "balade", title: "Balade au parc", cost: 0, exertion: 3, stress: -5, scene: "Vous marchez tranquillement en discutant et terminez sur un banc au soleil." },
+  { id: "diner", title: "Dîner ensemble", cost: 32, scene: "Vous goûtez le plat du jour et laissez la conversation durer jusqu’à la fermeture." },
+];

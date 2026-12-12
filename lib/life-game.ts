@@ -67,7 +67,9 @@ export function eventText(text: string, life: Life) {
 export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): Life {
   const draw = random(seed);
   const places = fallbackOrigins.filter(place => place.city !== previous?.city);
-  const fallback = places[draw(places.length)];
+  const southern = seed % 5 === 0;
+  const hemisphere = places.filter(place => Boolean(place.southern) === southern);
+  const fallback = hemisphere[draw(hemisphere.length)];
   const place = origin && origin.city !== previous?.city && (origin.names?.length || localNames[origin.countryCode]) ? origin : fallback;
   const { city, countryCode } = place;
   const classics = place.classics ?? traditionalNames[countryCode] ?? [];

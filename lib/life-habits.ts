@@ -2,11 +2,11 @@ import { weeksPerMonth } from "./life-calendar";
 import type { LongLife } from "./life-long";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
-type Habit = "alcohol" | "tobacco" | "gambling";
+type Habit = "alcohol" | "tobacco" | "gambling" | "substances";
 export type HabitWeeks = Partial<Record<Habit, number>>;
 
-const habits = ["alcohol", "tobacco", "gambling"] as const;
-const quietWeeks = { alcohol: 12, tobacco: 12, gambling: 20 };
+const habits = ["alcohol", "tobacco", "gambling", "substances"] as const;
+const quietWeeks = { alcohol: 12, tobacco: 12, gambling: 20, substances: 16 };
 
 export function habitLabel(value: number) {
   return value >= 6 ? "Dépendance simulée" : value >= 3 ? "Habitude régulière" : value > 0 ? "Occasionnel" : "Aucune habitude";
@@ -38,6 +38,17 @@ export function habitScene(context: AdultContext, long: LongLife) {
   const { week, recent } = state;
   if (week < 2) return;
   const closeFriend = state.social?.friends[0]?.person.name ?? state.social?.partner?.person.name;
+  const dependence = long.substances ?? 0;
+  if (!recent.slice(0, 8).includes("substances") && draw(34069) < (dependence >= 6 ? .19 : .05)) {
+    return event("substances", dependence >= 6 ? "Une habitude qui prend trop de place" : "Après la soirée",
+      dependence >= 6 ? "Tu remarques que cette consommation perturbe ton sommeil et tes relations. Tu peux demander un accompagnement."
+        : "En fin de soirée, une connaissance te propose un produit stupéfiant. Tu peux refuser et rentrer.",
+      decide("Refuser et rentrer", "Tu rentres à ton rythme."),
+      ...(dependence >= 3 ? [decide("Demander de l’aide", "Tu prends contact pour être accompagné.", { stress: -8,
+        resolve: () => ({ long: { substances: Math.max(0, dependence - 3) } }) })] : []),
+      decide("Accepter", "Ton état se dégrade pour le reste de la soirée.", { sleep: -8, exertion: 8, well: -5, stress: 5,
+        resolve: () => ({ long: recordHabit(long, "substances", week, 2) }) }));
+  }
   if (!recent.slice(0, 4).includes("restaurant-night") && draw(34061) < .11) {
     const settings = [
       closeFriend ? closeFriend + " t’invite au restaurant." : "Une connaissance t’invite au restaurant.",
