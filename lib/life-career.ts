@@ -1,5 +1,5 @@
 import { commuteDistance, commuteOptions, commuteSummary, currentCommute, workplaceLocation } from "./life-commute";
-import { disciplines, skillBonus, type Discipline } from "./life-training";
+import { disciplines, skillBonus, skillLevels, type Discipline, type SkillLevels } from "./life-training";
 import type { AdultContext, WeeklyEvent } from "./life-weekly-choice";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
@@ -33,6 +33,37 @@ export function requiredPractice(role: Occupation) {
   return Object.entries(practiceRequirements[role.id] ?? {}).map(([discipline, level]) => ({ discipline: discipline as Discipline, level }));
 }
 
+const sectorSkills: Record<string, Discipline[]> = {
+  food: ["cuisine", "social"], build: ["bricolage", "electricite", "menuiserie"],
+  care: ["secourisme", "social"], tech: ["web", "reseaux", "donnees", "technique"],
+  retail: ["vente", "social"], transport: ["logistique", "gestion"],
+  industry: ["technique", "mecanique", "electricite"], nature: ["jardinage", "bricolage"],
+  culture: ["creation", "graphisme", "photo", "video"], office: ["comptabilite", "gestion", "donnees"],
+  tourism: ["langues", "social", "animation"], craft: ["couture", "creation", "bricolage"],
+  sport: ["sport", "secourisme", "animation"], science: ["technique", "donnees"],
+  cars: ["mecanique", "bricolage"], education: ["pedagogie", "animation", "langues"], public: ["secourisme", "social"],
+};
+
+const entrySkills: Record<string, Discipline[]> = {
+  "food-e0": ["cuisine"], "food-e1": ["social", "vente"], "build-e3": ["menuiserie", "bricolage"],
+  "tech-e0": ["reseaux", "technique"], "tech-e1": ["donnees"], "tech-e3": ["web", "graphisme"],
+  "culture-e3": ["video", "photo"], "culture-e4": ["creation", "graphisme"],
+  "office-e0": ["gestion", "comptabilite"], "craft-e1": ["couture", "creation"],
+  "cars-e0": ["mecanique"], "sport-e2": ["sport", "animation"],
+};
+
+function fitFor(role: Occupation, levels: SkillLevels) {
+  const requirements = requiredPractice(role).map(({ discipline }) => discipline);
+  const preferred = requirements.length ? requirements : entrySkills[role.id] ?? sectorSkills[role.id.split("-")[0]] ?? [];
+  const matches = preferred.map(discipline => ({ discipline, points: levels[discipline] ?? 0 }))
+    .filter(({ points }) => points > 0).sort((a, b) => b.points - a.points).slice(0, 2);
+  return { matches, score: (matches[0]?.points ?? 0) + (matches[1]?.points ?? 0) * .5 };
+}
+
+function fitLabels(matches: ReturnType<typeof fitFor>["matches"]) {
+  return matches.map(({ discipline, points }) => disciplines[discipline].label + " " + points).join(", ");
+}
+
 const workplaces = ["petite structure", "entreprise régionale", "organisation nationale"];
 export type Offer = { occupation: string; title: string; salary: number; workplace?: number };
 export type Application = { offer: Offer; resultWeek: number; accepted: boolean };
@@ -55,25 +86,43 @@ function offerFor(role: Occupation, seed: number, week: number, initial = false)
   return { occupation: role.id, title: role.title + " · " + workplace, salary, workplace: workplaceLocation(seed, draw, initial) };
 }
 
-export function firstOccupation(seed: number, previous?: string): Offer {
-  const available = occupations.filter(role => !role.qualified && !requiredLicense(role) && role.id !== previous);
-  return offerFor(available[hash(seed ^ 70571) % available.length], seed, 0, true);
+export function firstOccupation(seed: number, levels: SkillLevels, previous?: string): Offer {
+  const available = occupations.filter(role => !role.qualified && !requiredLicense(role) && role.id !== previous)
+    .map(role => ({ role, score: fitFor(role, levels).score }));
+  const best = Math.max(...available.map(({ score }) => score));
+  const options = available.filter(({ score }) => score === best);
+  return offerFor(options[hash(seed ^ 70571) % options.length].role, seed, 0, true);
 }
 
-export function canApply(life: Life, career: Career, role: Occupation) {
+export function canApply(life: Life, career: Career, role: Occupation, state = life.adult) {
   if (life.jobId === role.id) return true;
   const permit = requiredLicense(role);
-  if (permit) return Boolean(life.adult?.long?.licenses?.includes(permit));
+  if (permit) return Boolean(state?.long?.licenses?.includes(permit));
   if (career.qualifications.includes(role.id)) return true;
   const practice = requiredPractice(role);
-  if (practice.length) return practice.every(({ discipline, level }) => (life.adult?.practice?.levels[discipline] ?? 0) >= level);
+  if (practice.length) return practice.every(({ discipline, level }) => (skillLevels(life, state)[discipline] ?? 0) >= level);
   return !role.qualified;
 }
 
 export function vacancies(life: Life, state: AdultLife, eligibleOnly = false) {
   const career = careerState(state.career);
-  return occupations.filter(role => role.id !== life.jobId && (!eligibleOnly || canApply(life, career, role)))
-    .map(role => ({ role, offer: offerFor(role, life.seed, state.week) }));
+  const levels = skillLevels(life, state);
+  return occupations.filter(role => role.id !== life.jobId && (!eligibleOnly || canApply(life, career, role, state)))
+    .map(role => ({ role, offer: offerFor(role, life.seed, state.week), fit: fitFor(role, levels) }))
+    .sort((a, b) => b.fit.score - a.fit.score);
+}
+
+export function recommendedJobs(life: Life, state: AdultLife) {
+  return shortlist(vacancies(life, state, true));
+}
+
+function shortlist(candidates: ReturnType<typeof vacancies>) {
+  const sectors = new Set<string>();
+  return candidates.filter(({ role, fit }) => {
+    if (!fit.score || sectors.has(role.sector)) return false;
+    sectors.add(role.sector);
+    return true;
+  }).slice(0, 3);
 }
 
 export function trainingFunding(life: Life, state: AdultLife, role: Occupation) {
@@ -92,10 +141,11 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
   const role = occupationById.get(plan.occupation);
   if (!role || life.age >= retirementAge || state.ended || inCustody(state)) return life;
   if (plan.kind === "application") {
-    if (career.application || !canApply(life, career, role) || life.jobId === role.id) return life;
+    if (career.application || !canApply(life, career, role, state) || life.jobId === role.id) return life;
     const offer = offerFor(role, life.seed, state.week);
     const qualified = career.qualifications.includes(role.id);
-    const threshold = Math.min(0.94, 0.65 + life.skills / 500 + (qualified ? 0.16 : 0)) - employmentRecordPenalty(state);
+    const matchBonus = Math.min(.18, fitFor(role, skillLevels(life, state)).score / 400);
+    const threshold = Math.min(0.94, 0.65 + life.skills / 500 + (qualified ? 0.16 : 0) + matchBonus) - employmentRecordPenalty(state);
     const accepted = hash(life.seed ^ Math.imul(state.week + 1, 90591) ^ Math.imul(role.base, 23)) / 4294967296 < threshold;
     const application = { offer, resultWeek: state.week + 2, accepted };
     return { ...life, adult: { ...state, career: { ...career, application } } };
@@ -138,9 +188,8 @@ export function careerReply(context: AdultContext): WeeklyEvent | undefined {
   const fastest = alternatives[0];
   const travel = route.reason ? " Ton trajet actuel est incompatible. " + (fastest ? "Essaie " + fastest.label + " (" + fastest.minutes + " min)." : "Choisis un autre mode de transport dans les outils.")
     : fastest && fastest.minutes < route.minutes ? " " + fastest.label + " peut économiser " + (route.minutes - fastest.minutes) + " min par trajet." : "";
-  const practiced = role && requiredPractice(role).filter(({ discipline, level }) => (context.state.practice?.levels[discipline] ?? 0) >= level)
-    .map(({ discipline }) => disciplines[discipline].label);
-  const strengths = (practiced && practiced.length ? "Compétences reconnues · " + practiced.join(", ") + ". " : "")
+  const practiced = role && fitLabels(fitFor(role, skillLevels(context.life, context.state)).matches);
+  const strengths = (practiced ? "Compétences utiles au poste · " + practiced + ". " : "")
     + "Tes compétences générales sont à " + context.life.skills + "/100. ";
   return {
     id: "career-reply", title: accepted ? "Candidature acceptée" : "Candidature refusée",
@@ -160,19 +209,24 @@ export function careerReply(context: AdultContext): WeeklyEvent | undefined {
 export function searchJobs(context: AdultContext): WeeklyEvent {
   const { state, life, draw } = context;
   const candidates = vacancies(life, state, true);
-  const pick = (salt: number) => candidates.splice(Math.floor(draw(salt) * candidates.length), 1)[0].offer;
-  const offers = [pick(9053), pick(9054), pick(9055)].sort((a, b) => a.salary - b.salary);
+  const recommended = shortlist(candidates);
+  const chosen = new Set(recommended.map(({ role }) => role.id));
+  const remaining = candidates.filter(({ role }) => !chosen.has(role.id));
+  const offers = [...recommended];
+  while (offers.length < 3 && remaining.length) {
+    offers.push(remaining.splice(Math.floor(draw(9053 + offers.length) * remaining.length), 1)[0]);
+  }
   return {
     id: "job-search", title: "Retrouver un emploi",
     story: employmentRecordPenalty(state)
       ? "Ton parcours judiciaire réduit tes chances dans la simulation. Une démarche de réinsertion peut progressivement faciliter tes candidatures."
       : "Plusieurs postes sont accessibles avec ton expérience et tes qualifications. Chaque candidature peut réussir ou être refusée.",
     options: [
-      ...(!state.career?.application ? offers : []).map((offer, index) => ({
-        label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: offer.salary + " € nets simulés par mois · " + commuteSummary(life, state.long, offer.workplace),
+      ...(!state.career?.application ? offers : []).map(({ offer, fit }, index) => ({
+        label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: (fit.matches.length ? "Tes points forts · " + fitLabels(fit.matches) + " · " : "") + offer.salary + " € nets simulés par mois · " + commuteSummary(life, state.long, offer.workplace),
         resolve: () => ({ career: { ...careerState(state.career), application: {
           offer, resultWeek: state.week + 1,
-          accepted: draw(91 + index) < Math.min(0.94, 0.58 - index * 0.09 + state.work.weeksWithoutWork / 100 + life.skills / 500) - employmentRecordPenalty(state),
+          accepted: draw(91 + index) < Math.min(0.94, 0.58 + state.work.weeksWithoutWork / 100 + life.skills / 500 + Math.min(.18, fit.score / 400)) - employmentRecordPenalty(state),
         } } }),
       })),
       { label: "Faire une petite mission cette semaine", note: "La mission te rapporte un revenu ponctuel. Tu restes en recherche.", resolve: () => ({ income: 70, label: "Mission ponctuelle" }) },

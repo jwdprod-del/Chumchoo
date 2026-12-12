@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import type { Life } from "../lib/life-game";
+import { disciplines, rankedSkills } from "../lib/life-training";
 import { starterMotel } from "../lib/life-housing";
 import { GuidedTour } from "./guided-tour";
 import { euros } from "./use-local";
@@ -33,10 +34,13 @@ export function LifeArrival({ life, onClose }: { life: Life; onClose: () => void
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+  const strengths = life.startingSkills && rankedSkills(life.startingSkills);
   return <dialog ref={dialog} className="life-arrival" aria-labelledby="life-arrival-title" onClose={onClose}>
     <MotelImage wide/>
     <h2 id="life-arrival-title">Les premières clés de {life.name}</h2>
     <p>Tu viens d’avoir 18 ans. Tu commences à travailler à {life.city}, et le trajet depuis ton ancien logement est trop long pour rentrer tous les soirs. Tu as besoin d’un endroit où vivre près du boulot.</p>
+    {strengths && strengths.length > 0 && <p><strong>Tes compétences de départ</strong> · {strengths.map(({ discipline, points }) =>
+      disciplines[discipline].label + " " + points).join(" · ")}</p>}
     <p>Le motel des Platanes loue quelques studios au mois. On te remet les clés d’un {starterMotel.area} m² avec un coin cuisine, une salle d’eau et un loyer de <strong>{euros.format(life.rent)} par mois</strong>.</p>
     <p>Tu as tes cartons, mais aucun meuble. Avant ta première semaine, il faut décider comment trouver un lit, une table et de quoi cuisiner.</p>
     <button className="button primary" type="button" onClick={() => dialog.current?.close()}>Prendre les clés</button>

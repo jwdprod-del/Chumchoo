@@ -97,11 +97,13 @@ export function adultState(life: Life): AdultLife {
   if (saved?.long?.furniture?.includes(1) && !saved.long.packInstalled) {
     return { ...saved, long: { ...saved.long, furniture: furnitureAfterPurchase(saved.long.furniture, 1), packInstalled: true } };
   }
-  return life.adult ?? {
+  if (saved) return saved;
+  return {
     week: (Math.max(life.age, startingAge) - startingAge) * weeksPerYear,
     opening: life.cash, spend: [], wages: 0, benefits: 0,
     work: { status: "working", weeksWithoutWork: 0 },
     stress: 0, health: "stable", recent: [],
+    practice: life.startingSkills ? { levels: life.startingSkills } : undefined,
   };
 }
 

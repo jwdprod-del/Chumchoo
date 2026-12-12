@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { commuteSummary } from "../lib/life-commute";
 import { CommuteOverview } from "./life-commute";
 import { adultState } from "../lib/life-adult";
-import { canApply, careerState, planCareer, requiredLicense, requiredPractice, trainingFunding, vacancies } from "../lib/life-career";
+import { canApply, careerState, planCareer, recommendedJobs, requiredLicense, requiredPractice, trainingFunding, vacancies } from "../lib/life-career";
 import { disciplines, skillBonus } from "../lib/life-training";
 import { licenses } from "../lib/life-vehicles";
 import { employmentSectors, occupationById } from "../lib/life-career-catalog";
@@ -19,7 +19,8 @@ export function CareerCenter({ life, onSave, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const adult = adultState(life);
   const career = careerState(adult.career);
-  const [sector, setSector] = useState(employmentSectors[0]);
+  const recommended = recommendedJobs(life, adult);
+  const [sector, setSector] = useState(recommended[0]?.role.sector ?? employmentSectors[0]);
   const [occupation, setOccupation] = useState("");
   const offers = vacancies(life, adult).filter(({ role }) => role.sector === sector);
   const selected = offers.find(({ role }) => role.id === occupation) ?? offers[0];
@@ -55,6 +56,17 @@ export function CareerCenter({ life, onSave, onClose }: {
       {training && career.training && <p><strong>Formation en cours</strong> · {training.title} · {Math.max(0, career.training.completeWeek - adult.week)} sem. restantes</p>}
       {career.application && <p><strong>Candidature en cours</strong> · {career.application.offer.title} · {commuteSummary(life, adult.long, career.application.offer.workplace)}</p>}
       {career.qualifications.length > 0 && <p><strong>Qualifications obtenues</strong> · {career.qualifications.map(id => occupationById.get(id)?.title ?? id).join(", ")}</p>}
+      {recommended.length > 0 && <section>
+        <h3>Emplois accessibles selon tes compétences</h3>
+        <div className="game-choices">
+          {recommended.map(({ role, fit }) => <button key={role.id} className="button outline" type="button" onClick={() => {
+            setSector(role.sector);
+            setOccupation(role.id);
+            setError("");
+          }}><span>{role.title}<small className="game-choice-hint">{fit.matches.map(({ discipline, points }) =>
+            disciplines[discipline].label + " " + points).join(" · ")}</small></span></button>)}
+        </div>
+      </section>}
       <div className="expense-select">
         <label htmlFor="career-sector">Secteur</label>
         <select id="career-sector" value={sector} onChange={event => {
@@ -92,7 +104,7 @@ function JobDetails({ life, selected, submit }: {
   const grant = trainingFunding(life, adult, role);
   const remainder = role.fee - grant;
   const qualified = career.qualifications.includes(role.id);
-  const eligible = canApply(life, career, role);
+  const eligible = canApply(life, career, role, adult);
   const permit = requiredLicense(role);
   const practice = requiredPractice(role);
   return <>

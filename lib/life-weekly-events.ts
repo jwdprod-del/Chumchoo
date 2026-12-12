@@ -246,6 +246,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (proposal) return proposal;
   const reply = careerReply(context);
   if (reply) return reply;
+  if (work.status === "looking" && life.age < retirementAge && work.weeksWithoutWork <= 1
+    && !state.career?.application && !recent.slice(0, 1).includes("job-search")) return searchJobs(context);
   if (mission) return mission;
   const continuation = storyFollowUp(context);
   if (continuation) return continuation;

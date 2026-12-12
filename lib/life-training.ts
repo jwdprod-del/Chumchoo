@@ -1,3 +1,4 @@
+import { hash } from "./life-social";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 
@@ -30,11 +31,35 @@ export const disciplines = {
 } as const;
 export type Discipline = keyof typeof disciplines;
 export const maximumDiscipline = 200;
-export type Practice = { focus?: Discipline; levels: Partial<Record<Discipline, number>> };
+export type SkillLevels = Partial<Record<Discipline, number>>;
+export type Practice = { focus?: Discipline; levels: SkillLevels };
+
+export function startingSkills(seed: number): SkillLevels {
+  const available = Object.keys(disciplines) as Discipline[];
+  const count = 2 + hash(seed ^ 82649) % 2;
+  const levels: SkillLevels = {};
+  for (let index = 0; index < count; index++) {
+    const draw = hash(seed ^ Math.imul(index + 1, 48163));
+    const [discipline] = available.splice(draw % available.length, 1);
+    levels[discipline] = index === 0 ? 45 + hash(draw) % 21 : 18 + hash(draw) % 21;
+  }
+  return levels;
+}
+
+export function skillLevels(life: Life, state = life.adult): SkillLevels {
+  return state?.practice?.levels ?? life.startingSkills ?? {};
+}
+
+export function rankedSkills(levels: SkillLevels) {
+  return (Object.keys(disciplines) as Discipline[])
+    .map(discipline => ({ discipline, points: levels[discipline] ?? 0 }))
+    .filter(({ points }) => points > 0)
+    .sort((a, b) => b.points - a.points);
+}
 
 export function trainingFocus(life: Life, state: AdultLife, focus?: Discipline) {
   if (state.ended || state.justice?.case?.stage === "custody" || focus && !disciplines[focus]) return life;
-  return { ...life, adult: { ...state, practice: { levels: state.practice?.levels ?? {}, focus } } };
+  return { ...life, adult: { ...state, practice: { levels: skillLevels(life, state), focus } } };
 }
 
 export function practiceWeek(practice: Practice | undefined, energy: number, supported = false) {
