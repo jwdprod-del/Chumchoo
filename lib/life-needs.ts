@@ -33,14 +33,14 @@ export function careAction(life: Life, state: AdultLife, action: RecoveryAction)
   const needs = needsFor(state);
   if (state.ended || state.adventure || state.justice?.case?.stage === "custody" || !canRecover(needs, state.week, life.cash, state.stress, action)) return life;
   const cost = action === "spa" ? spaCost : action === "eat" && life.cash - mealCost >= -350 ? mealCost : 0;
-  const spend = cost ? [...state.spend, { label: action === "spa" ? "Détente · spa" : "Repas supplémentaire", amount: -cost }] : state.spend;
+  const spend = cost ? [...state.spend, { label: action === "spa" ? "Détente · spa" : "Encas", amount: -cost }] : state.spend;
   const recovered = action === "eat" || action === "rest" ? recoverNeeds(needs, state.week, action)
     : action === "sleep" ? { ...needs, sleep: clamp(needs.sleep + sleepRecovery), slept: state.week, hardWeeks: 0 }
     : action === "pause" ? { ...needs, energy: clamp(needs.energy + pauseRecovery), paused: state.week }
     : needs;
   const stress = action === "spa" ? 0 : action === "rest" ? clamp(state.stress - restStressRecovery) : state.stress;
   const well = clamp(life.well + (action === "rest" ? 6 : action === "eat" ? 4 : 0));
-  return { ...life, cash: life.cash - cost, well, adult: { ...state, needs: recovered, stress, spend } };
+  return { ...life, cash: life.cash - cost, well, adult: { ...state, needs: recovered, stress, highStressWeeks: stress < 80 ? 0 : state.highStressWeeks, spend } };
 }
 
 export function needsWeek(state: AdultLife, restedVacation: boolean, detained: boolean, practicing: boolean, care?: Care) {

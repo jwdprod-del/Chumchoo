@@ -34,6 +34,7 @@ export type LongLife = {
   home?: Home;
   rental?: string;
   furniture?: number[];
+  packInstalled?: boolean;
   personalLoans?: PersonalLoan[];
   custody?: Custody[];
   allowance?: Allowance;
@@ -51,7 +52,7 @@ export type LongLife = {
   habitWeeks?: HabitWeeks;
   lotteryTicket?: LotteryTicket;
   exposures: number;
-  condition?: "respiratoire" | "cardiaque" | "chronique";
+  condition?: "cancer" | "respiratoire" | "cardiaque" | "chronique";
   care?: "home" | "residence";
   negativeMonths: number;
   yetiFriend?: boolean;
@@ -113,7 +114,7 @@ export function extendedCharges(long: LongLife, week: number): { entries: Entry[
   charge("École · cantine et frais scolaires", share((child, age) => age >= 3 ? child.privateSchool ? 205 : 40 : 0));
   if (long.tobacco >= 3) charge("Tabac · consommation régulière", long.tobacco * 22);
   if (long.alcohol >= 3) charge("Alcool · consommation régulière", long.alcohol * 14);
-  charge("Soins de la maladie " + (condition ?? ""), condition ? 62 : 0);
+  charge("Soins de la maladie " + (condition ?? ""), condition === "cancer" ? 95 : condition ? 62 : 0);
   charge("Aide à domicile", care === "home" ? 280 : 0);
   charge("Maison de retraite", care === "residence" ? 1750 : 0);
   return { entries, next, notices };

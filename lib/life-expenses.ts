@@ -1,3 +1,4 @@
+import { mealMonth } from "./life-meals";
 import type { Entry } from "./life-adult";
 import type { Life } from "./life-game";
 import type { LongLife } from "./life-long";
@@ -24,7 +25,11 @@ function planRate(key: ExpenseKey, picked?: number) {
   return expenseOptions[key].plans[picked ?? 0]?.rate ?? 1;
 }
 
-export function baseExpenses(life: Life, expanded: LongLife): CostLine[] {
+export function foodBudget(life: Life) {
+  return Math.round(Math.round(265 * life.bills / 650) * planRate("food", life.adult?.expensePlans?.food));
+}
+
+export function baseExpenses(life: Life, expanded: LongLife, billingWeek = life.adult?.week ?? 0): CostLine[] {
   const scale = life.bills / 650;
   const telephoneInternet = Math.round(37 * scale);
   const phone = Math.round(telephoneInternet * 0.32);
@@ -44,6 +49,7 @@ export function baseExpenses(life: Life, expanded: LongLife): CostLine[] {
   ];
   const other = life.bills - basics.reduce((sum, entry) => sum + (entry.base ?? 0), 0);
   const costs = basics.filter(entry => {
+    if (entry.key === "food" && life.adult?.mealPlan && life.adult.mealPlan.month === mealMonth(billingWeek)) return false;
     if (expanded.transport && !entry.key) return false;
     return expanded.care !== "residence" || !entry.key || ["phone", "internet", "insurance"].includes(entry.key);
   });

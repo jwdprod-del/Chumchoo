@@ -1,4 +1,8 @@
 "use client";
+import { MealPlanner } from "./life-meals";
+import { saveMeals } from "../lib/life-meals";
+import { foodBudget } from "../lib/life-expenses";
+import { calendarMonthLabel } from "../lib/life-calendar";
 import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
 import { investigationClues } from "../lib/life-investigations";
 import type { Landscape } from "../lib/life-landscape";
@@ -92,7 +96,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute">();
+  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -157,11 +161,14 @@ export function LifeGame() {
   const lottery = event?.id === "lottery-result" && dueLottery(life, adult);
   const noticesReady = !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && !propertyOpen && !careerOpen && !review && gossipOption === undefined && lotteryOption === undefined && !nameDialog;
+  const mealAccess = dailyActions && long.care !== "residence";
+  const mealPrompt = noticesReady && mealAccess && statement?.month === when.month - 1
+    && adult.mealPlan?.month !== when.month && adult.mealPromptMonth !== when.month;
   const critical = [life.well <= 10 && "Ton bien-être est au plus bas.", needs.sleep <= 10 && "Tu manques de sommeil.",
     needs.energy <= 10 && "Tu es trop fatigué pour tenir le rythme.", needs.food <= 10 && "Ta santé est au plus bas. Prends un repas pour la remonter."].filter(Boolean).join(" ");
-  const healthNotice = noticesReady && dailyActions && healthNoticeWeek !== adult.week && critical;
-  const contactBirthday = noticesReady && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
-  const birthdayNotice = noticesReady && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
+  const healthNotice = noticesReady && !mealPrompt && dailyActions && healthNoticeWeek !== adult.week && critical;
+  const contactBirthday = noticesReady && !mealPrompt && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
+  const birthdayNotice = noticesReady && !mealPrompt && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
   function recoverThrough(action: "eat" | "rest" | "travel") {
     if (!adult) return;
     setHealthNoticeWeek(adult.week);
@@ -236,7 +243,7 @@ export function LifeGame() {
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
             aria-label={"Ouvrir le profil de " + life.name} onClick={() => setPanel("profile")}>
             <LifePortrait seed={life.seed} gender={gender}/><span><strong>{life.name}</strong>
-              <small>{life.age} ans · Mois {when.month} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
+              <small>{life.age} ans · {calendarMonthLabel(when.month)} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
           </button>
           <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => setPanel("karma")}/></span>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
@@ -453,6 +460,7 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => setPanel("training")}>Salle d’entraînement</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("travel")}>Agence de voyages</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("furniture")}>Magasin de la maison</button>}
+        {mealAccess && <button className="button outline" onClick={() => setPanel("meals")}>Menus et liste des courses</button>}
         <Link className="button outline" href="/scenarios">Scénarios courts</Link>
       </div>
       {(event || life.project) && <LifeProject life={life}
@@ -573,6 +581,16 @@ export function LifeGame() {
       setReplayStatement(false);
       if (unreadStatement) save({ ...life, adult: { ...adult, acknowledgedMonth: statement.month } });
     }}/>}
+    {(panel === "meals" || mealPrompt) && <MealPlanner key={when.month} month={calendarMonthLabel(when.month)}
+      target={foodBudget(life)} saved={adult.mealPlan?.month === when.month ? adult.mealPlan.menus : undefined}
+      onSave={menus => {
+        const planned = saveMeals(life, adult, menus);
+        if (planned !== life) { save(planned); setPanel(undefined); }
+      }}
+      onClose={() => {
+        if (mealPrompt) save({ ...life, adult: { ...adult, mealPromptMonth: when.month } });
+        setPanel(undefined);
+      }}/>}
     {careerOpen && <CareerCenter life={life} onClose={() => setCareerOpen(false)} onSave={(changed, message) => {
       save(changed);
       setBudgetMessage(message);

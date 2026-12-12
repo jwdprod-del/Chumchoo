@@ -31,7 +31,7 @@ export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCar
 }) {
   const values = { ...needs, stress };
   const choices: { id: RecoveryAction; label: string; detail: string }[] = [
-    { id: "eat", label: cash - mealCost >= -350 ? "Préparer un repas · " + euros.format(mealCost) : "Cuisiner avec mes provisions", detail: "+" + mealRecovery + " santé" },
+    { id: "eat", label: cash - mealCost >= -350 ? "Prendre un encas · " + euros.format(mealCost) : "Préparer un encas avec mes provisions", detail: "+" + mealRecovery + " santé" },
     { id: "sleep", label: "Dormir une nuit complète", detail: "+" + sleepRecovery + " sommeil · Gratuit" },
     { id: "pause", label: "Me poser et reprendre des forces", detail: "+" + pauseRecovery + " énergie · Gratuit" },
     { id: "rest", label: "Faire une pause et dormir", detail: "+" + (needs.slept === week ? 0 : sleepRecovery) + " sommeil · Énergie à 100 · −" + restStressRecovery + " stress · Gratuit" },

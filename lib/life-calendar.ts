@@ -45,3 +45,9 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZon
 export function birthdayLabel(date: BirthDate) {
   return dateFormat.format(Date.UTC(date.year, date.month - 1, date.day));
 }
+
+const calendarMonth = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+export function calendarMonthLabel(month: number) {
+  const label = calendarMonth.format(Date.UTC(firstYear, month - 1, 1));
+  return label[0].toUpperCase() + label.slice(1);
+}

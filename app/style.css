@@ -482,3 +482,11 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 
 .game-dock button { font-size: clamp(.56rem, 2.3vw, .78rem); }
 .furniture-photo { display: block; width: 100%; aspect-ratio: 5 / 4; border-radius: .6rem; background: #e7ddd0 url("/images/chumchoo-equipements.webp") no-repeat; background-size: 400% 700%; }
+
+.meal-photo {
+  aspect-ratio: 5 / 4;
+  width: 100%;
+  border-radius: .6rem;
+  background: #e7ddd0 url("/images/chumchoo-menus.webp") no-repeat;
+  background-size: 400% 600%;
+}

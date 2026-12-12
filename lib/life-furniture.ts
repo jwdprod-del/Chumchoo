@@ -5,7 +5,7 @@ import { longState } from "./life-long";
 
 const stock = [
   ["packs", "Pack d’occasion · lit, table et chaise", 300, 6],
-  ["packs", "Pack neuf · lit, table, chaises et vaisselle", 1500, 13],
+  ["packs", "Pack neuf · équipement complet du studio", 1500, 13],
   ["lavage", "Lave-linge compact reconditionné", 125, 5],
   ["lavage", "Lave-linge 8 kg", 329, 10],
   ["lavage", "Lave-linge silencieux avec séchage", 719, 17],
@@ -30,11 +30,20 @@ const stock = [
   ["jeux vidéo", "Jeu de sport d’occasion", 12, 1],
   ["jeux vidéo", "Jeu de course", 33, 3],
   ["jeux vidéo", "Coffret de jeux en coopération", 89, 6],
+  ["cuisine", "Réfrigérateur avec compartiment congélateur", 329, 7],
+  ["cuisson", "Plaques de cuisson et batterie de cuisine", 189, 6],
+  ["vaisselle", "Vaisselle, verres et couverts", 79, 4],
 ] as const;
 
 export const furnitureCatalog = stock.map(([category, name, price, comfort], id) => ({
   id, category, name, price, comfort, resale: Math.floor(price * .6),
 }));
+
+export const completePackItems = [6, 9, 15, 26, 27, 28] as const;
+
+export function furnitureAfterPurchase(owned: number[], id: number) {
+  return [...new Set([...owned, id, ...(id === 1 ? completePackItems : [])])];
+}
 
 export function homeComfort(ids: readonly number[]) {
   const best = new Map<string, number>();
@@ -64,17 +73,18 @@ export function tradeFurniture(life: Life, state: AdultLife, id: number, mode: "
   const owned = long.furniture ?? [];
   const loans = long.personalLoans ?? [];
   if (!item || state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
-  if (mode === "sell" ? !owned.includes(id) || loans.some(loan => loan.id === furnitureCreditPrefix + id)
+  if (mode === "sell" ? !owned.includes(id) || id === 1 || furnitureOnCredit(id, loans)
     : owned.includes(id) || mode === "cash" && life.cash < item.price) return life;
   const loan = mode === "loan" ? furnitureCredit(id, loans) : undefined;
   if (mode === "loan" && !loan) return life;
   const amount = loan ? 0 : mode === "sell" ? item.resale : -item.price;
-  const furniture = mode === "sell" ? owned.filter(value => value !== id) : [...owned, id];
+  const furniture = mode === "sell" ? owned.filter(value => value !== id) : furnitureAfterPurchase(owned, id);
   return { ...life, cash: life.cash + amount, adult: { ...state,
-    long: { ...long, furniture, personalLoans: loan ? [...loans, loan] : long.personalLoans },
+    long: { ...long, furniture, packInstalled: long.packInstalled || id === 1, personalLoans: loan ? [...loans, loan] : long.personalLoans },
     spend: amount ? [...state.spend, { label: (mode === "sell" ? "Revente · " : "Achat · ") + item.name, amount }] : state.spend } };
 }
 
 export function furnitureOnCredit(id: number, loans: NonNullable<AdultLife["long"]>["personalLoans"] = []) {
-  return loans.some(loan => loan.id === furnitureCreditPrefix + id);
+  return loans.some(loan => loan.id === furnitureCreditPrefix + id
+    || completePackItems.some(item => item === id) && loan.id === furnitureCreditPrefix + "1");
 }

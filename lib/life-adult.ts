@@ -1,5 +1,7 @@
+import type { MealPlan } from "./life-meals";
+import { highStress } from "./life-stress";
 import { commuteEventId, currentCommute } from "./life-commute";
-import { homeComfort } from "./life-furniture";
+import { furnitureAfterPurchase, homeComfort } from "./life-furniture";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import { parseLotteryNumbers } from "./life-lottery";
@@ -63,6 +65,9 @@ export type AdultLife = {
   petMemorial?: PetMemorial;
   trip?: Trip;
   stress: number;
+  highStressWeeks?: number;
+  mealPlan?: MealPlan;
+  mealPromptMonth?: number;
   health: "stable" | "support" | "recovery";
   recent: string[];
   lastQuirk?: number;
@@ -84,6 +89,10 @@ export type AdultLife = {
 };
 
 export function adultState(life: Life): AdultLife {
+  const saved = life.adult;
+  if (saved?.long?.furniture?.includes(1) && !saved.long.packInstalled) {
+    return { ...saved, long: { ...saved.long, furniture: furnitureAfterPurchase(saved.long.furniture, 1), packInstalled: true } };
+  }
   return life.adult ?? {
     week: (Math.max(life.age, startingAge) - startingAge) * weeksPerYear,
     opening: life.cash, spend: [], wages: 0, benefits: 0,
@@ -96,14 +105,14 @@ export function calendar(week: number) {
   return { month: Math.floor(week / weeksPerMonth) + 1, weekInMonth: week % weeksPerMonth + 1 };
 }
 
-export function monthCharges(life: Life, expanded = longState(life.adult?.long)): Entry[] {
-  return baseExpenses(life, expanded).map(({ label, amount }) => ({ label, amount }));
+export function monthCharges(life: Life, expanded = longState(life.adult?.long), billingWeek = life.adult?.week ?? 0): Entry[] {
+  return baseExpenses(life, expanded, billingWeek).map(({ label, amount }) => ({ label, amount }));
 }
 
 function recurringCharges(life: Life, state: AdultLife, week: number, sharedCosts: number) {
   const expanded = longState(state.long);
   const additional = extendedCharges(expanded, week);
-  const entries = [...monthCharges(life, expanded), ...additional.entries].filter(entry => entry.amount !== 0);
+  const entries = [...monthCharges(life, expanded, week), ...additional.entries].filter(entry => entry.amount !== 0);
   if (state.work.status === "working" && life.age < retirementAge) {
     const route = currentCommute(life, expanded);
     if (!route.reason && route.extraCost) entries.push({ label: "Abonnement travail · " + route.label, amount: -route.extraCost });
@@ -254,7 +263,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const restRelief = !frozen && !onVacation && choice.care === "rest" && needsFor(state).rested !== state.week ? restStressRecovery : 0;
   const holidayRelief = onVacation && trip ? vacationStressRecovery(trip) : 0;
-  const stress = score(state.stress + (stressed && !onVacation ? 7 : -4) + (effect?.stress ?? choice.stress ?? 0) - restRelief - holidayRelief);
+  const backgroundPressure = onVacation ? -4 : stressed ? 7 : state.stress >= highStress ? 0 : -2;
+  const stress = score(state.stress + backgroundPressure + (effect?.stress ?? choice.stress ?? 0) - restRelief - holidayRelief);
   const homeBonus = frozen ? 0 : Math.floor(homeComfort(state.long?.furniture ?? []) / 20);
   const well = onVacation ? score(life.well + (recovered?.health ?? 0)) : score(life.well + homeBonus + (choice.well ?? 0) + (effect?.well ?? 0) - (stressed ? 2 : 0) - (oldPet ? 12 : 0));
   const nextLife = { ...life, family: effect?.family ?? life.family, job: effect?.job ?? life.job, jobId: effect?.jobId ?? life.jobId, workplace: effect?.workplace ?? life.workplace, pay: effect?.pay ?? life.pay, rent: effect?.rent ?? life.rent };
@@ -269,6 +279,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     investigationWeek: effect?.investigationWeek ?? state.investigationWeek,
     investigationsSeen: effect?.investigationsSeen ?? state.investigationsSeen,
     career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, sharedCosts, social: social.next, pet, trip: returning ? undefined : trip, stress,
+    highStressWeeks: stress >= highStress ? (state.highStressWeeks ?? 0) + 1 : 0,
     needs, practice: practice.practice,
     karma: karmaScore((state.karma ?? 0) + (effect?.karma ?? choice.karma ?? 0)),
     riskySkill: score((state.riskySkill ?? 0) + (effect?.riskySkill ?? 0)),
@@ -407,16 +418,13 @@ export function advanceQuietWeeks(life: Life) {
     const after = adultState(advanced);
     if (after.week === before.week) break;
     const closed = after.lastStatement && after.lastStatement.month !== before.lastStatement?.month;
-    const positive = closed && after.lastStatement && after.lastStatement.closing >= 0;
     const changedProject = advanced.project?.reached.length !== next.project?.reached.length;
     const important = after.ended || closed && Boolean(after.lastStatement?.notices?.length) || after.social?.history[0] !== previousSocialEvent || after.social?.partner?.status !== before.social?.partner?.status
       || after.career?.qualifications.length !== before.career?.qualifications.length && Boolean(before.career?.training)
       || changedProject || after.petMemorial !== before.petMemorial || advanced.at25 !== next.at25 || advanced.replay?.after !== next.replay?.after
       || (advanced.age >= retirementAge && next.age < retirementAge);
-    next = positive && !important
-      ? { ...advanced, adult: { ...after, acknowledgedMonth: after.lastStatement?.month } }
-      : advanced;
-    if (important || closed && !positive) break;
+    next = advanced;
+    if (important || closed) break;
   }
   return next;
 }

@@ -40,7 +40,7 @@ export function FurnitureMarket({ cash, owned, loans, inventory, onTrade, onShop
 }) {
   const [category, setCategory] = useState("");
   const categories = [...new Set(furnitureCatalog.map(item => item.category))];
-  const items = furnitureCatalog.filter(item => inventory ? owned.includes(item.id) : !category || item.category === category);
+  const items = furnitureCatalog.filter(item => inventory ? owned.includes(item.id) && item.id !== 1 : !category || item.category === category);
   return <GamePanel title={inventory ? "Équipement de mon logement" : "Magasin de la maison"} onClose={onClose}>
     <p><strong>Confort du logement · {homeComfort(owned)}/100</strong></p>
     <p className="hint">Le meilleur équipement de chaque catégorie contribue au confort et améliore le bien-être au fil des semaines.</p>
@@ -58,9 +58,9 @@ export function FurnitureMarket({ cash, owned, loans, inventory, onTrade, onShop
         const loan = onTrade && !alreadyOwned && !inventory ? furnitureCredit(item.id, loans) : undefined;
         const financed = furnitureOnCredit(item.id, loans);
         return <article key={item.id} className="card">
-          <div className="furniture-photo" role="img" aria-label={item.name} style={{
+          {item.id < 26 && <div className="furniture-photo" role="img" aria-label={item.name} style={{
             backgroundPosition: `${item.id % 4 * (100 / 3)}% ${Math.floor(item.id / 4) * (100 / 6)}%`,
-          }}/>
+          }}/>}
           <h3>{item.name}</h3>
           <p>Confort +{item.comfort} · {inventory ? "Revente" : "Prix"} {euros.format(inventory ? item.resale : item.price)}</p>
           {inventory ? onTrade && <button className="button outline" type="button" disabled={financed} onClick={() => onTrade(item.id, "sell")}>
