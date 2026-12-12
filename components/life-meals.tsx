@@ -58,7 +58,7 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
         {picked.map((id, i) => <option key={i} value={i}>Jour {i + 1} · {id === undefined ? "À choisir" : findMenu(id)?.name}</option>)}
       </select>
     </label>
-    {item && <article className="card"><MenuPhoto photo={item.photo}/><h3>{item.name}</h3><p>{euros.format(item.cents / 100)} par portion{item.tier && " · " + menuHealth(item)}</p><MenuIngredients menu={item}/></article>}
+    {item && <article className="card"><MenuPhoto menu={item}/><h3>{item.name}</h3><p>{euros.format(item.cents / 100)} par portion{item.tier && " · " + menuHealth(item)}</p><MenuIngredients menu={item}/></article>}
     {ingredients.size > 0 && <details>
       <summary>Liste des courses · portions à prévoir</summary>
       <p>Panier de base · pain ou céréales, lait ou yaourt, fruits et provisions pour un repas simple.</p>
@@ -82,7 +82,7 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
       </label>
       {!available.length && <p>Aucun menu trouvé.</p>}
       <div className="game-vehicle-list">{available.map(menu => <article className="card" key={menu.id}>
-        <MenuPhoto photo={menu.photo}/><h3>{menu.name}</h3>
+        <MenuPhoto menu={menu}/><h3>{menu.name}</h3>
         <p>{menu.tier && menuTiers[menu.tier].label} · {menuHealth(menu)}</p>
         <details><summary>Ingrédients et prix par portion</summary><MenuIngredients menu={menu}/></details>
         <button className="button outline" type="button" onClick={() => assign(menu.id)}>Jour {day + 1} · {euros.format(menu.cents / 100)}</button>
@@ -91,8 +91,21 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
   </GamePanel>;
 }
 
-function MenuPhoto({ photo }: { photo: number }) {
+function MenuPhoto({ menu }: { menu: Menu }) {
+  // IDs 0–199 remain readable in saved plans. Only the four standalone dishes
+  // from that catalog have a matching legacy illustration.
+  const legacy = menu.tier === undefined;
+  if (legacy && menu.id < 196) return null;
+  const index = legacy ? menu.id - 176 : menu.id - 200;
+  const sheet = Math.floor(index / 15) + 1;
+  const cell = legacy ? index : index % 15;
+  const columns = legacy ? 4 : 3;
+  const rows = legacy ? 6 : 5;
+  const image = legacy ? "/images/chumchoo-menus.webp" : "/images/menus/planche-" + sheet + ".webp";
+
   return <div className="meal-photo" aria-hidden="true" style={{
-    backgroundPosition: `${photo % 4 * (100 / 3)}% ${Math.floor(photo / 4) * 20}%`,
+    backgroundImage: `url("${image}")`,
+    backgroundSize: `${columns * 100}% ${rows * 100}%`,
+    backgroundPosition: `${cell % columns * (100 / (columns - 1))}% ${Math.floor(cell / columns) * (100 / (rows - 1))}%`,
   }}/>;
 }

@@ -480,8 +480,8 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
   aspect-ratio: 5 / 4;
   width: 100%;
   border-radius: .6rem;
-  background: #e7ddd0 url("/images/chumchoo-menus.webp") no-repeat;
-  background-size: 400% 600%;
+  background-color: #e7ddd0;
+  background-repeat: no-repeat;
 }
 
 .game-turn-content { display: grid; gap: .55rem; }

@@ -14,17 +14,17 @@ const vegetables = [
 ] as const;
 
 const legacyMenus: Menu[] = [
-  ...proteins.flatMap(([protein, proteinPrice], p) => sides.flatMap(([side, sidePrice], s) =>
+  ...proteins.flatMap(([protein, proteinPrice], p) => sides.flatMap(([side, sidePrice]) =>
     vegetables.map(([vegetable, vegetablePrice], v) => ({
       name: protein + " · " + side + " et " + vegetable,
       ingredients: [protein, side, vegetable, "huile et assaisonnement", v % 2 ? "fruit de saison" : "yaourt nature"],
       cents: proteinPrice + sidePrice + vegetablePrice + 68,
-      photo: p * 4 + s, category: "Cuisine maison",
+      category: "Cuisine maison",
     })).filter((_, v) => !(p === 4 && v === 9)))),
-  { name: "Burger et frites", ingredients: ["Pain burger", "bœuf", "fromage", "salade", "pommes de terre"], cents: 1150, photo: 20, category: "Restauration rapide" },
-  { name: "Pizza margherita", ingredients: ["Pâte", "tomate", "mozzarella", "basilic"], cents: 1290, photo: 21, category: "Pizzeria" },
-  { name: "Steak-frites au bistrot", ingredients: ["Steak", "pommes de terre", "salade", "sauce"], cents: 1850, photo: 22, category: "Restaurant" },
-  { name: "Wrap falafel", ingredients: ["Galette", "pois chiches", "crudités", "sauce au yaourt"], cents: 990, photo: 23, category: "Restauration rapide" },
+  { name: "Burger et frites", ingredients: ["Pain burger", "bœuf", "fromage", "salade", "pommes de terre"], cents: 1150, category: "Restauration rapide" },
+  { name: "Pizza margherita", ingredients: ["Pâte", "tomate", "mozzarella", "basilic"], cents: 1290, category: "Pizzeria" },
+  { name: "Steak-frites au bistrot", ingredients: ["Steak", "pommes de terre", "salade", "sauce"], cents: 1850, category: "Restaurant" },
+  { name: "Wrap falafel", ingredients: ["Galette", "pois chiches", "crudités", "sauce au yaourt"], cents: 990, category: "Restauration rapide" },
 ].map(({ category: _category, ...item }, id) => ({ ...item, id,
   ingredients: item.ingredients.map(name => ({ name })),
 }));
