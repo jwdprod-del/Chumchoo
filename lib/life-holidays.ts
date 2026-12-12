@@ -1,3 +1,7 @@
+import type { AdultLife } from "./life-adult";
+import type { Life } from "./life-game";
+import { previewLeave } from "./life-leave";
+import { retirementAge } from "./life-long";
 import { travelRestricted } from "./life-justice";
 import type { AdultContext } from "./life-weekly-choice";
 import { decide, event, pay } from "./life-weekly-choice";
@@ -8,8 +12,31 @@ export type TripRecovery = { health: number; sleep: number; energy: number; food
 
 export type Trip = {
   name: string; due: number; transport: number; stay: number; other: number;
-  weeks?: 2 | 3; reviewed?: boolean; returns?: number; departWeek?: number; recovery?: TripRecovery;
+  weeks?: 2 | 3; reviewed?: boolean; returns?: number; departWeek?: number; recovery?: TripRecovery; unpaidOnly?: boolean; resume?: Trip;
 };
+
+const emergencyBreak: Trip = {
+  name: "Séjour express à la campagne", due: 0, transport: 32, stay: 78, other: 40,
+  reviewed: true, unpaidOnly: true, recovery: { health: 20, sleep: 25, energy: 30, food: 20 },
+};
+
+export const emergencyHolidayCost = tripTotal(emergencyBreak);
+export const emergencyStressRelief = 35;
+
+export function eligibleEmergencyHoliday(life: Life, state: AdultLife) {
+  return state.week > 0 && !state.ended && !state.adventure && state.justice?.case?.stage !== "custody"
+    && !travelRestricted(state) && !vacationInProgress(state.trip, state.week) && life.cash - emergencyHolidayCost >= -350;
+}
+
+export function startEmergencyHoliday(life: Life, state: AdultLife): Life {
+  if (!eligibleEmergencyHoliday(life, state)) return life;
+  const stress = Math.max(0, state.stress - emergencyStressRelief);
+  const spend = [...state.spend, { label: "Séjour express · départ immédiat", amount: -emergencyHolidayCost }];
+  const trip = { ...emergencyBreak, due: Math.floor(state.week / weeksPerMonth) + 1, departWeek: state.week,
+    returns: state.week + 1, resume: state.trip?.returns === undefined ? state.trip : undefined };
+  return { ...life, cash: life.cash - emergencyHolidayCost, adult: { ...state, trip, stress,
+    highStressWeeks: stress < 80 ? 0 : state.highStressWeeks, spend } };
+}
 
 const localBreak = { name: "Camping près de chez moi · bus", transport: 32, lodging: 38, daily: 70 };
 const premiumBreak = { name: "Barcelone · avion et hôtel", transport: 190, lodging: 260, daily: 145 };
@@ -72,11 +99,12 @@ export function holidays({ life, month, draw, state }: AdultContext) {
     decide("Passer les vacances près de chez moi", "Tu gardes ton budget libre et tu prévois des activités à proximité.", { well: 4 }));
 }
 
-export function holidayEvent({ state, month }: AdultContext) {
+export function holidayEvent({ life, state, month }: AdultContext) {
   const { week, trip } = state;
   if (!trip) return;
   if (vacationInProgress(trip, week)) return event("holiday-week", trip.name,
-    "Semaine " + (tripWeeks(trip) - ((trip.returns ?? week) - week) + 1) + " sur " + tripWeeks(trip) + ". Tes dépenses habituelles continuent et tu profites du séjour.",
+    "Semaine " + (tripWeeks(trip) - ((trip.returns ?? week) - week) + 1) + " sur " + tripWeeks(trip) + ". Tes dépenses habituelles continuent."
+      + (trip.unpaidOnly && state.work.status === "working" && life.age < retirementAge ? " Cette semaine est sans solde." : ""),
     decide("Prendre une semaine de repos", "Tu lèves le pied. La récupération du séjour sera appliquée au retour."),
     decide("Participer aux activités prévues", "Tu profites des activités déjà comprises dans ton budget.", { ties: 2, exertion: trip.name.includes("randonnée") ? 8 : undefined }));
   if (trip.returns !== undefined || (trip.departWeek === undefined ? month < trip.due || month === trip.due && week % weeksPerMonth < 2 : week < trip.departWeek)) return;
@@ -90,7 +118,10 @@ export function holidayEvent({ state, month }: AdultContext) {
       resolve: () => ({ trip: { ...trip, reviewed: true, stay: Math.ceil(trip.stay * .55) } }),
     }),
     decide("Annuler mon séjour", "Le voyage est retiré de tes dépenses prévues.", { resolve: () => ({ trip: null }) }));
-  return event("holiday-start", "Départ en vacances", trip.name + " · " + duration + (duration === 1 ? " semaine" : " semaines") + ". Le transport, l’hébergement et les activités sont débités au départ. Au retour : " + recoveryLabel(trip) + ".",
+  const leave = previewLeave(state, duration, trip.unpaidOnly);
+  const leaveDetail = state.work.status === "working" && life.age < retirementAge
+    ? " Congés estimés au départ · " + leave.paid + " j. payés, " + leave.unpaid + " j. sans solde." : "";
+  return event("holiday-start", "Départ en vacances", trip.name + " · " + duration + (duration === 1 ? " semaine" : " semaines") + ". Le transport, l’hébergement et les activités sont débités au départ. Au retour : " + recoveryLabel(trip) + "." + leaveDetail,
     pay("Partir en vacances", tripTotal(trip), "Tu commences ton séjour. Les frais figurent dans ton bilan.", {
       resolve: () => ({
         trip: { ...trip, due: month, returns: week + duration },

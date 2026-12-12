@@ -2,11 +2,11 @@ import { weeksPerMonth } from "./life-calendar";
 import type { LongLife } from "./life-long";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
-type Habit = "alcohol" | "tobacco" | "gambling" | "substances";
+type Habit = "alcohol" | "tobacco" | "gambling" | "substances" | "caffeine";
 export type HabitWeeks = Partial<Record<Habit, number>>;
 
-const habits = ["alcohol", "tobacco", "gambling", "substances"] as const;
-const quietWeeks = { alcohol: 12, tobacco: 12, gambling: 20, substances: 16 };
+const habits = ["alcohol", "tobacco", "gambling", "substances", "caffeine"] as const;
+const quietWeeks = { alcohol: 12, tobacco: 12, gambling: 20, substances: 16, caffeine: 5 };
 
 export function habitLabel(value: number) {
   return value >= 6 ? "Dépendance simulée" : value >= 3 ? "Habitude régulière" : value > 0 ? "Occasionnel" : "Aucune habitude";

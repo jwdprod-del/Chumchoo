@@ -208,7 +208,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (judicial) return judicial;
   const winningNumbers = lotteryResult(context);
   if (winningNumbers) return winningNumbers;
-  if (trip?.departWeek !== undefined && trip.returns === undefined) {
+  if (trip && (trip.returns !== undefined || trip.departWeek !== undefined)) {
     const departure = holidayEvent(context);
     if (departure) return departure;
   }

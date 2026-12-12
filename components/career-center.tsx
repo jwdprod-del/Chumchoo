@@ -1,5 +1,6 @@
 "use client";
 
+import { annualLeave } from "../lib/life-leave";
 import { useEffect, useRef, useState } from "react";
 import { commuteSummary } from "../lib/life-commute";
 import { CommuteOverview } from "./life-commute";
@@ -112,6 +113,7 @@ function JobDetails({ life, selected, submit }: {
       <div><dt>Poste proposé</dt><dd>{offer.title}</dd></div>
       <div><dt>Trajet depuis ton domicile</dt><dd>{commuteSummary(life, adult.long, offer.workplace)}</dd></div>
       <div><dt>Salaire net simulé</dt><dd>{money(offer.salary)}/mois</dd></div>
+      <div><dt>Congés payés simulés</dt><dd>{annualLeave(role.id)} jours par an</dd></div>
       {adult.work.status === "working" && <div><dt>Salaire actuel</dt><dd>{money(life.pay + skillBonus(life.skills))}/mois</dd></div>}
     </dl>
     <button className="button primary" disabled={!eligible || Boolean(career.application)}

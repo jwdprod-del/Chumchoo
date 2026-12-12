@@ -27,7 +27,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
 import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, choiceBlocked, previewExpenses, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
-import { tripTotal, tripWeeks } from "../lib/life-holidays";
+import { annualLeave, leaveBalance } from "../lib/life-leave";
+import { eligibleEmergencyHoliday, emergencyHolidayCost, emergencyStressRelief, startEmergencyHoliday, tripTotal, tripWeeks } from "../lib/life-holidays";
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
@@ -36,8 +37,8 @@ import { LifeArrival, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
-import { LifeTimeline, NeedsPanel, TrainingPanel } from "./life-care";
-import { careAction, needsFor, type RecoveryAction } from "../lib/life-needs";
+import { LifeTimeline, NeedsPanel, RecoveryChoices, TrainingPanel } from "./life-care";
+import { careAction, criticalGauges, needsFor, type RecoveryAction } from "../lib/life-needs";
 import { impactText } from "../lib/life-weekly-choice";
 import { skillBonus, trainingFocus } from "../lib/life-training";
 import { assignTenant } from "../lib/life-rentals";
@@ -104,7 +105,7 @@ export function LifeGame() {
   const [propertyOpen, setPropertyOpen] = useState(false);
   const [coupleCelebration, setCoupleCelebration] = useState<string>();
   const [resultWeek, setResultWeek] = useState<number>();
-  const [healthNoticeWeek, setHealthNoticeWeek] = useState<number>();
+  const [dismissedHealthNotice, setDismissedHealthNotice] = useState<string>();
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
@@ -145,7 +146,7 @@ export function LifeGame() {
     setJournalLimit(24);
     setBudgetMessage("");
     setPanel(undefined);
-    setHealthNoticeWeek(undefined);
+    setDismissedHealthNotice(undefined);
     setResultWeek(undefined);
     setBirthdayNoticeWeek(undefined);
     setContactBirthdayWeek(undefined);
@@ -181,21 +182,15 @@ export function LifeGame() {
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && !propertyOpen && !careerOpen && !review && gossipOption === undefined && lotteryOption === undefined && !nameDialog;
   const mealAccess = dailyActions && long.care !== "residence";
-  const mealPrompt = noticesReady && mealAccess && statement?.month === when.month - 1
-    && adult.mealPlan?.month !== when.month && adult.mealPromptMonth !== when.month;
-  const critical = [adult.stress >= 80 && "Ton stress est élevé.", life.well <= 10 && "Ton bien-être est au plus bas.", needs.sleep <= 15 && "Tu manques de sommeil.",
-    needs.energy <= 20 && "Tu es trop fatigué pour tenir le rythme.", needs.food <= 15 && "Ta santé est au plus bas. Prends un repas pour la remonter."].filter(Boolean).join(" ");
+  const critical = criticalGauges(needs, adult.stress);
+  const marker = adult.week + ":" + critical.join(",");
   const resultEvent = event?.id === "license-result" || event?.id === "career-reply" ? event : undefined;
   const showResult = noticesReady && resultEvent && resultWeek === adult.week;
-  const healthNotice = noticesReady && !showResult && !mealPrompt && dailyActions && healthNoticeWeek !== adult.week && critical;
+  const healthNotice = noticesReady && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
+  const mealPrompt = noticesReady && !healthNotice && !showResult && mealAccess && statement?.month === when.month - 1
+    && adult.mealPlan?.month !== when.month && adult.mealPromptMonth !== when.month;
   const contactBirthday = noticesReady && !showResult && !mealPrompt && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
   const birthdayNotice = noticesReady && !showResult && !mealPrompt && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
-  function recoverThrough(action: RecoveryAction | "travel") {
-    if (!adult) return;
-    setHealthNoticeWeek(adult.week);
-    setFocusCare(action === "travel" ? undefined : action);
-    setPanel(action === "travel" ? "travel" : "needs");
-  }
   const last = life.journal.find(entry => entry.week !== undefined);
   const memory = event?.memory;
   const rememberedChoice = memory && life.journal.find(entry => entry.week === memory.week && entry.event === memory.title);
@@ -256,7 +251,7 @@ export function LifeGame() {
     const restart = replayLife(life);
     if (!restart || event && !window.confirm("Repartir du même début et garder le parcours actuel comme référence ?")) return;
     focusTurn.current = true;
-    setHealthNoticeWeek(undefined);
+    setDismissedHealthNotice(undefined);
     setResultWeek(undefined);
     setBirthdayNoticeWeek(undefined);
     setContactBirthdayWeek(undefined);
@@ -481,6 +476,9 @@ export function LifeGame() {
         {!detained && !retired && adult.work.status === "working" && <div><dt>Salaire net simulé</dt><dd>{money(life.pay + skillBonus(life.skills))} / mois</dd></div>}
         {adult.career?.training && <div><dt>Formation en cours</dt><dd>{occupationById.get(adult.career.training.occupation)?.title} · {adult.career.training.completeWeek - adult.week} sem.</dd></div>}
         {adult.career?.application && <div><dt>Candidature</dt><dd>Réponse en attente</dd></div>}
+        {!retired && adult.work.status === "working" && <div><dt>Congés payés</dt><dd>{Math.floor(leaveBalance(adult))} j. disponibles · {annualLeave(life.jobId)} j./an dans cet emploi</dd></div>}
+        {adult.leaveThisMonth && (adult.leaveThisMonth.paid > 0 || adult.leaveThisMonth.unpaid > 0) && <div><dt>Congés pris ce mois</dt>
+          <dd>{adult.leaveThisMonth.paid} j. payés · {adult.leaveThisMonth.unpaid} j. sans solde</dd></div>}
         <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
@@ -533,7 +531,7 @@ export function LifeGame() {
         </button>)}</div>
     </WeekNotice>}
     {panel === "needs" && <GamePanel title="Santé, sommeil, énergie et stress" onClose={() => setPanel(undefined)}>
-      <NeedsPanel focusCare={focusCare} needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} locked={!dailyActions} onTravel={() => setPanel("travel")}
+      <NeedsPanel yogaRemaining={Math.max(0, (adult.yogaUntil ?? 0) - adult.week)} focusCare={focusCare} needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} locked={!dailyActions} onTravel={() => setPanel("travel")}
         onCare={action => save(careAction(life, adult, action))}/>
     </GamePanel>}
     {panel === "training" && <GamePanel title="Salle d’entraînement" onClose={() => setPanel(undefined)}>
@@ -662,18 +660,19 @@ export function LifeGame() {
         const next = tradeFurniture(life, adult, id, mode);
         if (next !== life) save(next);
       } : undefined}/>}
-    {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setHealthNoticeWeek(adult.week)}>
-      <p>{critical}</p>
+    {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setDismissedHealthNotice(marker)}>
       <p className="hint">Santé {needs.food}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Stress {adult.stress}/100</p>
-      <div className="week-notice-actions">
-        <button className="button primary" onClick={() => recoverThrough("rest")}>Me reposer</button>
-        <button className="button outline" onClick={() => recoverThrough("eat")}>Prendre un encas</button>
-        {adult.stress > 0 && <button className="button outline" onClick={() => recoverThrough("spa")}>Faire baisser le stress</button>}
-        {needs.energy <= 20 && <button className="button outline" onClick={() => recoverThrough("pause")}>Reprendre de l’énergie</button>
-        }
-        <button className="button outline" onClick={() => recoverThrough("travel")}>Voir les vacances</button>
-        <button className="button outline" onClick={() => setHealthNoticeWeek(adult.week)}>Continuer quand même</button>
-      </div>
+      <RecoveryChoices needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} zones={critical}
+        onCare={action => save(careAction(life, adult, action))}/>
+      {critical.includes("stress") && <button type="button" className="button outline immediate-break" disabled={!eligibleEmergencyHoliday(life, adult)} onClick={() => {
+        const next = startEmergencyHoliday(life, adult);
+        if (next !== life) save(next);
+      }}>
+        <span>Partir maintenant · {money(emergencyHolidayCost)}
+          <small className="game-choice-hint">Une semaine{!retired && adult.work.status === "working" ? " sans solde" : ""} · −{emergencyStressRelief} stress au départ · Récupération au retour</small>
+        </span>
+      </button>}
+      <div className="week-notice-actions"><button type="button" className="button outline" onClick={() => setDismissedHealthNotice(marker)}>Continuer quand même</button></div>
     </WeekNotice>}
     {contactBirthday && <WeekNotice title={contactBirthday.title} onClose={() => setContactBirthdayWeek(adult.week)}>
       <ul className="birthday-relationships">{contactBirthday.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>

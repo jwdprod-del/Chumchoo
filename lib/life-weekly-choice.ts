@@ -2,7 +2,7 @@ import type { Conversation } from "./life-conversations";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import type { Gossip } from "./life-gossip";
-import { mealRecovery, sleepRecovery, restStressRecovery, type Care } from "./life-needs";
+import { daySleepHunger, mealRecovery, sleepRecovery, restStressRecovery, type Care } from "./life-needs";
 import type { FollowUp } from "./life-stories";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
@@ -73,7 +73,7 @@ export function impactText(impact: ChoiceImpact) {
   }
   add(impact.karma, "karma");
   add(impact.income, "€");
-  add((impact.care === "eat" ? mealRecovery : 0) + (impact.healthPoints ?? 0), "santé");
+  add((impact.care === "eat" ? mealRecovery : impact.care === "rest" ? -daySleepHunger : 0) + (impact.healthPoints ?? 0), "santé");
   add((impact.care === "rest" ? sleepRecovery : 0) + (impact.sleep ?? 0), "sommeil");
   if (impact.care === "rest") parts.push("Énergie à 100 avant les activités");
   add(-(impact.exertion ?? 0), "énergie");

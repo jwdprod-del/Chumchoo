@@ -1,6 +1,9 @@
 import type { AdultLife } from "../lib/life-adult";
 import { lastAge, startingAge } from "../lib/life-game";
-import { canRecover, mealCost, mealRecovery, pauseRecovery, restStressRecovery, sleepRecovery, spaCost, type Needs, type RecoveryAction } from "../lib/life-needs";
+import {
+  canRecover, consultationRelief, daySleepHunger, mealRecovery, pauseRecovery, recoveryCost,
+  restStressRecovery, sleepRecovery, type Gauge, type Needs, type RecoveryAction,
+} from "../lib/life-needs";
 import { disciplines, maximumDiscipline, skillBonus, type Discipline } from "../lib/life-training";
 import { euros } from "./use-local";
 
@@ -25,28 +28,47 @@ export function LifeTimeline({ age, needs, stress, onNeeds }: {
   </div>;
 }
 
-export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCare, onTravel }: {
+const recoveryChoices: { id: RecoveryAction; zones: Gauge[]; label: string; detail: string }[] = [
+  { id: "eat", zones: ["food"], label: "Prendre un repas moyen", detail: "+" + mealRecovery + " santé" },
+  { id: "large-meal", zones: ["food"], label: "Prendre un gros repas", detail: "Santé à 100" },
+  { id: "nap", zones: ["sleep", "energy"], label: "Dormir une demi-journée", detail: "+50 sommeil · +50 énergie · Santé stable" },
+  { id: "day-rest", zones: ["sleep", "energy", "stress"], label: "Dormir une journée entière", detail: "Sommeil et énergie à 100 · Stress à 0 · −" + daySleepHunger + " santé, tu te réveilles avec faim" },
+  { id: "sleep", zones: ["sleep"], label: "Dormir une nuit complète", detail: "Sommeil et énergie à 100 · −" + daySleepHunger + " santé" },
+  { id: "pause", zones: ["energy"], label: "Faire une pause", detail: "+" + pauseRecovery + " énergie" },
+  { id: "energy-drink", zones: ["energy"], label: "Boire une boisson énergisante", detail: "Jusqu’à +35 énergie · À force, une dépendance peut se développer et le gain diminue" },
+  { id: "yoga", zones: ["stress"], label: "Prendre l’abonnement yoga", detail: "Stress maintenu à 0 pendant trois mois de jeu" },
+  { id: "doctor", zones: ["stress"], label: "Consulter et organiser un suivi", detail: "−" + consultationRelief + " stress dans le jeu · Suivi médical et traitement si indiqué" },
+  { id: "spa", zones: ["stress"], label: "Passer une journée au spa", detail: "Stress ramené à 0" },
+  { id: "rest", zones: ["sleep", "stress"], label: "Faire une pause et dormir", detail: "+" + sleepRecovery + " sommeil · Énergie à 100 · −" + restStressRecovery + " stress · −" + daySleepHunger + " santé" },
+];
+
+export function RecoveryChoices({ needs, week, cash, stress, zones, locked, onCare }: {
+  needs: Needs; week: number; cash: number; stress: number; zones: readonly Gauge[]; locked?: boolean;
+  onCare: (action: RecoveryAction) => void;
+}) {
+  return <div className="game-choices recovery-choices">
+    {recoveryChoices.filter(choice => choice.zones.some(zone => zones.includes(zone))).map(({ id, label, detail }) => {
+      const cost = recoveryCost(id);
+      return <button key={id} type="button" className="button outline"
+        disabled={locked || !canRecover(needs, week, cash, stress, id)} onClick={() => onCare(id)}>
+        <span>{label} · {cost ? euros.format(cost) : "Gratuit"}<small className="game-choice-hint">{detail}</small></span>
+      </button>;
+    })}
+  </div>;
+}
+
+export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCare, onTravel, yogaRemaining }: {
   needs: Needs; week: number; cash: number; stress: number; locked: boolean; focusCare?: RecoveryAction;
-  onCare: (action: RecoveryAction) => void; onTravel: () => void;
+  onCare: (action: RecoveryAction) => void; onTravel: () => void; yogaRemaining: number;
 }) {
   const values = { ...needs, stress };
-  const choices: { id: RecoveryAction; label: string; detail: string }[] = [
-    { id: "eat", label: cash - mealCost >= -350 ? "Prendre un encas · " + euros.format(mealCost) : "Préparer un encas avec mes provisions", detail: "+" + mealRecovery + " santé" },
-    { id: "sleep", label: "Dormir une nuit complète", detail: "+" + sleepRecovery + " sommeil · Gratuit" },
-    { id: "pause", label: "Me poser et reprendre des forces", detail: "+" + pauseRecovery + " énergie · Gratuit" },
-    { id: "rest", label: "Faire une pause et dormir", detail: "+" + (needs.slept === week ? 0 : sleepRecovery) + " sommeil · Énergie à 100 · −" + restStressRecovery + " stress · Gratuit" },
-    { id: "spa", label: "Passer une journée au spa · " + euros.format(spaCost), detail: "Stress ramené à 0" },
-  ];
+  const focusedGauge = gauges.find(([, , action]) => action === focusCare)?.[1];
   return <>
     <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{values[key]}/100</dd></div>)}</dl>
-    <div className="game-choices">
-      {choices.filter(({ id }) => !focusCare || id === focusCare || id === "rest" && focusCare !== "eat").map(({ id, label, detail }) =>
-        <button key={id} className="button outline" autoFocus={focusCare === id}
-          disabled={locked || !canRecover(needs, week, cash, stress, id)} onClick={() => onCare(id)}>
-          <span>{label}<small className="game-choice-hint">{detail}</small></span>
-        </button>)}
-      {!locked && focusCare === "spa" && <button className="button outline" onClick={onTravel}>Voir les vacances</button>}
-    </div>
+    {yogaRemaining > 0 && <p>Yoga actif · stress à 0 pendant encore {yogaRemaining} semaine{yogaRemaining > 1 ? "s" : ""}.</p>}
+    <RecoveryChoices needs={needs} week={week} cash={cash} stress={stress} zones={focusedGauge ? [focusedGauge] : gauges.map(([, key]) => key)}
+      locked={locked} onCare={onCare}/>
+    {!locked && focusCare === "spa" && <button className="button outline" onClick={onTravel}>Voir les vacances</button>}
     <p className="hint">Les actions de récupération sur cette page n’avancent pas le calendrier.</p>
   </>;
 }

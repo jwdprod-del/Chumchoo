@@ -524,3 +524,9 @@ body:has(.game-shell) .game-extra { display: none; }
 .meal-tier-list > div { border-top: 1px solid #d5cbe4; padding-block: .5rem; }
 .meal-tier-list .text-button { margin-inline-start: .65rem; }
 .meal-checkout { position: sticky; bottom: -.5rem; z-index: 1; background: #fff; padding-block: .5rem; }
+
+.week-notice .recovery-choices { margin-block: .65rem; }
+.week-notice .immediate-break { width: 100%; margin-bottom: .65rem; }
+@media (min-width: 760px) {
+  .week-notice .recovery-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

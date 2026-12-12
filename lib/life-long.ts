@@ -60,6 +60,7 @@ export type LongLife = {
   alcohol: number;
   gambling?: number;
   substances?: number;
+  caffeine?: number;
   phone?: { model: number; broken: false | "screen" | "battery" };
   habitWeeks?: HabitWeeks;
   lotteryTicket?: LotteryTicket;
