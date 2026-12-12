@@ -34,6 +34,7 @@ export type ChoiceImpact = {
   care?: Care;
   exertion?: number;
   sleep?: number;
+  healthPoints?: number;
   well?: number;
   skills?: number;
   ties?: number;
@@ -70,7 +71,7 @@ export function impactText(impact: ChoiceImpact) {
   }
   add(impact.karma, "karma");
   add(impact.income, "€");
-  if (impact.care === "eat") add(mealRecovery, "santé");
+  add((impact.care === "eat" ? mealRecovery : 0) + (impact.healthPoints ?? 0), "santé");
   add((impact.care === "rest" ? sleepRecovery : 0) + (impact.sleep ?? 0), "sommeil");
   if (impact.care === "rest") parts.push("Énergie à 100 avant les activités");
   add(-(impact.exertion ?? 0), "énergie");

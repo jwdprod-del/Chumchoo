@@ -1,4 +1,4 @@
-import type { MealPlan } from "./life-meals";
+import { weeklyMealHealth, type MealPlan } from "./life-meals";
 import { highStress } from "./life-stress";
 import { commuteEventId, currentCommute } from "./life-commute";
 import { furnitureAfterPurchase, homeComfort } from "./life-furniture";
@@ -248,7 +248,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const onVacation = !frozen && !effect?.ended && vacationInProgress(trip, state.week);
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
   const recovered = onVacation && returning && trip ? vacationRecovery(trip) : undefined;
-  const baseNeeds = inAdventure || onVacation ? needsFor(state) : needsWeek(state, false, frozen, Boolean(state.practice?.focus), choice.care);
+  const mealEffects = frozen || onVacation ? [] : weeklyMealHealth(state.mealPlan, state.week);
+  const baseNeeds = inAdventure || onVacation ? needsFor(state) : needsWeek(state, false, frozen, Boolean(state.practice?.focus), choice.care, [...mealEffects, choice.healthPoints ?? 0]);
   const commuteEffort = employed && !onVacation && !commute.reason ? commute.energy : 0;
   const activityEffort = frozen ? 0 : choice.exertion ?? 0;
   const energyBeforeTraining = Math.max(0, baseNeeds.energy - commuteEffort - activityEffort);
@@ -299,6 +300,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   };
   const karmaChange = (adult.karma ?? 0) - (state.karma ?? 0);
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
+  if (mealEffects.length) note += " Les " + mealEffects.length + " repas planifiés de la semaine ont été comptés dans ta santé.";
   if (spentEnergy) note += " Énergie dépensée · " + [commuteEffort && commute.label + " " + commuteEffort, activityEffort && "activité " + activityEffort, trainingEffort && "entraînement " + trainingEffort].filter(Boolean).join(" · ") + ".";
   if (karmaChange) note += " Karma " + (karmaChange > 0 ? "+" : "") + karmaChange + ".";
   if (recovered) note += " Retour de vacances. Santé +" + recovered.food + ", sommeil +" + recovered.sleep

@@ -1,3 +1,4 @@
+import { menuTiers } from "./life-menu-catalog";
 import { stressEvent } from "./life-stress";
 import { furnitureAfterPurchase, furnitureCatalog, furnitureCredit } from "./life-furniture";
 import { conversationEvent } from "./life-conversations";
@@ -60,8 +61,8 @@ const desires: Desire[] = [
 const meals = new Set(["delivery", "lunch", "friends", "weekend"]);
 
 const everyday = desires.map(([id, title, story, item, cost, cheaper, alternative], index) =>
-  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4, exertion: id === "sports" ? 8 : undefined, care: meals.has(id) ? "eat" : undefined }),
-    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1, exertion: id === "sports" ? 8 : undefined, care: meals.has(id) ? "eat" : undefined }), pass), autoChoice: 2 }));
+  ({ ...event(id, title, story, pay(item, cost, "Tu t’offres ce plaisir et le montant apparaît dans ton bilan.", { well: 3 + index % 4, healthPoints: id === "sweets" ? menuTiers.junk.health : undefined, exertion: id === "sports" ? 8 : undefined, care: meals.has(id) ? "eat" : undefined }),
+    pay(cheaper, alternative, "Tu profites de l’occasion avec une dépense plus faible.", { well: 3, skills: 1, healthPoints: id === "sweets" ? menuTiers.junk.health : undefined, exertion: id === "sports" ? 8 : undefined, care: meals.has(id) ? "eat" : undefined }), pass), autoChoice: 2 }));
 
 const routine: WeeklyEvent = {
   ...event("routine", "Une semaine tranquille", "Tu suis ton rythme habituel. Aucun achat imprévu ne s’impose cette semaine.",
@@ -72,8 +73,8 @@ const routine: WeeklyEvent = {
 
 const incidents: WeeklyEvent[] = [
   event("burger-break", "Un burger après une longue journée", "Une odeur de frites te donne envie de changer le menu prévu.",
-    pay("Prendre un burger et des frites", 11.5, "L’achat s’ajoute à tes dépenses du mois.", { expense: "Repas hors planning · burger", well: 3, care: "eat" }),
-    decide("Manger ce que j’ai prévu", "Tu gardes ton planning et ton budget.", { care: "eat" })),
+    pay("Prendre un burger et des frites", 11.5, "L’achat s’ajoute à tes dépenses du mois.", { expense: "Repas hors planning · burger", well: 3, healthPoints: menuTiers.junk.health }),
+    decide("Manger ce que j’ai prévu", "Tu gardes ton planning et ton budget.")),
   event("bike", "Le vélo tombe en panne", "Tu as besoin de te déplacer pour tes activités de la semaine.",
     pay("Faire réparer le vélo", 86, "Le vélo est réparé et tu retrouves ton trajet habituel.", { essential: true, well: 3 }),
     pay("Utiliser les transports cette semaine", 19, "Tu repousses la réparation et adaptes tes trajets.", { essential: true, skills: 2 })),

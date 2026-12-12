@@ -1,3 +1,4 @@
+import { menuTiers, newMenus, type Menu } from "./life-menu-catalog";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { weeksPerMonth } from "./life-calendar";
@@ -12,7 +13,7 @@ const vegetables = [
   ["poivrons", 68], ["champignons", 85], ["épinards", 61], ["tomates", 56], ["aubergines", 51],
 ] as const;
 
-export const mealCatalog = [
+const legacyMenus: Menu[] = [
   ...proteins.flatMap(([protein, proteinPrice], p) => sides.flatMap(([side, sidePrice], s) =>
     vegetables.map(([vegetable, vegetablePrice], v) => ({
       name: protein + " · " + side + " et " + vegetable,
@@ -24,16 +25,38 @@ export const mealCatalog = [
   { name: "Pizza margherita", ingredients: ["Pâte", "tomate", "mozzarella", "basilic"], cents: 1290, photo: 21, category: "Pizzeria" },
   { name: "Steak-frites au bistrot", ingredients: ["Steak", "pommes de terre", "salade", "sauce"], cents: 1850, photo: 22, category: "Restaurant" },
   { name: "Wrap falafel", ingredients: ["Galette", "pois chiches", "crudités", "sauce au yaourt"], cents: 990, photo: 23, category: "Restauration rapide" },
-].map((item, id) => ({ ...item, id }));
+].map(({ category: _category, ...item }, id) => ({ ...item, id,
+  ingredients: item.ingredients.map(name => ({ name })),
+}));
+
+export const mealCatalog = newMenus;
+const menusById = new Map([...legacyMenus, ...mealCatalog].map(item => [item.id, item]));
+export const findMenu = (id: number) => menusById.get(id);
+
+export function weeklyMealHealth(plan: MealPlan | undefined, week: number) {
+  if (!plan || plan.month !== mealMonth(week)) return [];
+  const step = week % weeksPerMonth;
+  return plan.menus.slice(Math.floor(step * mealDays / weeksPerMonth), Math.floor((step + 1) * mealDays / weeksPerMonth))
+    .flatMap(id => {
+      const tier = findMenu(id)?.tier;
+      return tier ? [menuTiers[tier].health] : [];
+    });
+}
+
 
 export type MealPlan = { month: number; menus: number[] };
 export const mealMonth = (week: number) => Math.floor(week / weeksPerMonth) + 1;
-export const menuTotal = (menus: readonly number[]) => menus.reduce((total, id) => total + (mealCatalog[id] ? mealCatalog[id].cents + dailyPantryCents : 0), 0) / 100;
+export function menuTotal(menus: readonly number[]) {
+  return menus.reduce((total, id) => {
+    const menu = findMenu(id);
+    return menu ? total + menu.cents + dailyPantryCents : total;
+  }, 0) / 100;
+}
 
 export function saveMeals(life: Life, state: AdultLife, menus: number[]): Life {
   const month = mealMonth(state.week);
   if (state.ended || state.adventure || state.justice?.case?.stage === "custody" || longState(state.long).care === "residence"
-    || state.mealPlan?.month === month || menus.length !== mealDays || !Array.from(menus).every(id => Number.isInteger(id) && mealCatalog[id])) return life;
+    || state.mealPlan?.month === month || menus.length !== mealDays || !Array.from(menus).every(id => Number.isInteger(id) && findMenu(id)?.tier)) return life;
   const amount = menuTotal(menus);
   return { ...life, cash: Math.round((life.cash - amount) * 100) / 100, adult: { ...state,
     mealPlan: { month, menus: [...menus] }, mealPromptMonth: month, spend: [...state.spend, { label: "Menus et courses du mois", amount: -amount }],

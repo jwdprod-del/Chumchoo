@@ -1,9 +1,23 @@
 import { useState } from "react";
 import { GamePanel } from "./game-panel";
-import { dailyPantryCents, mealCatalog, mealDays, menuTotal } from "../lib/life-meals";
+import { dailyPantryCents, findMenu, mealCatalog, mealDays, menuTotal } from "../lib/life-meals";
+import { menuTiers, type Menu } from "../lib/life-menu-catalog";
 import { euros } from "./use-local";
 
-const categories = [...new Set(mealCatalog.map(item => item.category))];
+const tiers = Object.entries(menuTiers);
+const budgetMenus = mealCatalog.filter(item => item.tier === "budget");
+
+function MenuIngredients({ menu }: { menu: Menu }) {
+  return <dl className="game-budget">{menu.ingredients.map(({ name, cents }) =>
+    <div key={name}><dt>{name}</dt>{cents !== undefined && <dd>{euros.format(cents / 100)}</dd>}</div>)}</dl>;
+}
+
+function menuHealth(menu: Menu) {
+  if (!menu.tier) return "";
+  const points = menuTiers[menu.tier].health;
+  return (points > 0 ? "+" : "−") + Math.abs(points) + " santé dans le jeu";
+}
+
 
 export function MealPlanner({ month, target, saved, onSave, onClose }: {
   month: string; target: number; saved?: number[]; onSave: (menus: number[]) => void; onClose: () => void;
@@ -14,14 +28,16 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
   const [category, setCategory] = useState("");
   const chosen = picked.filter((id): id is number => id !== undefined);
   const cost = menuTotal(chosen);
-  const ingredients = new Map<string, number>();
+  const ingredients = new Map<string, { portions: number; cents: number }>();
   for (const id of chosen) {
-    if (mealCatalog[id].category !== "Cuisine maison") continue;
-    for (const ingredient of mealCatalog[id].ingredients) ingredients.set(ingredient, (ingredients.get(ingredient) ?? 0) + 1);
+    for (const ingredient of findMenu(id)?.ingredients ?? []) {
+      const previous = ingredients.get(ingredient.name) ?? { portions: 0, cents: 0 };
+      ingredients.set(ingredient.name, { portions: previous.portions + 1, cents: previous.cents + (ingredient.cents ?? 0) });
+    }
   }
-  const available = mealCatalog.filter(item => (!category || category === item.category)
-    && (item.name + " " + item.ingredients.join(" ")).toLocaleLowerCase("fr").includes(filter.trim().toLocaleLowerCase("fr")));
-  const item = mealCatalog[picked[day] ?? -1];
+  const available = mealCatalog.filter(item => (!category || category === item.tier)
+    && (item.name + " " + item.ingredients.map(ingredient => ingredient.name).join(" ")).toLocaleLowerCase("fr").includes(filter.trim().toLocaleLowerCase("fr")));
+  const item = findMenu(picked[day] ?? -1);
   function assign(id: number) {
     setPicked(current => current.map((value, i) => i === day ? id : value));
     setDay(Math.min(day + 1, mealDays - 1));
@@ -29,7 +45,7 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
 
   return <GamePanel title={"Menus et courses · " + month} onClose={onClose}>
     <p>{saved ? "Les courses de ce mois sont déjà payées. Consulte tes menus jour par jour." :
-      "Prévois un plat principal par jour. Le total inclut un panier de base pour le petit-déjeuner et un repas simple. Il sera débité à la validation."}</p>
+      "Prévois un plat principal par jour. Les effets sur la santé s’appliquent aux repas de chaque semaine, avec une jauge de 0 à 100. Le total inclut un panier de base pour le petit-déjeuner et un repas simple. Il sera débité à la validation."}</p>
     <dl className="game-budget">
       <div><dt>Jours planifiés</dt><dd>{chosen.length}/{mealDays}</dd></div>
       <div><dt>Panier de base inclus</dt><dd>{euros.format(chosen.length * dailyPantryCents / 100)}</dd></div>
@@ -39,31 +55,33 @@ export function MealPlanner({ month, target, saved, onSave, onClose }: {
     </dl>
     <label className="market-filter">Jour
       <select value={day} onChange={event => setDay(Number(event.target.value))}>
-        {picked.map((id, i) => <option key={i} value={i}>Jour {i + 1} · {id === undefined ? "À choisir" : mealCatalog[id].name}</option>)}
+        {picked.map((id, i) => <option key={i} value={i}>Jour {i + 1} · {id === undefined ? "À choisir" : findMenu(id)?.name}</option>)}
       </select>
     </label>
-    {item && <article className="card"><MenuPhoto photo={item.photo}/><h3>{item.name}</h3><p>{item.ingredients.join(" · ")}</p></article>}
+    {item && <article className="card"><MenuPhoto photo={item.photo}/><h3>{item.name}</h3><p>{euros.format(item.cents / 100)} par portion{item.tier && " · " + menuHealth(item)}</p><MenuIngredients menu={item}/></article>}
     {ingredients.size > 0 && <details>
       <summary>Liste des courses · portions à prévoir</summary>
       <p>Panier de base · pain ou céréales, lait ou yaourt, fruits et provisions pour un repas simple.</p>
-      <ul>{[...ingredients].sort(([a], [b]) => a.localeCompare(b, "fr")).map(([name, count]) => <li key={name}>{name} · {count}</li>)}</ul>
+      <ul>{[...ingredients].sort(([a], [b]) => a.localeCompare(b, "fr")).map(([name, { portions, cents }]) => <li key={name}>{name} · {portions} portion(s){cents > 0 && " · " + euros.format(cents / 100)}</li>)}</ul>
     </details>}
     {!saved && <>
       <div className="actions">
-        <button className="button outline" type="button" onClick={() => setPicked(current => current.map((id, i) => id ?? (i * 13 + 19) % 196))}>Compléter les jours vides</button>
+        <button className="button outline" type="button" onClick={() => setPicked(current => current.map((id, i) => id ?? budgetMenus[i].id))}>Compléter avec des menus low cost</button>
         <button className="button primary" type="button" disabled={chosen.length !== mealDays} onClick={() => onSave(chosen)}>Valider et payer {euros.format(cost)}</button>
       </div>
       <label className="market-filter">Chercher un plat ou un ingrédient
         <input type="search" value={filter} onChange={event => setFilter(event.target.value)}/>
       </label>
-      <label className="market-filter">Type de repas
+      <label className="market-filter">Gamme de menus
         <select value={category} onChange={event => setCategory(event.target.value)}>
-          <option value="">Tous les repas</option>{categories.map(value => <option key={value}>{value}</option>)}
+          <option value="">Toutes les gammes</option>{tiers.map(([key, { label }]) => <option key={key} value={key}>{label} · 30 menus</option>)}
         </select>
       </label>
       {!available.length && <p>Aucun menu trouvé.</p>}
       <div className="game-vehicle-list">{available.map(menu => <article className="card" key={menu.id}>
-        <MenuPhoto photo={menu.photo}/><h3>{menu.name}</h3><p>{menu.ingredients.join(" · ")}</p>
+        <MenuPhoto photo={menu.photo}/><h3>{menu.name}</h3>
+        <p>{menu.tier && menuTiers[menu.tier].label} · {menuHealth(menu)}</p>
+        <details><summary>Ingrédients et prix par portion</summary><MenuIngredients menu={menu}/></details>
         <button className="button outline" type="button" onClick={() => assign(menu.id)}>Jour {day + 1} · {euros.format(menu.cents / 100)}</button>
       </article>)}</div>
     </>}

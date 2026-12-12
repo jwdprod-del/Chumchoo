@@ -43,12 +43,12 @@ export function careAction(life: Life, state: AdultLife, action: RecoveryAction)
   return { ...life, cash: life.cash - cost, well, adult: { ...state, needs: recovered, stress, highStressWeeks: stress < 80 ? 0 : state.highStressWeeks, spend } };
 }
 
-export function needsWeek(state: AdultLife, restedVacation: boolean, detained: boolean, practicing: boolean, care?: Care) {
+export function needsWeek(state: AdultLife, restedVacation: boolean, detained: boolean, practicing: boolean, care?: Care, meals: number[] = []) {
   const stored = needsFor(state);
   const initial = care && !detained ? recoverNeeds(stored, state.week, care) : stored;
   if (detained) return { ...initial, food: Math.max(70, initial.food), sleep: Math.max(64, initial.sleep),
     energy: Math.max(55, initial.energy), hardWeeks: 0 };
-  const food = clamp(initial.food - 6);
+  const food = meals.reduce((health, points) => clamp(health + points), clamp(initial.food - 6));
   const sleep = clamp(initial.sleep - (restedVacation ? 2 : 7));
   const hardWeeks = food <= 8 && sleep <= 8 ? initial.hardWeeks + 1 : 0;
   const energy = Math.max(hardWeeks > 1 ? 0 : 10,
