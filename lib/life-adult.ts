@@ -288,8 +288,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
   if (spentEnergy) note += " Énergie dépensée · " + [commuteEffort && commute.label + " " + commuteEffort, activityEffort && "activité " + activityEffort, trainingEffort && "entraînement " + trainingEffort].filter(Boolean).join(" · ") + ".";
   if (karmaChange) note += " Karma " + (karmaChange > 0 ? "+" : "") + karmaChange + ".";
-  if (recovered) note += " Retour de vacances. Santé +" + recovered.health + ", sommeil +" + recovered.sleep
-    + ", énergie +" + recovered.energy + " et nourriture +" + recovered.food + ", dans la limite de 100.";
+  if (recovered) note += " Retour de vacances. Santé +" + recovered.food + ", sommeil +" + recovered.sleep
+    + ", énergie +" + recovered.energy + " et bien-être +" + recovered.health + ", dans la limite de 100.";
   if (oldPet) note += " " + petName + " est mort de vieillesse." + (frozen ? "" : " Les frais liés à son départ figurent dans ton bilan.");
   if (practice.milestone) note += " Entraînement · " + practice.milestone + ".";
   if (completed) note += " " + completed.note;

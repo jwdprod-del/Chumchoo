@@ -4,7 +4,7 @@ import { mealCost, mealRecovery, sleepRecovery, type Needs } from "../lib/life-n
 import { disciplines, skillBonus, type Discipline } from "../lib/life-training";
 import { euros } from "./use-local";
 
-const gauges = [["Nourriture", "food"], ["Sommeil", "sleep"], ["Énergie", "energy"]] as const;
+const gauges = [["Santé", "food"], ["Sommeil", "sleep"], ["Énergie", "energy"]] as const;
 const tracks = Object.entries(disciplines) as [Discipline, (typeof disciplines)[Discipline]][];
 
 export function LifeTimeline({ age, needs, onNeeds }: { age: number; needs: Needs; onNeeds: () => void }) {
@@ -28,11 +28,11 @@ export function NeedsPanel({ needs, week, cash, locked, onCare, focusCare }: {
   const affordable = cash - mealCost >= -350;
   return <>
     <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{needs[key]}/100</dd></div>)}</dl>
-    {(needs.food < 20 || needs.sleep < 20) && <p>Ton personnage manque de nourriture ou de sommeil. Pense à t’en occuper avant de poursuivre la semaine.</p>}
+    {(needs.food < 20 || needs.sleep < 20) && <p>Un repas aide à remonter ta santé. Si tu manques de sommeil, prends le temps de te reposer avant de poursuivre la semaine.</p>}
     <div className="game-choices">
       <button className="button outline" autoFocus={focusCare === "eat"} disabled={locked || needs.ate === week || needs.food >= 100} onClick={() => onCare("eat")}>
         <span>{affordable ? "Préparer un repas · " + euros.format(mealCost) : "Cuisiner avec mes provisions"}
-          <small className="game-choice-hint">+{mealRecovery} nourriture</small></span>
+          <small className="game-choice-hint">+{mealRecovery} santé</small></span>
       </button>
       <button className="button outline" autoFocus={focusCare === "rest"} disabled={locked || needs.rested === week || (needs.sleep >= 100 && needs.energy >= 100)} onClick={() => onCare("rest")}>
         <span>Faire une pause et dormir<small className="game-choice-hint">+{sleepRecovery} sommeil · énergie à 100</small></span>

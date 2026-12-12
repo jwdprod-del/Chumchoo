@@ -156,8 +156,8 @@ export function LifeGame() {
   const lottery = event?.id === "lottery-result" && dueLottery(life, adult);
   const noticesReady = !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && !propertyOpen && !careerOpen && !review && gossipOption === undefined && lotteryOption === undefined && !nameDialog;
-  const critical = [life.well <= 10 && "Ta santé est au plus bas.", needs.sleep <= 10 && "Tu manques de sommeil.",
-    needs.energy <= 10 && "Tu es trop fatigué pour tenir le rythme.", needs.food <= 10 && "Tu as besoin de manger."].filter(Boolean).join(" ");
+  const critical = [life.well <= 10 && "Ton bien-être est au plus bas.", needs.sleep <= 10 && "Tu manques de sommeil.",
+    needs.energy <= 10 && "Tu es trop fatigué pour tenir le rythme.", needs.food <= 10 && "Ta santé est au plus bas. Prends un repas pour la remonter."].filter(Boolean).join(" ");
   const healthNotice = noticesReady && dailyActions && healthNoticeWeek !== adult.week && critical;
   const contactBirthday = noticesReady && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
   const birthdayNotice = noticesReady && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
@@ -291,7 +291,7 @@ export function LifeGame() {
               focusTurn.current = true;
               const change = next.well - life.well;
               setBudgetMessage(elapsed + (elapsed === 1 ? " semaine de vacances passée." : " semaines de vacances passées.")
-                + " Santé " + (change > 0 ? "+" : "") + change + " · Solde " + money(next.cash) + "."
+                + " Bien-être " + (change > 0 ? "+" : "") + change + " · Solde " + money(next.cash) + "."
                 + (after.trip?.returns !== undefined ? " Le séjour est toujours en cours." : ""));
               save(next);
             }}>{event.id === "holiday-start" ? "Partir et passer " + vacationWeeks + (vacationWeeks === 1 ? " semaine" : " semaines")
@@ -344,6 +344,10 @@ export function LifeGame() {
         <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
       </dl>
       <LifeFamily life={life} week={adult.week}/>
+      <div className="game-meter">
+        <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
+        <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
+      </div>
       {meters.map(([label, key]) => <div className="game-meter" key={key}>
         <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
@@ -428,7 +432,7 @@ export function LifeGame() {
         {statement && <button className="button outline" onClick={() => { setPanel(undefined); setReplayStatement(true); }}>Revoir le dernier bilan</button>}
       </div>
     </GamePanel>}
-    {panel === "needs" && <GamePanel title="Nourriture, sommeil et énergie" onClose={() => setPanel(undefined)}>
+    {panel === "needs" && <GamePanel title="Santé, sommeil et énergie" onClose={() => setPanel(undefined)}>
       <NeedsPanel focusCare={focusCare} needs={needs} week={adult.week} cash={life.cash} locked={!dailyActions}
         onCare={action => save(careAction(life, adult, action))}/>
     </GamePanel>}
@@ -533,7 +537,7 @@ export function LifeGame() {
       } : undefined}/>}
     {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setHealthNoticeWeek(adult.week)}>
       <p>{critical}</p>
-      <p className="hint">Santé {life.well}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Nourriture {needs.food}/100</p>
+      <p className="hint">Santé {needs.food}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Bien-être {life.well}/100</p>
       <div className="week-notice-actions">
         <button className="button primary" onClick={() => recoverThrough("rest")}>Me reposer</button>
         <button className="button outline" onClick={() => recoverThrough("eat")}>Préparer un repas</button>

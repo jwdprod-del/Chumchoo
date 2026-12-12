@@ -9,7 +9,7 @@ import { euros } from "./use-local";
 
 const steps = [
   { target: "#turn-heading", title: "Ta décision de la semaine", text: "Tu incarnes un personnage dès ses 18 ans. Lis la situation, puis choisis une réponse. Chaque choix fait avancer d’une semaine et peut changer le budget, les relations et la suite de l’histoire." },
-  { target: "#game-tour-needs", title: "Âge et besoins", text: "La frise indique où en est ton personnage dans sa vie. Touche Nourriture, Sommeil ou Énergie pour préparer un repas ou te reposer avant la prochaine décision." },
+  { target: "#game-tour-needs", title: "Âge et besoins", text: "La frise indique où en est ton personnage dans sa vie. Touche Santé, Sommeil ou Énergie pour préparer un repas ou te reposer avant la prochaine décision." },
   { target: "#game-tour-profile", title: "Profil", text: "Retrouve ta famille, tes amis, ton couple, ton logement et tes biens. C’est aussi ici que tu peux relire tes courriers, tes e-mails et les conversations de quartier." },
   { target: "#game-tour-budget", title: "Budget", text: "Suis ton solde, ton loyer, tes crédits et tes revenus. Toutes les quatre semaines, le bilan du mois récapitule la paie et les charges. Tu peux aussi revoir tes dépenses." },
   { target: "#game-tour-tools", title: "Outils", text: "Change de métier, prépare une formation, entraîne-toi, consulte les annonces ou passe un permis. Après une adoption, le bouton Animal apparaît dans la barre du bas." },

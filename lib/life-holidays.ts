@@ -42,7 +42,7 @@ export function vacationRecovery(trip: Trip): TripRecovery {
 
 export function recoveryLabel(trip: Trip) {
   const { health, sleep, energy, food } = vacationRecovery(trip);
-  return "Santé +" + health + " · Sommeil +" + sleep + " · Énergie +" + energy + " · Nourriture +" + food;
+  return "Santé +" + food + " · Sommeil +" + sleep + " · Énergie +" + energy + " · Bien-être +" + health;
 }
 
 export function vacationInProgress(trip: Trip | undefined, week: number) {

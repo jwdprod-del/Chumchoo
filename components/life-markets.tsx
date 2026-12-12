@@ -25,7 +25,7 @@ export function TravelMarket({ cash, booked, travelling, onReserve, onClose }: {
         <div className="travel-photo" aria-hidden="true" style={{ backgroundPosition: `${plan.photo % 5 * 25}% ${Math.floor(plan.photo / 5) * 100}%` }}/>
         <h3>{plan.name}</h3>
         <p>{plan.packageName} · <strong>{euros.format(plan.price)}</strong></p>
-        <p className="hint">Au retour · Santé +{plan.recovery.health} · Sommeil +{plan.recovery.sleep} · Énergie +{plan.recovery.energy} · Nourriture +{plan.recovery.food}</p>
+        <p className="hint">Au retour · Santé +{plan.recovery.food} · Sommeil +{plan.recovery.sleep} · Énergie +{plan.recovery.energy} · Bien-être +{plan.recovery.health}</p>
         <button type="button" className="button outline" disabled={travelling || cash - plan.price < -350} onClick={() => onReserve(plan.id)}>
           {cash - plan.price < -350 ? "Budget insuffisant" : "Réserver " + plan.name}
         </button>
