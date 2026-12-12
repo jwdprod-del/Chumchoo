@@ -1,3 +1,4 @@
+import { expenseIncident } from "./life-expense-incidents";
 import { echoOpening } from "./life-echoes";
 import { npcProjectOpening } from "./life-npc-projects";
 import { improvisedEvent } from "./life-improvised";
@@ -78,9 +79,6 @@ const incidents: WeeklyEvent[] = [
   event("burger-break", "Un burger après une longue journée", "Une odeur de frites te donne envie de changer le menu prévu.",
     pay("Prendre un burger et des frites", 11.5, "L’achat s’ajoute à tes dépenses du mois.", { expense: "Repas hors planning · burger", well: 3, healthPoints: menuTiers.junk.health }),
     decide("Manger ce que j’ai prévu", "Tu gardes ton planning et ton budget.")),
-  event("bike", "Le vélo tombe en panne", "Tu as besoin de te déplacer pour tes activités de la semaine.",
-    pay("Faire réparer le vélo", 86, "Le vélo est réparé et tu retrouves ton trajet habituel.", { essential: true, well: 3 }),
-    pay("Utiliser les transports cette semaine", 19, "Tu repousses la réparation et adaptes tes trajets.", { essential: true, skills: 2 })),
   event("washer", "La machine à laver lâche", "Ton linge s’accumule depuis plusieurs jours.",
     pay("Faire intervenir un réparateur", 145, "La machine est réparée.", { essential: true, well: 4 }),
     pay("Faire deux lessives à la laverie", 16, "Tu règles le besoin immédiat en reportant la réparation.", { essential: true })),
@@ -252,6 +250,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (work.status === "looking" && life.age < retirementAge && work.weeksWithoutWork <= 1
     && !state.career?.application && !recent.slice(0, 1).includes("job-search")) return searchJobs(context);
   if (mission) return mission;
+  const forcedExpense = expenseIncident(context);
+  if (forcedExpense) return forcedExpense;
   const continuation = storyFollowUp(context);
   if (continuation) return continuation;
   const retired = life.age >= retirementAge;

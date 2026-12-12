@@ -503,3 +503,12 @@ body:has(.game-shell) .game-extra { display: none; }
 .game-recap-card h3 { margin: 0; color: white; }
 .game-recap-card p { color: #c9f49c; }
 .game-recap-card li + li { margin-top: .5rem; }
+
+.game-top { position: relative; isolation: isolate; overflow: hidden; background: #29213f; }
+.game-top > .life-scene { position: absolute; z-index: -2; inset: 0; min-height: 0; margin: 0; border: 0; border-radius: 0; pointer-events: none; }
+.game-top::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #211735e0, #24183cb4 52%, #211735dd); pointer-events: none; }
+.game-top .game-hud { background: transparent; }
+.game-couple-pop { position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .3rem; width: max-content; max-width: 90vw; padding: 1.15rem 1.55rem; background: #fff3f6; color: #60253e; border: 1px solid #eeadbf; border-radius: 1rem; box-shadow: 0 .45rem 1.6rem #2f1e4a36; text-align: center; pointer-events: none; }
+.game-couple-pop span { font-size: 4.1rem; line-height: 1; color: #d83a6d; animation: game-couple-heart .62s ease-in-out 2; }
+@keyframes game-couple-heart { 0%, 42%, 100% { transform: scale(1); } 18% { transform: scale(1.23); } 60% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .game-couple-pop span { animation: none; } }

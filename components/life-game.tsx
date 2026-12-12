@@ -95,6 +95,7 @@ export function LifeGame() {
   const [lotteryOption, setLotteryOption] = useState<number>();
   const [nameDialog, setNameDialog] = useState<NameDialog>();
   const [propertyOpen, setPropertyOpen] = useState(false);
+  const [coupleCelebration, setCoupleCelebration] = useState<string>();
   const [resultWeek, setResultWeek] = useState<number>();
   const [healthNoticeWeek, setHealthNoticeWeek] = useState<number>();
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
@@ -113,6 +114,12 @@ export function LifeGame() {
       focusTurn.current = false;
     }
   }, [life]);
+
+  useEffect(() => {
+    if (!coupleCelebration) return;
+    const timeout = window.setTimeout(() => setCoupleCelebration(undefined), 1350);
+    return () => window.clearTimeout(timeout);
+  }, [coupleCelebration]);
 
   async function newGame() {
     if (starting.current) return;
@@ -164,7 +171,7 @@ export function LifeGame() {
   const trip = adult.trip;
   const vacationWeeks = trip?.returns === undefined ? trip && tripWeeks(trip) : trip.returns - adult.week;
   const lottery = event?.id === "lottery-result" && dueLottery(life, adult);
-  const noticesReady = !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
+  const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && !propertyOpen && !careerOpen && !review && gossipOption === undefined && lotteryOption === undefined && !nameDialog;
   const mealAccess = dailyActions && long.care !== "residence";
   const mealPrompt = noticesReady && mealAccess && statement?.month === when.month - 1
@@ -196,7 +203,14 @@ export function LifeGame() {
   const commitChoice = (index: number, input?: string) => {
     focusTurn.current = true;
     setBudgetMessage("");
-    save(takeWeek(life, index, input));
+    const updated = takeWeek(life, index, input);
+    const previousPartner = adult.social?.partner;
+    const nextPartner = updated.adult?.social?.partner;
+    if (updated.adult?.week !== adult.week && nextPartner && nextPartner.status !== "separated"
+      && (!previousPartner || previousPartner.status === "separated" || nextPartner.person.seed !== previousPartner.person.seed)) {
+      setCoupleCelebration(nextPartner.person.name);
+    }
+    save(updated);
   };
   const choose = (index: number) => {
     const choice = event?.options[index];
@@ -247,7 +261,11 @@ export function LifeGame() {
   }
 
   return <div className="game-shell">
+    {coupleCelebration && <div className="game-couple-pop" role="status">
+      <span aria-hidden="true">♥</span><strong>En couple avec {coupleCelebration}</strong>
+    </div>}
     <div className="game-top">
+      <LifeScene seed={life.seed} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape} decorative/>
       <div className="game-top-content">
         <header className="game-hud">
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
@@ -352,8 +370,6 @@ export function LifeGame() {
           <div className="actions"><button className="button outline" onClick={() => setPanel("recap")}>Voir ma rétrospective</button><button className="button primary" disabled={pending} onClick={newGame}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
         </>}
         </div>
-        <LifeScene seed={life.seed} gender={gender} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape}
-          onProfile={() => setPanel("profile")}/>
       </dialog>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
@@ -633,7 +649,7 @@ export function LifeGame() {
       save({ ...life, introPending: false });
     }}/>}
     {error && <p className="game-save-error" role="status">La sauvegarde locale est indisponible sur ce navigateur.</p>}
-    {statement && <MonthStatement statement={statement} open={Boolean(unreadStatement || replayStatement)} onReview={dailyActions ? () => setReview(true) : undefined} onClose={() => {
+    {statement && <MonthStatement statement={statement} open={Boolean(!coupleCelebration && (unreadStatement || replayStatement))} onReview={dailyActions ? () => setReview(true) : undefined} onClose={() => {
       setReplayStatement(false);
       if (unreadStatement) save({ ...life, adult: { ...adult, acknowledgedMonth: statement.month } });
     }}/>}
@@ -672,7 +688,7 @@ export function LifeGame() {
         setGossipOption(undefined);
         commitChoice(gossipOption, input);
       }}/>}
-    {lottery && !unreadStatement && !replayStatement && <LotteryResultDialog {...lottery} onClose={() => commitChoice(0)}/>}
+    {lottery && !coupleCelebration && !unreadStatement && !replayStatement && <LotteryResultDialog {...lottery} onClose={() => commitChoice(0)}/>}
     {lotteryOption !== undefined && <LotteryDialog onClose={() => setLotteryOption(undefined)} onSave={numbers => {
       commitChoice(lotteryOption, numbers.join(","));
       setLotteryOption(undefined);

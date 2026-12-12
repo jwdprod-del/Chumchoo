@@ -51,6 +51,11 @@ export function vehiclePhoto(transport: Transport) {
   return { cell: item?.[5] ?? defaultPhoto[transport.kind], title: transport.label ?? item?.[0] ?? transportPlans[transport.kind].name };
 }
 
+export function vehicleMarketValue(transport: Transport) {
+  return (transport.listing === undefined ? vehicles.find(([title]) => title === transport.label) : vehicles[transport.listing])?.[2]
+    ?? transportPlans[transport.kind].price;
+}
+
 export function vehicleResale(transport: Transport, week: number) {
   const item = transport.listing === undefined ? vehicles.find(([title]) => title === transport.label) : vehicles[transport.listing];
   const price = item?.[2] ?? transportPlans[transport.kind].price;

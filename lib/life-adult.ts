@@ -77,6 +77,7 @@ export type AdultLife = {
   quirksSeen?: string[];
   followUps?: FollowUp[];
   jobChanges?: number;
+  lastHouseholdBillMonth?: number;
   lastStatement?: Statement;
   reserveMonths?: number;
   recentDeficits?: boolean[];
@@ -217,7 +218,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const retired = life.age >= retirementAge;
   const commute = currentCommute(life, state.long);
   const missedWork = event.id === commuteEventId;
-  const employed = !frozen && !retired && previous.status === "working" && !missedWork;
+  const employed = !frozen && !retired && previous.status === "working" && !missedWork && !effect?.missedPay;
   const commuteAbsences = missedWork ? (state.commuteAbsences ?? 0) + 1
     : effect?.job || (employed && !commute.reason && !vacationInProgress(state.trip, state.week)) ? 0 : state.commuteAbsences;
   const work = effect?.work ?? {
@@ -303,6 +304,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
     quirksSeen: isQuirkyEvent(event.id) ? [...(state.quirksSeen?.includes(event.id) ? [] : state.quirksSeen ?? []), event.id] : state.quirksSeen,
     lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
+    lastHouseholdBillMonth: event.id.startsWith("forced-home-") ? when.month : state.lastHouseholdBillMonth,
     jobChanges: effect?.job && effect.job !== life.job ? (state.jobChanges ?? 0) + 1 : state.jobChanges,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
@@ -374,7 +376,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.conversation || event.birthdayNotice || missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
-    || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
+    || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("forced-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
   ));
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),

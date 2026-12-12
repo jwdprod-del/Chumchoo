@@ -1,0 +1,77 @@
+import { weeksPerMonth, weeksPerYear } from "./life-calendar";
+import { commuteDistance, currentCommute } from "./life-commute";
+import { vacationInProgress } from "./life-holidays";
+import { retirementAge } from "./life-long";
+import { skillLevels } from "./life-training";
+import { vehicleMarketValue } from "./life-vehicles";
+import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
+
+type Bill = { id: string; title: string; story: string; label: string; min: number; spread: number };
+const householdBills: Bill[] = [
+  { id: "dentist", title: "Le rendez-vous chez le dentiste", story: "Une dent cassée doit être soignée. Il reste une somme à ta charge après les remboursements simulés.", label: "Dentiste · reste à charge", min: 130, spread: 310 },
+  { id: "glasses", title: "Tes lunettes ont rendu l’âme", story: "La monture a cassé et les verres sont à remplacer. Tu récupères tes nouvelles lunettes cette semaine.", label: "Optique · reste à charge", min: 85, spread: 165 },
+  { id: "phone", title: "Ton téléphone ne s’allume plus", story: "Sans téléphone, difficile de gérer les démarches de la semaine. Le réparateur te propose un devis ferme.", label: "Téléphone · réparation", min: 89, spread: 135 },
+  { id: "utility", title: "Une régularisation des charges", story: "Le décompte du logement tombe. La régularisation reste à payer après les avances mensuelles.", label: "Charges · régularisation", min: 115, spread: 260 },
+  { id: "laundry", title: "Une panne qui vide la corbeille", story: "La machine à laver lâche au mauvais moment. Entre la réparation et la laverie, il faut dégager une somme cette semaine.", label: "Linge · réparation et laverie", min: 80, spread: 220 },
+  { id: "heating", title: "Un dépannage dans le logement", story: "Le chauffage ne démarre plus. L’intervention et les frais annexes du dépannage restent à ta charge dans la simulation.", label: "Logement · dépannage", min: 125, spread: 280 },
+];
+const ownModes = ["bike", "scooter", "moto", "car"] as const;
+const publicModes = ["bus", "metro", "train"];
+
+function vehicleIncident(context: AdultContext) {
+  const { state, life, draw } = context;
+  const vehicle = state.long?.transport;
+  if (!vehicle || !ownModes.some(mode => mode === vehicle.kind)) return;
+  const { kind } = vehicle;
+  const age = Math.max(0, state.week - (vehicle.acquired ?? state.week)) / weeksPerYear;
+  const price = vehicleMarketValue(vehicle);
+  const premium = kind === "car" ? Math.min(1, Math.max(0, (price - 3100) / 55000)) : 0;
+  const rate = (kind === "car" ? .19 - premium * .145 : kind === "bike" ? .12 : .15) + Math.min(.09, age * .009);
+  if (state.recent.some(id => id.startsWith("forced-vehicle-")) || draw(73371) >= rate) return;
+  const distance = commuteDistance(life, state.long);
+  const mechanic = skillLevels(life, state).mecanique ?? 0;
+  const variant = Math.min(2, Math.floor(draw(73373) * 3));
+  const jobs = {
+    bike: [["Pneu crevé", 30], ["Chaîne cassée", 52], ["Freins à refaire", 74]],
+    scooter: [["Pneu du scooter crevé", 95], ["Batterie du scooter à changer", 135], ["Dépannage du scooter", 215]],
+    moto: [["Pneu de la moto crevé", 145], ["Transmission de la moto à refaire", 245], ["Dépannage de la moto", 365]],
+    car: [["Pneu endommagé", 165], ["Panne électrique", 325], ["Grosse réparation au garage", 540]],
+  };
+  if (kind !== "bike" && kind !== "scooter" && kind !== "moto" && kind !== "car") return;
+  const [title, base] = jobs[kind][variant] as [string, number];
+  const cost = Math.round(base * (1 + premium * 2.4) + (kind === "car" ? Math.min(80, distance * 1.4) : 0));
+  const affordable = Math.ceil(cost * (mechanic >= 45 ? .62 : .8));
+  return event("forced-vehicle-" + kind, title,
+    (vehicle.label ?? currentCommute(life, state.long).label) + " doit passer à l’atelier. La panne entraîne une dépense cette semaine.",
+    pay("Payer la réparation et reprendre mon trajet", cost, "Ton véhicule est remis en état. La facture apparaît dans le bilan.", { expense: "Réparation · " + title, essential: true, stress: 5 }),
+    pay(mechanic >= 45 ? "Faire une partie de l’entretien et payer les pièces" : "Choisir l’atelier économique et m’organiser",
+      affordable, "La réparation te coûte moins cher, avec du temps et des efforts en plus.", { expense: "Réparation économique · " + title, essential: true, exertion: 8, stress: 7 }));
+}
+
+export function expenseIncident(context: AdultContext) {
+  const { state, life, month, draw } = context;
+  if (!state.week || vacationInProgress(state.trip, state.week)) return;
+  const commute = currentCommute(life, state.long);
+  const employed = state.work.status === "working" && life.age < retirementAge;
+  if (!commute.reason && employed && publicModes.includes(commute.mode) && !state.recent.includes("forced-strike") && draw(73375) < .105) {
+    const distance = commuteDistance(life, state.long);
+    const fare = Math.min(520, Math.round(54 + distance * 7.5));
+    const closeFriend = state.social?.friends.some(person => person.strength >= 65);
+    return event("forced-strike", "Grève sur ton trajet",
+      "Plus de " + commute.label.toLowerCase() + " sur ton trajet cette semaine. Le taxi remplace les trajets interrompus. Si tu restes chez toi, la semaine ne sera pas payée.",
+      pay("Prendre le taxi pour assurer mes heures", fare, "Tu paies les trajets de remplacement et tu conserves ta paie.", { essential: true, expense: "Taxi · grève des transports", stress: 7 }),
+      ...(closeFriend ? [pay("Partager les trajets avec un proche", Math.ceil(fare * .31),
+        "Ton proche se libère. Tu participes au carburant et tu travailles cette semaine.", { essential: true, expense: "Covoiturage · grève", ties: 3 })] : []),
+      decide("Rester chez moi et renoncer à la paie de la semaine", "Tu évites le taxi. Les heures de cette semaine ne seront pas payées.",
+        { stress: 12, resolve: () => ({ missedPay: true }) }));
+  }
+  const repair = vehicleIncident(context);
+  if (repair) return repair;
+  const eligible = state.week % weeksPerMonth >= 1 + Math.floor(draw(73377) * 2);
+  if (!eligible || state.lastHouseholdBillMonth === month) return;
+  const pool = householdBills.filter(bill => !state.recent.includes("forced-home-" + bill.id));
+  const bill = pool[Math.floor(draw(73379) * pool.length)] ?? householdBills[0];
+  const cost = Math.round((bill.min + bill.spread * draw(73381)) / 5) * 5;
+  return event("forced-home-" + bill.id, bill.title, bill.story,
+    pay("Régler la note", cost, "Tu règles cette dépense imprévue. Elle figure dans ton budget.", { expense: bill.label, essential: true, stress: 5 }));
+}

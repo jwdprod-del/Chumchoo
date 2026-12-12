@@ -62,7 +62,7 @@ const palettes: Record<Landscape, [string, string, string, string]> = {
   aurora: ["#172c61", "#566ba2", "#2a426b", "#34565f"],
 };
 
-export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile }: { seed: number; gender?: Gender; landscape?: Landscape; onProfile?: () => void }) {
+export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile, decorative = false }: { seed: number; gender?: Gender; landscape?: Landscape; onProfile?: () => void; decorative?: boolean }) {
   const [sky, horizon, terrain, ground] = palettes[landscape];
   const variation = hash(seed ^ 44873);
   const sunset = variation % 3 === 0;
@@ -78,9 +78,9 @@ export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProf
       return <i key={index} style={{ "--silhouette-height": height + "px" } as CSSProperties}/>;
     })}</div>
     <div className="scene-ground"/>
-    {onProfile ? <button type="button" className="scene-cast game-profile-trigger" aria-haspopup="dialog"
+    {!decorative && (onProfile ? <button type="button" className="scene-cast game-profile-trigger" aria-haspopup="dialog"
       aria-label="Ouvrir le profil depuis la bannière" onClick={onProfile}>
       <LifePortrait seed={seed} gender={gender}/>
-    </button> : <div className="scene-cast"><LifePortrait seed={seed} gender={gender}/></div>}
+    </button> : <div className="scene-cast"><LifePortrait seed={seed} gender={gender}/></div>)}
   </div>;
 }
