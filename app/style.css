@@ -390,8 +390,8 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .life-age-label { position: absolute; top: .44rem; color: #e8ddff; font-size: .64rem; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
 .life-age-marker + .life-age-label { transform: none; }
 .life-age-label:last-child { transform: translateX(-100%); }
-.life-needs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
-.life-needs button { min-width: 0; min-height: 40px; border: 1px solid #74668e; border-radius: .5rem; background: #392e55; padding: .2rem .4rem; display: grid; gap: .25rem; color: inherit; text-align: left; font: inherit; font-size: .73rem; cursor: pointer; }
+.life-needs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .28rem; }
+.life-needs button { min-width: 0; min-height: 40px; border: 1px solid #74668e; border-radius: .5rem; background: #392e55; padding: .2rem .4rem; display: grid; gap: .25rem; color: inherit; text-align: left; font: inherit; font-size: clamp(.62rem, 2.4vw, .73rem); cursor: pointer; }
 .life-needs button span { display: flex; justify-content: space-between; gap: .2rem; }
 .life-needs progress { display: block; width: 100%; height: .27rem; accent-color: #b7ee76; }
 
@@ -479,3 +479,6 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .npc-card-identity { display: flex; align-items: center; gap: .65rem; margin-bottom: .6rem; }
 .npc-card-identity p { margin: 0; }
 .birthday-relationships { max-height: 34dvh; overflow-y: auto; margin: 0 0 .65rem; padding-left: 1.15rem; }
+
+.game-dock button { font-size: clamp(.56rem, 2.3vw, .78rem); }
+.furniture-photo { display: block; width: 100%; aspect-ratio: 5 / 4; border-radius: .6rem; background: #e7ddd0 url("/images/chumchoo-equipements.webp") no-repeat; background-size: 400% 700%; }

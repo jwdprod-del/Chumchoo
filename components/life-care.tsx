@@ -1,13 +1,16 @@
 import type { AdultLife } from "../lib/life-adult";
 import { lastAge, startingAge } from "../lib/life-game";
-import { mealCost, mealRecovery, sleepRecovery, type Needs } from "../lib/life-needs";
+import { canRecover, mealCost, mealRecovery, pauseRecovery, restStressRecovery, sleepRecovery, spaCost, type Needs, type RecoveryAction } from "../lib/life-needs";
 import { disciplines, skillBonus, type Discipline } from "../lib/life-training";
 import { euros } from "./use-local";
 
-const gauges = [["Santé", "food"], ["Sommeil", "sleep"], ["Énergie", "energy"]] as const;
+const gauges = [["Santé", "food", "eat"], ["Sommeil", "sleep", "sleep"], ["Énergie", "energy", "pause"], ["Stress", "stress", "spa"]] as const;
 const tracks = Object.entries(disciplines) as [Discipline, (typeof disciplines)[Discipline]][];
 
-export function LifeTimeline({ age, needs, onNeeds }: { age: number; needs: Needs; onNeeds: () => void }) {
+export function LifeTimeline({ age, needs, stress, onNeeds }: {
+  age: number; needs: Needs; stress: number; onNeeds: (action: RecoveryAction) => void;
+}) {
+  const values = { ...needs, stress };
   const agePosition = (value: number) => 100 * (value - startingAge) / (lastAge - startingAge);
   return <div className="life-timeline">
     <div className="life-age-track" role="progressbar" aria-label="Âge du personnage" aria-valuemin={startingAge}
@@ -15,32 +18,36 @@ export function LifeTimeline({ age, needs, onNeeds }: { age: number; needs: Need
       <span className="life-age-marker" aria-hidden="true" style={{ left: `clamp(7px, ${agePosition(age)}%, calc(100% - 7px))` }}/>
       {[startingAge, 40, 65, lastAge].map(mark => <span className="life-age-label" key={mark} style={{ left: `${agePosition(mark)}%` }}>{mark} ans</span>)}
     </div>
-    <div id="game-tour-needs" className="life-needs">{gauges.map(([label, key]) =>
-      <button key={key} type="button" aria-haspopup="dialog" aria-label={label + " · " + needs[key] + "/100"} onClick={onNeeds}>
-        <span>{label} <strong>{needs[key]}</strong></span><progress max={100} value={needs[key]} aria-label={label}/>
+    <div id="game-tour-needs" className="life-needs">{gauges.map(([label, key, action]) =>
+      <button key={key} type="button" aria-haspopup="dialog" aria-label={label + " · " + values[key] + "/100"} onClick={() => onNeeds(action)}>
+        <span>{label} <strong>{values[key]}</strong></span><progress max={100} value={values[key]} aria-label={label}/>
       </button>)}</div>
   </div>;
 }
 
-export function NeedsPanel({ needs, week, cash, locked, onCare, focusCare }: {
-  needs: Needs; week: number; cash: number; locked: boolean; focusCare?: "eat" | "rest"; onCare: (action: "eat" | "rest") => void;
+export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCare, onTravel }: {
+  needs: Needs; week: number; cash: number; stress: number; locked: boolean; focusCare?: RecoveryAction;
+  onCare: (action: RecoveryAction) => void; onTravel: () => void;
 }) {
-  const affordable = cash - mealCost >= -350;
+  const values = { ...needs, stress };
+  const choices: { id: RecoveryAction; label: string; detail: string }[] = [
+    { id: "eat", label: cash - mealCost >= -350 ? "Préparer un repas · " + euros.format(mealCost) : "Cuisiner avec mes provisions", detail: "+" + mealRecovery + " santé" },
+    { id: "sleep", label: "Dormir une nuit complète", detail: "+" + sleepRecovery + " sommeil · Gratuit" },
+    { id: "pause", label: "Me poser et reprendre des forces", detail: "+" + pauseRecovery + " énergie · Gratuit" },
+    { id: "rest", label: "Faire une pause et dormir", detail: "+" + (needs.slept === week ? 0 : sleepRecovery) + " sommeil · Énergie à 100 · −" + restStressRecovery + " stress · Gratuit" },
+    { id: "spa", label: "Passer une journée au spa · " + euros.format(spaCost), detail: "Stress ramené à 0" },
+  ];
   return <>
-    <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{needs[key]}/100</dd></div>)}</dl>
-    {(needs.food < 20 || needs.sleep < 20) && <p>Un repas aide à remonter ta santé. Si tu manques de sommeil, prends le temps de te reposer avant de poursuivre la semaine.</p>}
+    <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{values[key]}/100</dd></div>)}</dl>
     <div className="game-choices">
-      <button className="button outline" autoFocus={focusCare === "eat"} disabled={locked || needs.ate === week || needs.food >= 100} onClick={() => onCare("eat")}>
-        <span>{affordable ? "Préparer un repas · " + euros.format(mealCost) : "Cuisiner avec mes provisions"}
-          <small className="game-choice-hint">+{mealRecovery} santé</small></span>
-      </button>
-      <button className="button outline" autoFocus={focusCare === "rest"} disabled={locked || needs.rested === week || (needs.sleep >= 100 && needs.energy >= 100)} onClick={() => onCare("rest")}>
-        <span>Faire une pause et dormir<small className="game-choice-hint">+{sleepRecovery} sommeil · énergie à 100</small></span>
-      </button>
+      {choices.filter(({ id }) => !focusCare || id === focusCare || id === "rest" && focusCare !== "eat").map(({ id, label, detail }) =>
+        <button key={id} className="button outline" autoFocus={focusCare === id}
+          disabled={locked || !canRecover(needs, week, cash, stress, id)} onClick={() => onCare(id)}>
+          <span>{label}<small className="game-choice-hint">{detail}</small></span>
+        </button>)}
+      {!locked && focusCare === "spa" && <button className="button outline" onClick={onTravel}>Voir les vacances</button>}
     </div>
-    <p className="hint" role="status">{needs.ate === week || needs.rested === week
-      ? [needs.ate === week && "Repas pris", needs.rested === week && "Repos pris, énergie rechargée"].filter(Boolean).join(" · ")
-      : "Tu peux manger et dormir une fois par semaine sans avancer le calendrier."}</p>
+    <p className="hint">Les actions de récupération sur cette page n’avancent pas le calendrier.</p>
   </>;
 }
 

@@ -2,7 +2,7 @@ import type { Conversation } from "./life-conversations";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import type { Gossip } from "./life-gossip";
-import { mealRecovery, sleepRecovery, type Care } from "./life-needs";
+import { mealRecovery, sleepRecovery, restStressRecovery, type Care } from "./life-needs";
 import type { FollowUp } from "./life-stories";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
@@ -75,7 +75,7 @@ export function impactText(impact: ChoiceImpact) {
   if (impact.care === "rest") parts.push("Énergie à 100 avant les activités");
   add(-(impact.exertion ?? 0), "énergie");
   add(impact.well, "bien-être");
-  add(impact.stress, "stress");
+  add((impact.stress ?? 0) - (impact.care === "rest" ? restStressRecovery : 0), "stress");
   add(impact.skills, "compétences");
   add(impact.ties, "entourage");
   if (impact.risk) parts.push(impact.risk);

@@ -40,9 +40,13 @@ export function vacationRecovery(trip: Trip): TripRecovery {
   return trip.recovery ?? { health: points, sleep: points, energy: points, food: points };
 }
 
+export function vacationStressRecovery(trip: Trip) {
+  return Math.max(8, Math.ceil(vacationRecovery(trip).sleep / tripWeeks(trip)));
+}
+
 export function recoveryLabel(trip: Trip) {
   const { health, sleep, energy, food } = vacationRecovery(trip);
-  return "Santé +" + food + " · Sommeil +" + sleep + " · Énergie +" + energy + " · Bien-être +" + health;
+  return "Santé +" + food + " · Sommeil +" + sleep + " · Énergie +" + energy + " · Bien-être +" + health + " · Stress −" + vacationStressRecovery(trip) + "/sem.";
 }
 
 export function vacationInProgress(trip: Trip | undefined, week: number) {

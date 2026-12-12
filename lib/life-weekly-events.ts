@@ -1,3 +1,4 @@
+import { furnitureCatalog } from "./life-furniture";
 import { conversationEvent } from "./life-conversations";
 import { commuteEvent } from "./life-commute";
 import { sharedRental } from "./life-housing";
@@ -104,8 +105,8 @@ const incidents: WeeklyEvent[] = [
 ];
 
 const installation = event("install", "Équiper ton premier logement", "Tu viens d’emménager. Le logement est à toi pour la durée du bail, mais il te manque de quoi cuisiner et t’installer. Avec ton salaire et ton loyer déjà fixés, à toi de choisir comment t’équiper.",
-  pay("Trouver l’essentiel d’occasion", 85, "Tu équipes le logement avec de l’occasion.", { skills: 4, resolve: ({ state }) => ({ long: { furniture: [...new Set([...(state.long?.furniture ?? []), 0])] } }) }),
-  pay("Tout acheter neuf", 310, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7, resolve: ({ state }) => ({ long: { furniture: [...new Set([...(state.long?.furniture ?? []), 1])] } }) }),
+  pay("Trouver l’essentiel d’occasion", furnitureCatalog[0].price, "Tu équipes le logement avec de l’occasion.", { skills: 4, resolve: ({ state }) => ({ long: { furniture: [...new Set([...(state.long?.furniture ?? []), 0])] } }) }),
+  pay("Tout acheter neuf", furnitureCatalog[1].price, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7, resolve: ({ state }) => ({ long: { furniture: [...new Set([...(state.long?.furniture ?? []), 1])] } }) }),
   decide("Emprunter le nécessaire", "Tes proches te prêtent de quoi passer le premier mois.", { ties: 4 }));
 
 const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emploi. Les jours déjà travaillés compteront sur le bilan du mois. Ensuite, le simulateur peut verser une aide temporaire.",
@@ -176,7 +177,14 @@ const housing = event("housing", "Un logement partagé se libère", "{companion}
 export function adultEvents(context: AdultContext): WeeklyEvent {
   const { life, state, month, draw } = context;
   const { week, recent, work, pet, trip } = state;
-  if (week === 0) return life.startsAtMotel ? { ...installation, story: "Il y a un coin cuisine, de la lumière et tes cartons. Il te manque encore un lit, une table et de quoi préparer tes repas. Comment vas-tu équiper ton studio ?" } : installation;
+  if (week === 0) return {
+    ...installation,
+    story: life.startsAtMotel ? "Il y a un coin cuisine, de la lumière et tes cartons. Comment vas-tu équiper ton studio ?" : installation.story,
+    options: state.long?.furniture?.length ? [
+      decide("Terminer l’installation avec mes achats", "Ton équipement est installé dans ton logement."),
+      ...installation.options.filter((_, index) => !state.long?.furniture?.includes(index) || index >= 2),
+    ] : installation.options,
+  };
   if (state.adventure) return adventureEvent(context)!;
   if (inCustody(state) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
   const judicial = justiceEvent(context);

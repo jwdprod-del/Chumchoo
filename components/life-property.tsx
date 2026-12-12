@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { adultState } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import { longState } from "../lib/life-long";
-import { financeListing, marketListings, propertyName, propertySale, rentalListings, type PropertyAction } from "../lib/life-property";
+import { financeListing, marketListings, propertyName, propertySale, type PropertyAction } from "../lib/life-property";
 import { rentalApplicants } from "../lib/life-rentals";
 import { euros } from "./use-local";
 
@@ -23,7 +23,7 @@ export function PropertyMarket({ life, onTrade, onTenant, onClose }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const state = adultState(life);
-  const { home, care, rental, investments } = longState(state.long);
+  const { home, care, investments } = longState(state.long);
   const [buyToLet, setBuyToLet] = useState(false);
   const investment = Boolean(home) || buyToLet;
   const full = (investments?.length ?? 0) >= 5;
@@ -50,16 +50,6 @@ export function PropertyMarket({ life, onTrade, onTenant, onClose }: {
         <button type="button" className="button outline" disabled={full} onClick={() => onTrade({ kind: "let-home" })}>Proposer ce logement à la location</button>
       </section>}
       {care === "residence" && <p className="hint">Tu peux consulter le marché depuis ta résidence de retraite.</p>}
-      {!home && care !== "residence" && <section className="card property-sale">
-        <h3>Locations adaptées à tes revenus</h3>
-        <p className="hint">Loyer calculé avec tes revenus au moment de la signature · Installation {money(90)}</p>
-        <div className="game-choices">
-          {rentalListings(life, state).map(item => <button key={item.id} className="button outline"
-            disabled={!item.eligible || life.cash < 90 || rental === item.title} onClick={() => onTrade({ kind: "rent", id: item.id })}>
-            <span>{item.title}{!item.eligible && <small className="game-choice-hint">Plafond simulé dépassé</small>}</span><strong>{money(item.rent)}/mois</strong>
-          </button>)}
-        </div>
-      </section>}
       {Boolean(investments?.length) && <section className="card property-sale">
         <h3>Mes biens à louer · {investments?.length}/5</h3>
         <div className="game-vehicle-list">{investments?.map(item => {

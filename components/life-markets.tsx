@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { furnitureCatalog, homeComfort } from "../lib/life-furniture";
+import { furnitureCatalog, furnitureCredit, furnitureOnCredit, homeComfort } from "../lib/life-furniture";
+import type { PersonalLoan } from "../lib/life-support";
 import { travelCatalog } from "../lib/life-travel-market";
 import { GamePanel } from "./game-panel";
 import { euros } from "./use-local";
@@ -34,8 +35,8 @@ export function TravelMarket({ cash, booked, travelling, onReserve, onClose }: {
   </GamePanel>;
 }
 
-export function FurnitureMarket({ cash, owned, inventory, onTrade, onShop, onClose }: {
-  cash: number; owned: number[]; inventory: boolean; onTrade?: (id: number, selling: boolean) => void; onShop?: () => void; onClose: () => void;
+export function FurnitureMarket({ cash, owned, loans, inventory, onTrade, onShop, onClose }: {
+  cash: number; owned: number[]; loans?: PersonalLoan[]; inventory: boolean; onTrade?: (id: number, mode: "cash" | "loan" | "sell") => void; onShop?: () => void; onClose: () => void;
 }) {
   const [category, setCategory] = useState("");
   const categories = [...new Set(furnitureCatalog.map(item => item.category))];
@@ -52,14 +53,29 @@ export function FurnitureMarket({ cash, owned, inventory, onTrade, onShop, onClo
     </label>}
     {!items.length && <p>Tu n’as encore acheté aucun équipement pour ton logement.</p>}
     <div className="game-vehicle-list">
-      {items.map(item => <article key={item.id} className="card">
-        <h3>{item.name}</h3>
-        <p>Confort +{item.comfort} · {inventory ? "Revente" : "Prix"} {euros.format(inventory ? item.resale : item.price)}</p>
-        {inventory ? onTrade && <button className="button outline" type="button" onClick={() => onTrade(item.id, true)}>Revendre {item.name}</button>
-          : <button className="button outline" type="button" disabled={!onTrade || owned.includes(item.id) || cash < item.price} onClick={() => onTrade?.(item.id, false)}>
-            {owned.includes(item.id) ? "Déjà chez toi" : cash < item.price ? "Budget insuffisant" : "Acheter " + item.name}
-          </button>}
-      </article>)}
+      {items.map(item => {
+        const alreadyOwned = owned.includes(item.id);
+        const loan = onTrade && !alreadyOwned && !inventory ? furnitureCredit(item.id, loans) : undefined;
+        const financed = furnitureOnCredit(item.id, loans);
+        return <article key={item.id} className="card">
+          <div className="furniture-photo" role="img" aria-label={item.name} style={{
+            backgroundPosition: `${item.id % 4 * (100 / 3)}% ${Math.floor(item.id / 4) * (100 / 6)}%`,
+          }}/>
+          <h3>{item.name}</h3>
+          <p>Confort +{item.comfort} · {inventory ? "Revente" : "Prix"} {euros.format(inventory ? item.resale : item.price)}</p>
+          {inventory ? onTrade && <button className="button outline" type="button" disabled={financed} onClick={() => onTrade(item.id, "sell")}>
+            {financed ? "Revente après remboursement" : "Revendre"}
+          </button> : <div className="actions">
+            <button className="button outline" type="button" disabled={!onTrade || alreadyOwned || cash < item.price} onClick={() => onTrade?.(item.id, "cash")}>
+              {alreadyOwned ? "Déjà chez toi" : cash < item.price ? "Solde insuffisant" : "Payer comptant"}
+            </button>
+            {loan && <button className="button outline" type="button" onClick={() => {
+              if (window.confirm("Financer " + item.name + " sur " + loan.remaining + " mois à " + euros.format(loan.payment) + " par mois maximum, sans apport ?")) onTrade?.(item.id, "loan");
+            }}>À crédit · {euros.format(loan.payment)}/mois sur {loan.remaining} mois</button>}
+            {!loan && onTrade && !alreadyOwned && <small className="hint">Plafond du crédit équipement atteint</small>}
+          </div>}
+        </article>;
+      })}
     </div>
   </GamePanel>;
 }

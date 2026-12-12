@@ -12,7 +12,7 @@ import { LotteryDialog, LotteryResultDialog } from "./life-lottery";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
-import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, choiceBlocked, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
+import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, choiceBlocked, previewExpenses, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
 import { tripTotal, tripWeeks } from "../lib/life-holidays";
 import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
 import { LifeComparison, LifeProject } from "./life-project";
@@ -23,7 +23,7 @@ import { starterMotel } from "../lib/life-housing";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
 import { LifeTimeline, NeedsPanel, TrainingPanel } from "./life-care";
-import { careAction, needsFor } from "../lib/life-needs";
+import { careAction, needsFor, type RecoveryAction } from "../lib/life-needs";
 import { impactText } from "../lib/life-weekly-choice";
 import { skillBonus, trainingFocus } from "../lib/life-training";
 import { assignTenant } from "../lib/life-rentals";
@@ -91,7 +91,7 @@ export function LifeGame() {
   const [healthNoticeWeek, setHealthNoticeWeek] = useState<number>();
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
-  const [focusCare, setFocusCare] = useState<"eat" | "rest">();
+  const [focusCare, setFocusCare] = useState<RecoveryAction>();
   const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
@@ -242,7 +242,7 @@ export function LifeGame() {
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
           <Link id="game-tour-quit" className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
         </header>
-        <LifeTimeline age={life.age} needs={needs} onNeeds={() => { setFocusCare(undefined); setPanel("needs"); }}/>
+        <LifeTimeline age={life.age} needs={needs} stress={adult.stress} onNeeds={action => { setFocusCare(action); setPanel("needs"); }}/>
       </div>
     </div>
     <div ref={stage} className="game-stage" role="region" aria-label="Décision de la semaine">
@@ -272,6 +272,7 @@ export function LifeGame() {
           {event.id === commuteEventId && <button className="button primary" onClick={() => setPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {(event.id === "holiday" || event.id === "holiday-start") && <button className="button outline game-market-link" onClick={() => setPanel("travel")}>Voir les offres de l’agence de voyages</button>}
+          {event.id === "install" && <button className="button outline game-market-link" onClick={() => setPanel("furniture")}>Ouvrir la boutique d’équipement</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
             {event.conversation?.staged
               ? <div className="game-choices"><button type="button" className="button outline" onClick={() => setGossipOption(0)}>Accepter de discuter</button></div>
@@ -334,6 +335,7 @@ export function LifeGame() {
       <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => setPanel("profile")}><span aria-hidden="true">◉</span>Profil</button>
       <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => setPanel("budget")}><span aria-hidden="true">€</span>Budget</button>
       {adult.pet && dailyActions && <button type="button" aria-haspopup="dialog" onClick={() => setPanel("pet")}><span aria-hidden="true">♥</span>Animal</button>}
+      {dailyActions && <button type="button" aria-haspopup="dialog" onClick={() => setPanel("training")}><span aria-hidden="true">✦</span>Compétences</button>}
       <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
     </nav>
@@ -433,9 +435,10 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => setPanel("loans")}>Emprunter à un proche</button>}
         {statement && <button className="button outline" onClick={() => { setPanel(undefined); setReplayStatement(true); }}>Revoir le dernier bilan</button>}
       </div>
+      <LiveExpenseSummary life={life}/>
     </GamePanel>}
-    {panel === "needs" && <GamePanel title="Santé, sommeil et énergie" onClose={() => setPanel(undefined)}>
-      <NeedsPanel focusCare={focusCare} needs={needs} week={adult.week} cash={life.cash} locked={!dailyActions}
+    {panel === "needs" && <GamePanel title="Santé, sommeil, énergie et stress" onClose={() => setPanel(undefined)}>
+      <NeedsPanel focusCare={focusCare} needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} locked={!dailyActions} onTravel={() => setPanel("travel")}
         onCare={action => save(careAction(life, adult, action))}/>
     </GamePanel>}
     {panel === "training" && <GamePanel title="Salle d’entraînement" onClose={() => setPanel(undefined)}>
@@ -531,10 +534,10 @@ export function LifeGame() {
         setBudgetMessage("Séjour réservé. Tu peux confirmer le départ dans la fenêtre de la semaine.");
         setPanel(undefined);
       }}/>}
-    {(panel === "furniture" || panel === "inventory") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []}
+    {(panel === "furniture" || panel === "inventory") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
       inventory={panel === "inventory"} onShop={dailyActions && panel === "inventory" ? () => setPanel("furniture") : undefined}
-      onClose={() => setPanel(undefined)} onTrade={dailyActions ? (id, selling) => {
-        const next = tradeFurniture(life, adult, id, selling);
+      onClose={() => setPanel(undefined)} onTrade={dailyActions ? (id, mode) => {
+        const next = tradeFurniture(life, adult, id, mode);
         if (next !== life) save(next);
       } : undefined}/>}
     {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setHealthNoticeWeek(adult.week)}>
@@ -618,4 +621,18 @@ export function LifeGame() {
         : action.kind === "rent" ? "Location signée. Le nouveau loyer figure dans ton budget." : "Achat enregistré. Ton bien figure dans ta fiche personnage.");
     }}/>}
   </div>;
+}
+
+function LiveExpenseSummary({ life }: { life: Life }) {
+  const { charges, posted, trip } = previewExpenses(life);
+  const planned = trip ? [...charges, { label: "Vacances · à débiter au départ", amount: -tripTotal(trip) }] : charges;
+  const total = [...posted, ...planned].reduce((sum, entry) => sum - entry.amount, 0);
+  return <section aria-label="Résumé des dépenses du mois">
+    <h3>Dépenses du mois en cours · {money(total)}</h3>
+    <p className="hint">Le total réunit les dépenses déjà payées et celles estimées d’ici au prochain bilan.</p>
+    <dl className="game-budget">
+      {posted.map(({ label, amount }, index) => <div key={"posted-" + index}><dt>{label} · payé</dt><dd>{money(-amount)}</dd></div>)}
+      {planned.map(({ label, amount }, index) => <div key={"planned-" + index}><dt>{label} · à venir</dt><dd>{money(-amount)}</dd></div>)}
+    </dl>
+  </section>;
 }
