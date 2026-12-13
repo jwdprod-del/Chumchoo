@@ -532,3 +532,8 @@ body:has(.game-shell) .game-extra { display: none; }
 @keyframes training-jack-leg { 50% { transform: rotate(var(--end)); } }
 .training-sprite[data-paused="true"] i { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .training-sprite i { animation: none !important; } }
+
+.life-audio-settings { display: grid; gap: .45rem; margin-block: .8rem; }
+.life-audio-settings legend { padding-inline: .35rem; font-weight: 750; }
+.life-audio-settings label { display: flex; align-items: center; gap: .55rem; min-height: 2rem; cursor: pointer; }
+.life-audio-settings input { accent-color: #3a7157; }

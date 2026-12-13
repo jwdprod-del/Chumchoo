@@ -1,4 +1,5 @@
 "use client";
+import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
 import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
 import { GiftChoices, GiftImage } from "./life-gifts";
@@ -93,6 +94,7 @@ export function LifeGame() {
   const { value: tourSeen, ready: tourReady, save: saveTour } = useLocal(keys.lifeTour, false);
   const [tourStep, setTourStep] = useState<number>();
   const life = savedLife && startAtAdultAge(savedLife);
+  const audio = useLifeAudio(Boolean(life));
   const turnHeading = useRef<HTMLHeadingElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const focusTurn = useRef(false);
@@ -217,10 +219,12 @@ export function LifeGame() {
     const updated = takeWeek(life, index, input);
     const previousPartner = adult.social?.partner;
     const nextPartner = updated.adult?.social?.partner;
-    if (updated.adult?.week !== adult.week && nextPartner && nextPartner.status !== "separated"
+    const advanced = updated.adult !== undefined && updated.adult.week !== adult.week;
+    if (advanced && nextPartner && nextPartner.status !== "separated"
       && (!previousPartner || previousPartner.status === "separated" || nextPartner.person.seed !== previousPartner.person.seed)) {
       setCoupleCelebration(nextPartner.person.name);
-    }
+      audio.play("heart");
+    } else if (advanced) audio.play("confirm");
     save(updated);
   };
   const choose = (index: number) => {
@@ -250,6 +254,7 @@ export function LifeGame() {
     const after = adultState(next);
     const skipped = after.week - adult.week;
     if (!skipped) return;
+    audio.play("confirm");
     focusTurn.current = true;
     const closed = after.lastStatement?.month !== adult.lastStatement?.month;
     setBudgetMessage(skipped + " semaine" + (skipped > 1 ? "s tranquilles passées" : " tranquille passée") + "." + (closed ? " Le bilan du mois est prêt." : ""));
@@ -271,7 +276,12 @@ export function LifeGame() {
     save(restart);
   }
 
-  return <div className="game-shell">
+  function openTab(tab: "profile" | "budget" | "training" | "journal" | "tools") {
+    audio.play("tab");
+    setPanel(tab);
+  }
+
+  return <div className="game-shell" onClickCapture={audio.onGameInteraction}>
     {coupleCelebration && <div className="game-couple-pop" role="status">
       <span aria-hidden="true">♥</span><strong>En couple avec {coupleCelebration}</strong>
     </div>}
@@ -280,7 +290,7 @@ export function LifeGame() {
       <div className="game-top-content">
         <header className="game-hud">
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
-            aria-label={"Ouvrir le profil de " + life.name} onClick={() => setPanel("profile")}>
+            aria-label={"Ouvrir le profil de " + life.name} onClick={() => openTab("profile")}>
             <LifePortrait seed={life.seed} gender={gender}/><span><strong>{life.name}</strong>
               <small>{life.age} ans · {calendarMonthLabel(when.month)} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
           </button>
@@ -385,14 +395,19 @@ export function LifeGame() {
       </dialog>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
-      <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => setPanel("profile")}><span aria-hidden="true">◉</span>Profil</button>
-      <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => setPanel("budget")}><span aria-hidden="true">€</span>Budget</button>
-      <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => setPanel("training")}><span aria-hidden="true">✦</span>Compétences</button>
-      <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
-      <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
+      <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => openTab("profile")}><span aria-hidden="true">◉</span>Profil</button>
+      <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => openTab("budget")}><span aria-hidden="true">€</span>Budget</button>
+      <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => openTab("training")}><span aria-hidden="true">✦</span>Compétences</button>
+      <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => openTab("journal")}><span aria-hidden="true">≡</span>Journal</button>
+      <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => openTab("tools")}><span aria-hidden="true">⊞</span>Outils</button>
     </nav>
     {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape} decorative/>} title="Profil du personnage" onClose={() => setPanel(undefined)}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
+      <fieldset className="card life-audio-settings" disabled={!audio.ready}>
+        <legend>Audio du jeu</legend>
+        <label><input type="checkbox" checked={audio.music} onChange={event => audio.setMusic(event.target.checked)}/> Musique d’ambiance</label>
+        <label><input type="checkbox" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/> Effets sonores</label>
+      </fieldset>
       <SelfProfile person={life} country={life.countryCode}/>
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
       <dl className="game-budget">
@@ -608,6 +623,7 @@ export function LifeGame() {
         const next = changeVehicle(life, adult, id, financed);
         if (next === life) return;
         save(next);
+        audio.play("confirm");
         setBudgetMessage("Véhicule acheté. L’assurance et l’entretien entrent dans le budget.");
         setPanel(undefined);
       }} onExam={kind => {
@@ -683,7 +699,10 @@ export function LifeGame() {
       inventory={panel === "inventory"} onShop={dailyActions && panel === "inventory" ? () => setPanel("furniture") : undefined}
       onClose={() => setPanel(undefined)} onTrade={dailyActions ? (id, mode) => {
         const next = tradeFurniture(life, adult, id, mode);
-        if (next !== life) save(next);
+        if (next !== life) {
+          audio.play("confirm");
+          save(next);
+        }
       } : undefined}/>}
     {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setDismissedHealthNotice(marker)}>
       <p className="hint">Santé {needs.food}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Stress {adult.stress}/100</p>
