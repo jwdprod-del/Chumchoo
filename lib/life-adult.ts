@@ -1,3 +1,4 @@
+import { debtRescueDue } from "./life-debt-rescue";
 import { leaveWeek } from "./life-leave";
 import { insuranceMonth } from "./life-insurance";
 import { settleSavings } from "./life-savings";
@@ -44,6 +45,7 @@ export type { Trip } from "./life-holidays";
 export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[] };
 export type AdultLife = {
+  debtRescueUsed?: boolean;
   week: number;
   leaveUnits?: number;
   leaveThisMonth?: { paid: number; unpaid: number; deduction: number };
@@ -198,6 +200,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const state = adultState(resumed);
   const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: familyFor(resumed) };
   if (!life.opening && state.week === 0) life.opening = openingOf(life);
+  if (debtRescueDue(life.cash, state)) return savedLife;
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);
   const choice = event.options[option];
@@ -379,7 +382,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     adult.long.negativeMonths = cash < 0 ? expanded.negativeMonths + 1 : 0;
     adult.recentDeficits = recordDeficit(state, cash);
     adult.reserveMonths = cash >= savingsThreshold ? (state.reserveMonths ?? 0) + 1 : 0;
-    if (adult.long.negativeMonths >= 3 && cash <= debtLimit) {
+    if (adult.debtRescueUsed && adult.long.negativeMonths >= 3 && cash <= debtLimit) {
       adult.ended = "debt";
       adult.ending = "Perte du logement après plusieurs mois de déficit";
       note += " Le seuil de fin de partie est atteint.";
@@ -425,7 +428,7 @@ export function canAdvanceQuietly(life: Life, offer = situation(life)) {
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, state.week);
   const unreadStatement = state.lastStatement && state.lastStatement.month !== state.acknowledgedMonth;
   const needs = needsFor(state);
-  return !state.ended && life.age < lastAge && criticalGauges(needs, state.stress).length === 0 && life.well > 10 && !unreadStatement && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
+  return !state.ended && !debtRescueDue(life.cash, state) && life.age < lastAge && criticalGauges(needs, state.stress).length === 0 && life.well > 10 && !unreadStatement && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
 }
 
 export function advanceCustody(life: Life) {

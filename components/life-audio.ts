@@ -3,31 +3,43 @@
 import { useEffect, useRef } from "react";
 import { useLocal } from "./use-local";
 
-const clips = { tab: "onglet", confirm: "validation", heart: "coeur" } as const;
-type Sound = keyof typeof clips;
-const preferences = { music: false, effects: true };
+const tones = {
+  tab: [[0, .105, 76, .073]],
+  confirm: [[0, .14, 67, .079], [.075, .25, 72, .089]],
+  heart: [[0, .28, 72, .072], [.09, .29, 76, .065], [.19, .36, 79, .058],
+    [.31, .49, 84, .047], [.46, .42, 88, .028]],
+} as const;
+type Sound = keyof typeof tones;
+const preferences = { music: true, effects: true };
 
 export function useLifeAudio(active: boolean) {
   const { value, ready, save } = useLocal("chumchoo-life-audio-v1", preferences);
   const music = useRef<HTMLAudioElement>(null);
-  const effects = useRef(new Map<Sound, HTMLAudioElement>());
-  const current = useRef<HTMLAudioElement>(null);
+  const context = useRef<AudioContext>(null);
+  const effect = useRef<GainNode>(null);
   const resumeOnVisible = useRef(false);
 
-  useEffect(() => {
-    if (!active) return;
-    const tracks = effects.current;
-    for (const [sound, file] of Object.entries(clips)) {
-      const track = new Audio("/audio/" + file + ".mp3");
-      tracks.set(sound as Sound, track);
+  function startMusic() {
+    if (document.hidden) return;
+    if (!music.current) {
+      music.current = new Audio("/audio/premier-soir.mp3");
+      music.current.loop = true;
     }
+    if (music.current.paused) void music.current.play().catch(() => undefined);
+  }
 
+  useEffect(() => {
+    if (active && ready && value.music) startMusic();
+  }, [active, ready, value.music]);
+
+  useEffect(() => {
     function handleVisibility() {
       const track = music.current;
       if (document.hidden) {
         resumeOnVisible.current = Boolean(track && !track.paused);
         track?.pause();
-        current.current?.pause();
+        effect.current?.disconnect();
+        effect.current = null;
       } else if (resumeOnVisible.current) {
         resumeOnVisible.current = false;
         void track?.play().catch(() => undefined);
@@ -39,28 +51,31 @@ export function useLifeAudio(active: boolean) {
       document.removeEventListener("visibilitychange", handleVisibility);
       music.current?.pause();
       music.current = null;
-      current.current?.pause();
-      current.current = null;
+      effect.current?.disconnect();
+      effect.current = null;
+      void context.current?.close().catch(() => undefined);
+      context.current = null;
       resumeOnVisible.current = false;
-      tracks.clear();
     };
-  }, [active]);
+  }, []);
 
-  function startMusic() {
-    if (!active || document.hidden) return;
-    if (!music.current) {
-      music.current = new Audio("/audio/premier-soir.mp3");
-      music.current.loop = true;
+  function unlockEffects() {
+    if (!window.AudioContext) return;
+    try {
+      const player = context.current ?? (context.current = new AudioContext({ latencyHint: "interactive" }));
+      if (player.state !== "running") void player.resume().catch(() => undefined);
+      return player;
+    } catch {
+      return undefined;
     }
-    if (music.current.paused) void music.current.play().catch(() => undefined);
   }
 
   return {
-    ready,
-    music: value.music,
-    effects: value.effects,
-    onGameInteraction() {
-      if (ready && value.music) startMusic();
+    ready, music: value.music, effects: value.effects,
+    onGameInteraction(starting = false) {
+      if (!ready || (!active && !starting) || document.hidden) return;
+      if (value.music) startMusic();
+      if (value.effects) unlockEffects();
     },
     setMusic(enabled: boolean) {
       save({ ...value, music: enabled });
@@ -72,16 +87,34 @@ export function useLifeAudio(active: boolean) {
     },
     setEffects(enabled: boolean) {
       save({ ...value, effects: enabled });
-      if (!enabled) current.current?.pause();
+      if (enabled) unlockEffects();
+      else {
+        effect.current?.disconnect();
+        effect.current = null;
+      }
     },
     play(sound: Sound) {
       if (!active || !ready || !value.effects || document.hidden) return;
-      const track = effects.current.get(sound);
-      if (!track) return;
-      current.current?.pause();
-      current.current = track;
-      track.currentTime = 0;
-      void track.play().catch(() => undefined);
+      const player = unlockEffects();
+      if (!player) return;
+      effect.current?.disconnect();
+      const output = player.createGain();
+      effect.current = output;
+      output.connect(player.destination);
+      const now = player.currentTime;
+      for (const [offset, duration, pitch, volume] of tones[sound]) {
+        const oscillator = player.createOscillator();
+        const envelope = player.createGain();
+        const start = now + offset;
+        oscillator.type = sound === "heart" ? "sine" : "triangle";
+        oscillator.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
+        envelope.gain.setValueAtTime(0, start);
+        envelope.gain.linearRampToValueAtTime(volume, start + .008);
+        envelope.gain.exponentialRampToValueAtTime(.0001, start + duration);
+        oscillator.connect(envelope).connect(output);
+        oscillator.start(start);
+        oscillator.stop(start + duration);
+      }
     },
   };
 }

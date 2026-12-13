@@ -1,4 +1,5 @@
 "use client";
+import { debtRescueOffer, rescueRate, rescueLender, resolveDebtRescue } from "../lib/life-debt-rescue";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
 import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
@@ -138,6 +139,7 @@ export function LifeGame() {
   async function newGame() {
     if (starting.current) return;
     if (life && event && !window.confirm("Remplacer la partie en cours par une nouvelle vie ?")) return;
+    audio.onGameInteraction(true);
     starting.current = true;
     setPending(true);
     let origin: LifeOrigin | undefined;
@@ -184,17 +186,19 @@ export function LifeGame() {
   const justiceFile = adult.justice?.case;
   const trip = adult.trip;
   const vacationWeeks = trip?.returns === undefined ? trip && tripWeeks(trip) : trip.returns - adult.week;
-  const lottery = event?.id === "lottery-result" && dueLottery(life, adult);
+  const rescue = debtRescueOffer(life, adult);
+  const lottery = !rescue && event?.id === "lottery-result" && dueLottery(life, adult);
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && !propertyOpen && !careerOpen && !review && gossipOption === undefined && lotteryOption === undefined && !nameDialog;
   const mealAccess = dailyActions && long.care !== "residence";
   const critical = criticalGauges(needs, adult.stress);
   const marker = adult.week + ":" + critical.join(",");
   const resultEvent = event?.id === "license-result" || event?.id === "career-reply" ? event : undefined;
-  const showResult = noticesReady && resultEvent && resultWeek === adult.week;
-  const healthNotice = noticesReady && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
-  const contactBirthday = noticesReady && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
-  const birthdayNotice = noticesReady && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
+  const showRescue = noticesReady ? rescue : undefined;
+  const showResult = noticesReady && !rescue && resultEvent && resultWeek === adult.week;
+  const healthNotice = noticesReady && !rescue && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
+  const contactBirthday = noticesReady && !rescue && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
+  const birthdayNotice = noticesReady && !rescue && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
   const birthdayItems = birthdayNotice ? adult.birthdayReceived?.week === adult.week
     ? adult.birthdayReceived.gifts : birthdayGifts(life, adult) ?? [] : [];
   const closeBirthdayNotice = () => {
@@ -211,7 +215,7 @@ export function LifeGame() {
   if (adult.ended === "accident") ending = adult.ending ? adult.ending + "." : "Ton personnage est décédé dans un accident de la route.";
   if (adult?.ended === "life" || adult.ended === "adventure") ending = (adult.ending ?? "Fin de vie") + ".";
   if (adult?.ended === "debt") {
-    ending = "Après plusieurs mois à découvert et un solde d’au plus " + money(debtLimit) + ", ton personnage perd son logement. C’est le seuil de fin de partie de cette simulation.";
+    ending = adult.ending ?? "Après plusieurs mois à découvert et un solde d’au plus " + money(debtLimit) + ", ton personnage perd son logement. C’est le seuil de fin de partie de cette simulation.";
   }
   const commitChoice = (index: number, input?: string) => {
     focusTurn.current = true;
@@ -281,7 +285,7 @@ export function LifeGame() {
     setPanel(tab);
   }
 
-  return <div className="game-shell" onClickCapture={audio.onGameInteraction}>
+  return <div className="game-shell" onPointerDownCapture={() => audio.onGameInteraction()} onClickCapture={() => audio.onGameInteraction()}>
     {coupleCelebration && <div className="game-couple-pop" role="status">
       <span aria-hidden="true">♥</span><strong>En couple avec {coupleCelebration}</strong>
     </div>}
@@ -704,6 +708,23 @@ export function LifeGame() {
           save(next);
         }
       } : undefined}/>}
+    {showRescue && <WeekNotice title="Crédit d’urgence" mandatory>
+      <p>Ton solde est de <strong>{money(life.cash)}</strong>. {rescueLender} te propose un crédit exceptionnel qui efface ton découvert. Cette offre est disponible une seule fois par partie.</p>
+      <dl className="game-budget">
+        <div><dt>Montant emprunté</dt><dd>{money(showRescue.amount)}</dd></div>
+        <div><dt>Taux annuel simulé</dt><dd>{Math.round(rescueRate * 100)} %</dd></div>
+        <div><dt>Durée</dt><dd>{showRescue.terms.remaining} mois</dd></div>
+        <div><dt>Mensualité habituelle</dt><dd>{money(showRescue.terms.payment)}</dd></div>
+        <div><dt>Total à rembourser</dt><dd>{money(showRescue.total)}</dd></div>
+      </dl>
+      <div className="week-notice-actions">
+        <button type="button" className="button primary" onClick={() => {
+          audio.play("confirm");
+          save(resolveDebtRescue(life, adult, true));
+        }}>Accepter le crédit</button>
+        <button type="button" className="button outline" onClick={() => save(resolveDebtRescue(life, adult, false))}>Refuser et terminer la partie</button>
+      </div>
+    </WeekNotice>}
     {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setDismissedHealthNotice(marker)}>
       <p className="hint">Santé {needs.food}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Stress {adult.stress}/100</p>
       <RecoveryChoices needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} zones={critical}
