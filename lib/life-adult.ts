@@ -417,7 +417,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.conversation || event.birthdayNotice || missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
-    || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("forced-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
+    || event.id.startsWith("restaurant-night-") || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("forced-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
   ));
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),

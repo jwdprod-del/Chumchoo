@@ -339,7 +339,10 @@ export function LifeGame() {
           </details>}
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}/>}
           {event.id === commuteEventId && <button className="button primary" onClick={() => setPanel("commute")}>Choisir mon trajet</button>}
-          {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
+          {event.id === "transport-plan" && <div className="actions">
+            {(long.transport || long.commuteMode) && <button className="button outline game-market-link" onClick={() => setPanel("commute")}>Comparer les trajets</button>}
+            <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>
+          </div>}
           {(event.id === "holiday" || event.id === "holiday-start") && <button className="button outline game-market-link" onClick={() => setPanel("travel")}>Voir les offres de l’agence de voyages</button>}
           {event.id === "wardrobe" && <button className="button outline game-market-link" onClick={() => setPanel("clothing")}>Choisir mes vêtements en boutique</button>}
           {event.id === "install" && <button className="button outline game-market-link" onClick={() => setPanel("furniture")}>Ouvrir la boutique d’équipement</button>}

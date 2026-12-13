@@ -2,7 +2,7 @@ import { startCourtship } from "./life-courtship";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
 import { longState } from "./life-long";
-import { meetPerson, socialTemperament } from "./life-meetings";
+import { meetPerson, meetingPlace, meetingSource } from "./life-meetings";
 import { affinity, compatibleAttraction, hash, partnerSalary, personGender, reactToConflict, separatePartners, socialIdentity, socialState, spendTime,
   type ApproachKind, type Bond, type Person, type SocialState } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
@@ -66,15 +66,17 @@ function casualOptions(context: AdultContext, social: SocialState, person: Perso
 }
 
 export function casualMeeting(context: AdultContext) {
-  const { life, state, draw } = context;
+  const { life, state } = context;
   const social = socialState(state.social);
-  const { sociable, goesOut } = socialTemperament(life.seed);
-  if (state.week < 8 || social.affair || state.recent.includes("casual-meeting") || draw(84271) >= (goesOut ? sociable ? .085 : .052 : .005)) return;
+  const last = life.journal.find(entry => entry.eventId === "casual-meeting")?.week;
+  if (state.week < 6 || social.affair || social.courtship || state.recent.includes("casual-meeting")
+    || last !== undefined && state.week - last < 8) return;
   const person = meetPerson(context, social, 84273, "casual");
   if (!compatibleAttraction(life, person, life.countryCode, true)) return;
+  const place = meetingPlace(context, meetingSource(context));
   const decline = decide("Décliner la proposition", "Tu préfères en rester à la conversation.");
   return { ...event("casual-meeting", "Une rencontre sans engagement",
-    person.name + " te propose de coucher ensemble, sans vous mettre en couple. À toi de dire si ça te tente.",
+    "Vous avez fait connaissance " + place + ". " + person.name + " te propose de vous revoir pour une aventure sans engagement.",
     ...casualOptions(context, social, person, true, decline)), person };
 }
 
@@ -148,7 +150,7 @@ export function friendRomance(context: AdultContext) {
   const social = socialState(state.social);
   if (social.partner || social.courtship || state.recent.includes("friend-romance") || draw(84331) >= .055) return;
   const friend = social.friends.find(bond => availableApproaches(social, bond, state.week, false).includes("date")
-    && bond.strength >= 87 && !bond.romanceDeclined && !social.boundaries?.[bond.person.seed] && affinity(life.seed, bond.person.seed).score > 58
+    && compatibleAttraction(life, bond.person, life.countryCode) && bond.strength >= 87 && !bond.romanceDeclined && !social.boundaries?.[bond.person.seed] && affinity(life.seed, bond.person.seed).score > 58
     && hash(life.seed ^ bond.person.seed ^ 84319) % 100 < 45);
   if (!friend) return;
   const person = friend.person;

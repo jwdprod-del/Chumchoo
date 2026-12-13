@@ -6,7 +6,7 @@ import { pickOuting } from "./life-outings";
 import { coupleCrisis } from "./life-couple-crises";
 import { conflictEvent } from "./life-conflicts";
 import { reentryPenalty, riskyInvitation } from "./life-justice";
-import { affinity, beginBond, endPartner, friendLimit, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
+import { affinity, beginBond, compatibleAttraction, endPartner, friendLimit, hash, reactToConflict, socialState, spendTime, type Partner, type Person, type SocialState } from "./life-social";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type Friend = SocialState["friends"][number];
@@ -18,6 +18,7 @@ function meeting(context: AdultContext, social: SocialState, romantic: boolean) 
   const source = meetingSource(context);
   const local = !romantic && source !== "outing" ? localContact(context, social, source, 69371) : undefined;
   const person = local?.person ?? meetPerson(context, social, 69371, romantic);
+  if (romantic && !compatibleAttraction(context.life, person, context.life.countryCode)) return;
   const { week } = context.state;
   const afterPrison = reentryPenalty(context.state) > 0;
   const place = meetingPlace(context, source);
@@ -132,6 +133,31 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
     }), status === "married" ? divorce : split));
 }
 
+const relationshipScene = /^(romance|friend-romance|casual-meeting|courtship-.+|couple-.+|move-together|commitment|drama-intimacy|grief)$/u;
+
+export function relationshipOpportunity(context: AdultContext) {
+  const { life, state, draw } = context;
+  const social = socialState(state.social);
+  const partner = social.partner;
+  const { week } = state;
+  if (week < 3 || social.courtship || social.pendingApproach || social.pendingFlirt || social.affair) return;
+
+  const last = life.journal.find(entry => entry.eventId && relationshipScene.test(entry.eventId));
+  const gap = week - (last?.week ?? 0);
+  const { goesOut } = socialTemperament(life.seed);
+  if (gap < 3 || gap < (goesOut ? 6 : 8) && draw(84131) >= (goesOut ? .26 : .16)) return;
+
+  const inCouple = Boolean(partner && partner.status !== "separated");
+  const lastCasual = life.journal.find(entry => entry.eventId === "casual-meeting")?.week ?? 0;
+  if (last?.eventId !== "casual-meeting" && (week - lastCasual >= (inCouple ? 28 : 16) || draw(84133) < (inCouple ? .19 : .38))) {
+    const casual = casualMeeting(context);
+    if (casual) return casual;
+  }
+  if (partner && partner.status !== "separated") return coupleEvent(context, social, partner);
+  if (partner?.status === "separated") return casualMeeting(context);
+  return friendRomance(context) ?? meeting(context, social, true);
+}
+
 export function socialEvent(context: AdultContext) {
   const { state, draw } = context;
   const social = socialState(state.social);
@@ -140,11 +166,9 @@ export function socialEvent(context: AdultContext) {
   const { week, recent } = state;
   const { sociable, goesOut } = socialTemperament(context.life.seed);
   if (week === 1 && !friends.length && (sociable || draw(84131) < .45)) return meeting(context, social, false);
-  if (week === 3 && !partner && !social.courtship && goesOut) return meeting(context, social, true);
   if (partner?.status === "separated" && !recent.slice(0, 3).includes("divorce")) return coupleEvent(context, social, partner);
 
   const firstRecent = recent[0];
-  const canMeetPartner = !partner && !social.courtship && !recent.includes("romance");
   const canMeetFriend = friends.length < friendLimit && !recent.slice(0, 4).includes("friend-meeting")
     && (reentryPenalty(state) === 0 || draw(73711) < .32);
   const canGoOut = friends.length > 0 && !firstRecent?.startsWith("friend-outing");
@@ -152,10 +176,6 @@ export function socialEvent(context: AdultContext) {
     const risky = draw(7319) < .96 - context.life.ties / 125 + Math.max(0, -(state.karma ?? 0)) / 250 ? riskyInvitation(context, social, friends[0]) : undefined;
     if (risky) return risky;
   }
-  const establishedRomance = friendRomance(context);
-  if (establishedRomance) return establishedRomance;
-  const casual = casualMeeting(context);
-  if (casual) return casual;
   if (draw(9201) >= (partner || friends.length ? .38 : .16) + context.life.ties / 480 + (sociable ? .14 : 0) + (goesOut ? .06 : 0)) return;
 
   const conflict = conflictEvent(context, social);
@@ -163,7 +183,6 @@ export function socialEvent(context: AdultContext) {
 
   if (partner && partner.status !== "separated" && draw(9203) < 0.55 && firstRecent !== "couple-outing") return coupleEvent(context, social, partner);
   const activity = draw(9205);
-  if (canMeetPartner && activity < 0.45) return meeting(context, social, true);
   if (canMeetFriend && !friends.length && context.life.ties <= 24 && draw(73621) < .45) {
     const contact = meetPerson(context, social, 69371);
     return withPerson(contact, event("uncertain-contact", "Une proposition qui te met le doute",

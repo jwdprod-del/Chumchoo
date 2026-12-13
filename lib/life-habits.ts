@@ -49,42 +49,90 @@ export function habitScene(context: AdultContext, long: LongLife) {
       decide("Accepter", "Ton état se dégrade pour le reste de la soirée.", { sleep: -8, exertion: 8, well: -5, stress: 5,
         resolve: () => ({ long: recordHabit(long, "substances", week, 2) }) }));
   }
-  if (!recent.slice(0, 4).includes("restaurant-night") && draw(34061) < .11) {
-    const settings = [
-      closeFriend ? closeFriend + " t’invite au restaurant." : "Une connaissance t’invite au restaurant.",
-      "Après le repas, le groupe propose de prolonger la soirée dans un bar.",
-      "Quelqu’un fête son anniversaire. Une nouvelle tournée circule.",
-    ];
-    const arrivedByCar = long.transport?.kind === "car" && long.licenses?.includes("b");
-    return event("restaurant-night", "Une soirée qui se prolonge",
-      settings[Math.floor(draw(34063) * settings.length)] + (arrivedByCar ? " Tu es venu en voiture." : ""),
-      decide("Rester sobre et rentrer à mon rythme", "Tu passes un moment avec le groupe et rentres sobre.", { ties: 3 }),
-      pay("Prendre un verre et prévoir un retour accompagné", 15, "Tu partages un verre et prévois ton retour.", {
-        ties: 3, expense: "Sortie au restaurant · un verre", resolve: () => ({ long: recordHabit(long, "alcohol", week, 1) }),
-      }),
-      pay("Enchaîner les verres puis rentrer accompagné", 39, "Tu rentres ivre et la soirée pèse sur ton budget.", {
-        expense: "Sortie au restaurant · plusieurs verres", well: -4, resolve: () => ({ long: recordHabit(long, "alcohol", week, 3) }),
-      }),
-      ...(arrivedByCar ? [pay("Boire puis reprendre le volant", 22, "Tu as pris un risque grave au retour.", {
-        karma: -9, risk: "Risque d’accident",
-        resolve: () => {
-          const outcome = draw(817);
-          const effect = { long: recordHabit(long, "alcohol", week, 3) };
-          if (outcome < .06) return { ...effect, ended: "accident" as const, note: "Ton personnage est décédé dans un accident de la route.", well: -25 };
-          if (outcome < .30) return { ...effect, cost: 460, label: "Soirée et frais après l’accident", note: "Un accident a interrompu le trajet. Tu dois gérer les frais et prendre du temps pour récupérer.", well: -18 };
-          return { ...effect, note: "Tu es rentré cette fois. Conduire après avoir bu a exposé ton personnage et les autres à un danger." };
-        },
+  const last = context.life.journal.find(entry => isDrinkScene(entry.eventId) || isSmokeScene(entry.eventId));
+  if (last?.week !== undefined && week - last.week < 4) return;
+
+  if (!recent.some(isDrinkScene) && draw(34061) < .10) return drinkScene(context, long, closeFriend);
+  if (!recent.some(isSmokeScene) && draw(34067) < .08) return smokeScene(context, long);
+}
+
+const isDrinkScene = (id?: string) => id === "restaurant-night" || Boolean(id?.startsWith("restaurant-night-"));
+const isSmokeScene = (id?: string) => id === "smoke-break" || Boolean(id?.startsWith("smoke-break-"));
+
+const drinkScenes = [
+  { id: "birthday", title: "Un toast pour l’anniversaire", story: "Le gâteau arrive. On sort de quoi trinquer et la personne qui fête son anniversaire te tend un verre.",
+    soft: "Trinquer au jus de pomme", moderate: "Prendre une coupe pour le toast", more: "Rejoindre la tournée suivante", price: 4, extra: 13, out: false },
+  { id: "concert", title: "La buvette du concert", story: "À l’entracte, les gens avec qui tu es venu partent à la buvette. Le concert reprend bientôt.",
+    soft: "Prendre un soda et retrouver ma place", moderate: "Commander une bière à l’entracte", more: "Payer une tournée à la buvette", price: 7, extra: 26, out: true },
+  { id: "afterwork", title: "Un pot après le boulot", story: "L’équipe fête la fin d’un projet. Deux collègues s’attardent au comptoir pendant que d’autres se préparent à rentrer.",
+    soft: "Prendre un tonic puis rentrer", moderate: "Rester pour un verre", more: "Prolonger avec quelques verres", price: 8, extra: 24, out: true, work: true },
+  { id: "game", title: "Un match sur le canapé", story: "Au moment du coup d’envoi, quelqu’un ouvre le frigo et demande qui veut une boisson.",
+    soft: "Me servir une limonade", moderate: "Prendre une bière pendant le match", more: "Reprendre une bière à chaque mi-temps", price: 3, extra: 10, out: false },
+  { id: "picnic", title: "L’apéro au coucher du soleil", story: "On partage des chips et des olives en regardant le soleil descendre. Une bouteille passe de main en main.",
+    soft: "Partager les olives avec de l’eau pétillante", moderate: "Goûter un verre et passer à l’eau", more: "Me resservir jusqu’à la fin de l’apéro", price: 2, extra: 9, out: false },
+  { id: "restaurant", title: "Une bouteille pour la table ?", story: "Le repas touche à sa fin et quelqu’un suggère de commander une bouteille à partager.",
+    soft: "Garder de la place pour le dessert", moderate: "Partager un verre puis prendre de l’eau", more: "Participer à la bouteille et au digestif", price: 12, extra: 32, out: true },
+  { id: "karaoke", title: "Le bar du karaoké", story: "Ton morceau est dans la file. Le groupe propose une commande avant que le micro arrive.",
+    soft: "Commander un cocktail sans alcool", moderate: "Prendre un seul verre avant de chanter", more: "Participer à deux tournées", price: 10, extra: 29, out: true },
+  { id: "housewarming", title: "La crémaillère", story: "Entre deux cartons, on te fait visiter l’appartement. Dans la cuisine, on te demande ce que tu veux boire.",
+    soft: "Donner un coup de main avec un verre d’eau", moderate: "Accepter le verre de bienvenue", more: "Rester jusqu’à la dernière tournée", price: 3, extra: 13, out: false },
+];
+
+const smokeScenes = [
+  { id: "stop", title: "À l’arrêt de bus", story: "Le bus a du retard. Quelqu’un sort un paquet et te demande si tu en veux une.", decline: "Décliner et marcher jusqu’au prochain arrêt", note: "Tu prends l’air en marchant pendant l’attente.", accept: "Accepter pendant l’attente", exertion: 2 },
+  { id: "balcony", title: "Un balcon au calme", story: "Tu sors quelques minutes du bruit de la fête. Une connaissance te propose de fumer.", decline: "Rentrer choisir le prochain morceau", note: "Tu retournes à l’intérieur et relances la soirée.", accept: "Fumer sur le balcon", well: 2 },
+  { id: "work", title: "Cinq minutes entre collègues", story: "On profite d’une pause entre deux tâches. Une personne de l’équipe te tend son paquet.", decline: "Proposer à l’équipe une pause café", note: "Vous faites la pause ensemble autour d’un café.", accept: "Accepter la cigarette du collègue", ties: 2, work: true },
+  { id: "concert", title: "Dehors pendant l’entracte", story: "Devant la salle, des gens prennent l’air. Une personne du groupe te propose une cigarette.", decline: "Refuser et profiter du calme dehors", note: "Tu prends quelques minutes pour respirer avant de retourner dans la salle.", accept: "Accepter avant la reprise", stress: -2 },
+  { id: "dinner", title: "Après le repas", story: "Ton groupe débarrasse la table. Quelqu’un ouvre la fenêtre et te propose une cigarette.", decline: "Rester finir de débarrasser", note: "Tu donnes un coup de main et la discussion reprend autour de la table.", accept: "Rejoindre la pause cigarette", ties: 3 },
+  { id: "park", title: "Sur un banc du quartier", story: "Tu fais une halte pendant ta balade. La personne avec qui tu discutes te propose une cigarette.", decline: "Proposer de continuer la balade", note: "Vous poursuivez la conversation en marchant.", accept: "Fumer avant de repartir", exertion: 2 },
+  { id: "terrace", title: "Un café en terrasse", story: "Les cafés arrivent. Une connaissance t’invite à fumer avec elle avant de partir.", decline: "Rester à table et finir mon café", note: "Tu gardes ce moment pour toi et termines ton café.", accept: "Partager la pause en terrasse", well: 2 },
+  { id: "break", title: "Le stand de la brocante", story: "Le stand ferme bientôt. La personne qui le tient te propose une cigarette pendant le rangement.", decline: "Refuser et aider à rentrer les cartons", note: "Tu lui donnes un coup de main. Vous finissez plus tôt.", accept: "Accepter avant le rangement", ties: 3 },
+];
+
+function selectScene<T extends { id: string; work?: boolean }>(context: AdultContext, scenes: readonly T[], prefix: string, draw: number) {
+  const working = context.state.work.status === "working" && context.life.age < 65;
+  const eligible = scenes.filter(scene => !scene.work || working);
+  const recent = context.life.journal.filter(entry => entry.eventId?.startsWith(prefix + "-")).slice(0, 4);
+  const fresh = eligible.filter(scene => !recent.some(entry => entry.eventId === prefix + "-" + scene.id));
+  const pool = fresh.length ? fresh : eligible;
+  return pool[Math.floor(draw * pool.length)];
+}
+
+function drinkScene(context: AdultContext, long: LongLife, closeFriend?: string) {
+  const { state, draw } = context;
+  const scene = selectScene(context, drinkScenes, "restaurant-night", draw(34063));
+  const arrivedByCar = scene.out && long.transport?.kind === "car" && long.licenses?.includes("b");
+  return event("restaurant-night-" + scene.id, scene.title,
+    (closeFriend && scene.id === "restaurant" ? closeFriend + " t’invite au restaurant. " : "") + scene.story
+      + (arrivedByCar ? " Tu es venu en voiture." : ""),
+    decide(scene.soft, "Tu restes sobre et prends part au moment à ta façon.", { ties: 3 }),
+    pay(scene.moderate + (arrivedByCar ? " et prévoir un retour accompagné" : ""), scene.price, "Tu prends un verre et t’arrêtes là.", {
+      ties: 3, expense: "Sortie · un verre", resolve: () => ({ long: recordHabit(long, "alcohol", state.week, 1) }),
+    }),
+    pay(scene.more + (arrivedByCar ? " puis rentrer accompagné" : ""), scene.extra, "La dépense monte et la soirée te laisse fatigué.", {
+      expense: "Sortie · plusieurs verres", well: -4, resolve: () => ({ long: recordHabit(long, "alcohol", state.week, 3) }),
+    }),
+    ...(arrivedByCar ? [pay("Boire puis reprendre le volant", scene.price + 7, "Tu prends un risque grave au retour.", {
+      karma: -9, risk: "Risque d’accident",
+      resolve: () => {
+        const outcome = draw(817);
+        const effect = { long: recordHabit(long, "alcohol", state.week, 3) };
+        if (outcome < .06) return { ...effect, ended: "accident" as const, note: "Ton personnage est décédé dans un accident de la route.", well: -25 };
+        if (outcome < .30) return { ...effect, cost: 460, label: "Soirée et frais après l’accident", note: "Un accident a interrompu le trajet. Tu dois gérer les frais et prendre du temps pour récupérer.", well: -18 };
+        return { ...effect, note: "Tu es rentré cette fois. Conduire après avoir bu a exposé ton personnage et les autres à un danger." };
+      },
+    })] : []));
+}
+
+function smokeScene(context: AdultContext, long: LongLife) {
+  const scene = selectScene(context, smokeScenes, "smoke-break", context.draw(34071));
+  return event("smoke-break-" + scene.id, scene.title, scene.story,
+    decide(scene.decline, scene.note, { ties: scene.ties, well: scene.well, stress: scene.stress, exertion: scene.exertion }),
+    decide(scene.accept, "Tu acceptes la cigarette. Cette décision compte dans les habitudes du personnage.", {
+      resolve: () => ({ long: recordHabit(long, "tobacco", context.state.week, 2) }),
+    }),
+    ...((long.tobacco ?? 0) >= 1 && (scene.id === "stop" || scene.id === "terrace")
+      ? [pay("Acheter un paquet pour la semaine", 12, "La dépense apparaît au bilan.", {
+        expense: "Achat de tabac", resolve: () => ({ long: recordHabit(long, "tobacco", context.state.week, 3) }),
       })] : []));
-  }
-  if (!recent.slice(0, 4).includes("smoke-break") && draw(34067) < .09) {
-    const working = state.work.status === "working" && context.life.age < 65;
-    return event("smoke-break", working ? "La pause devant le bâtiment" : "Un moment en terrasse",
-      (working ? "Pendant une pause, une personne avec qui tu travailles sort prendre l’air."
-        : "Une personne de ton entourage prend l’air après le café.") + " Elle te propose une cigarette.",
-      decide("Refuser et rester discuter", "Vous continuez à parler pendant la pause.", { ties: 2 }),
-      decide("Accepter une cigarette", "Tu fumes pendant la pause.", { resolve: () => ({ long: recordHabit(long, "tobacco", week, 2) }) }),
-      pay("Acheter un paquet pour la semaine", 12, "La dépense est inscrite dans le bilan.", {
-        expense: "Achat de tabac", resolve: () => ({ long: recordHabit(long, "tobacco", week, 3) }),
-      }));
-  }
 }

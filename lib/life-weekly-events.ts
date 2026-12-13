@@ -38,7 +38,7 @@ import type { AdultLife, Pet } from "./life-adult";
 import { fantasyPets, isFantasyPet, ordinaryPetKinds, petCatalog, petFarewellCost } from "./life-pets";
 import { fantasyPetGift } from "./life-fantasy-pets";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
-import { socialEvent } from "./life-social-events";
+import { relationshipOpportunity, socialEvent } from "./life-social-events";
 
 const pass = decide("Garder mon argent", "Tu reportes la dépense et gardes de la marge pour la fin du mois.");
 type Desire = [id: string, title: string, story: string, item: string, cost: number, cheaper: string, alternative: number];
@@ -224,6 +224,12 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (interrupt) return interrupt;
   const date = courtshipEvent(context);
   if (date) return date;
+  if (state.social?.pendingFlirt || state.social?.affair && state.social.affair.due <= week) {
+    const revelation = socialStory(context);
+    if (revelation) return revelation;
+  }
+  const relationshipOffer = relationshipOpportunity(context);
+  if (relationshipOffer) return relationshipOffer;
   if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {
     return mentalHealth({ ...state, health: state.health === "support" ? "support" : "stable" });
   }
