@@ -4,8 +4,8 @@ import { genderLabels } from "../lib/life-identity";
 import { courtshipLength } from "../lib/life-courtship";
 import { approachLabels, availableApproaches } from "../lib/life-approaches";
 import { socialTemperament } from "../lib/life-meetings";
-import { ageAtWeek, birthDateFor, birthdayLabel } from "../lib/life-calendar";
-import { friendBirthday } from "../lib/life-relatives";
+import { ageAtWeek, birthdayLabel } from "../lib/life-calendar";
+import { friendBirthday, personBirthday } from "../lib/life-relatives";
 import { adultPortrait, affinity, personGender, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { euros } from "./use-local";
 
@@ -47,17 +47,14 @@ export function SelfProfile({ person, country }: { person: Person; country?: str
 
 export function EncounterProfile({ person, playerSeed, week, social, country }: { person: Person; playerSeed: number; week: number; social?: SocialState; country?: string }) {
   const match = social?.partner?.person.seed === person.seed ? social.partner : social?.friends.find(friend => friend.person.seed === person.seed);
-  const age = match ? ageAtWeek(friendBirthday(match), week) : contactAge(person, week);
+  const birth = match ? friendBirthday(match) : personBirthday(person, week);
+  const age = ageAtWeek(birth, week);
   const { sign, temperament } = persona(person.seed);
   return <NpcCard className="social-encounter" name={person.name} label={"Fiche de " + person.name}
     portrait={<ContactPortrait person={person} country={country}/>} subtitle={age + " ans · " + sign + " · " + temperament}>
     <ProfileFacts profile={person} playerSeed={playerSeed} age={age} country={country}/>
+    <p className="hint">Anniversaire · {birthdayLabel(birth)}</p>
   </NpcCard>;
-}
-
-function contactAge(person: Person, week: number) {
-  const { age } = socialIdentity(person.seed, person.meetingAge);
-  return person.metWeek === undefined ? age : ageAtWeek(birthDateFor(person.seed, age, person.metWeek), week);
 }
 
 function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach, onOuting, country }: {
@@ -112,7 +109,8 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, co
         : courtship ? <NpcCard className="social-slot" name={courtship.person.name}
           portrait={<ContactPortrait person={courtship.person} country={country}/>}
           subtitle={"Flirt en cours · " + courtship.steps + "/" + courtshipLength + " rendez-vous"}>
-          <ProfileFacts profile={courtship.person} playerSeed={playerSeed} age={contactAge(courtship.person, week)} country={country}/>
+          <ProfileFacts profile={courtship.person} playerSeed={playerSeed} age={ageAtWeek(personBirthday(courtship.person), week)} country={country}/>
+          <p className="hint">Anniversaire · {birthdayLabel(personBirthday(courtship.person))}</p>
         </NpcCard> : <EmptySlot label="Sans partenaire"/>}
     </section>
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
@@ -126,7 +124,8 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, co
       <h4>Voisinage et travail</h4>
       <div className="social-slots">{acquaintances?.map(({ person, source }) => <NpcCard className="social-slot" name={person.name} key={person.seed}
         portrait={<ContactPortrait person={person} country={country}/>} subtitle={source === "work" ? "Collègue" : "Voisinage"}>
-        <ProfileFacts profile={person} playerSeed={playerSeed} age={contactAge(person, week)} country={country}/>
+        <ProfileFacts profile={person} playerSeed={playerSeed} age={ageAtWeek(personBirthday(person), week)} country={country}/>
+        <p className="hint">Anniversaire · {birthdayLabel(personBirthday(person))}</p>
       </NpcCard>)}</div>
     </section>}
     {history.length > 0 && <details className="social-history">

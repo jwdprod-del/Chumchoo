@@ -20,6 +20,11 @@ function gameYear(week: number) {
   return firstYear + Math.floor(week / weeksPerYear);
 }
 
+export function birthDateAtWeek(week: number): BirthDate {
+  const withinYear = week % weeksPerYear;
+  return { year: gameYear(week), month: Math.floor(withinYear / weeksPerMonth) + 1, day: 1 + withinYear % weeksPerMonth * 7 };
+}
+
 export function birthDateFor(seed: number, age: number, week = 0): BirthDate {
   const signs = Object.keys(signStarts);
   const index = signs.indexOf(persona(seed).sign);
@@ -44,6 +49,11 @@ export function isBirthdayWeek(date: BirthDate, week: number) {
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
 export function birthdayLabel(date: BirthDate) {
   return dateFormat.format(Date.UTC(date.year, date.month - 1, date.day));
+}
+
+const anniversaryFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
+export function birthdayDayLabel(date: BirthDate) {
+  return anniversaryFormat.format(Date.UTC(date.year, date.month - 1, date.day));
 }
 
 const calendarMonth = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });

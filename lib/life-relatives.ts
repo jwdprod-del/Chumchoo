@@ -1,19 +1,57 @@
+import type { AdultLife } from "./life-adult";
+import type { Life } from "./life-game";
 import { gifts } from "./life-gifts";
-import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerYear } from "./life-calendar";
+import { ageAtWeek, birthDateAtWeek, birthDateFor, birthdayWeek, isBirthdayWeek, weeksPerMonth, weeksPerYear, type BirthDate } from "./life-calendar";
 import { familyFor, type Parent } from "./life-family";
-import { hash, hobbiesFor, socialIdentity, socialState, spendTime, type Bond } from "./life-social";
+import { hash, hobbiesFor, socialIdentity, socialState, spendTime, type Bond, type Person } from "./life-social";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
-export function friendBirthday(friend: Bond) {
-  return birthDateFor(friend.person.seed, socialIdentity(friend.person.seed, friend.person.meetingAge).age, friend.person.metWeek ?? friend.since);
+export function personBirthday(person: Person, fallbackWeek = 0) {
+  return birthDateFor(person.seed, socialIdentity(person.seed, person.meetingAge).age, person.metWeek ?? fallbackWeek);
 }
 
-function parentBirthday(parent: Parent, seed: number) {
+export function friendBirthday(friend: Bond) {
+  return personBirthday(friend.person, friend.since);
+}
+
+export function parentBirthday(parent: Parent, seed: number) {
   return birthDateFor(seed ^ Math.imul(parent.portrait + 1, 77003), 39 + hash(seed ^ parent.portrait) % 17);
 }
 
 export function parentAge(parent: Parent, seed: number, week: number) {
   return ageAtWeek(parentBirthday(parent, seed), parent.deathWeek ?? week);
+}
+
+type Birthday = { id: string; name: string; relation: string; birth: BirthDate };
+
+export function upcomingBirthdays(life: Life, state: AdultLife) {
+  const { parents, siblings } = familyFor(life).background;
+  const { friends, partner, courtship, acquaintances } = socialState(state.social);
+  const family: Birthday[] = [
+    ...parents.filter(parent => !parent.deceased && parent.deathWeek === undefined).map(parent => ({
+      id: "parent-" + parent.portrait, name: parent.name, relation: parent.role === "mother" ? "Mère" : "Père", birth: parentBirthday(parent, life.seed),
+    })),
+    ...siblings.map((sibling, index) => ({
+      id: "sibling-" + index, name: sibling.name, relation: sibling.role === "sister" ? "Sœur" : "Frère", birth: sibling.birthDate,
+    })),
+    ...(state.long?.children ?? []).map((child, index) => ({
+      id: "child-" + index, name: child.name, relation: "Enfant", birth: birthDateAtWeek(child.born),
+    })),
+  ];
+  const people = new Map<number, Birthday>();
+  const add = (person: Person, relation: string, birth: BirthDate) => {
+    if (!people.has(person.seed)) people.set(person.seed, { id: "person-" + person.seed, name: person.name, relation, birth });
+  };
+  if (partner && partner.status !== "separated") add(partner.person, "Partenaire", friendBirthday(partner));
+  for (const friend of friends) add(friend.person, "Amitié", friendBirthday(friend));
+  if (courtship) add(courtship.person, "Flirt", personBirthday(courtship.person));
+  for (const { person, source } of acquaintances ?? []) add(person, source === "work" ? "Collègue" : "Voisinage", personBirthday(person));
+
+  return [...family, ...people.values()].map(item => {
+    const until = (birthdayWeek(item.birth) - state.week % weeksPerYear + weeksPerYear) % weeksPerYear;
+    const week = state.week + until;
+    return { ...item, until, month: Math.floor(week / weeksPerMonth) + 1 };
+  }).sort((a, b) => a.until - b.until || a.birth.day - b.birth.day || a.name.localeCompare(b.name, "fr"));
 }
 
 export function relativeEvent(context: AdultContext) {

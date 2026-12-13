@@ -7,6 +7,7 @@ import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
 import { travelRestricted } from "../lib/life-justice";
 import { PlayerConnections } from "./player-connections";
+import { LifeBirthdays } from "./life-birthdays";
 import { MealPlanner } from "./life-meals";
 import { saveFoodPlan } from "../lib/life-meals";
 import { foodBudget } from "../lib/life-expenses";
@@ -109,7 +110,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [panel, setPanel] = useState<"profile" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance">();
+  const [panel, setPanel] = useState<"profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -388,6 +389,7 @@ export function LifeGame() {
         <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
         <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
       </dl>
+      <button className="button outline" type="button" aria-haspopup="dialog" onClick={() => setPanel("birthdays")}>Calendrier des anniversaires</button>
       <LifeFamily life={life} week={adult.week}/>
       <div className="game-meter">
         <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
@@ -463,6 +465,7 @@ export function LifeGame() {
         if (next !== life) { save(next); setPanel(undefined); }
       } : undefined}/>
     </GamePanel>}
+    {panel === "birthdays" && <LifeBirthdays life={life} state={adult} onClose={() => setPanel("profile")}/>}
     {panel === "budget" && <GamePanel title="Budget du foyer" onClose={() => setPanel(undefined)}>
       {detained && <p>Le compte est gelé pendant la détention. Les dépenses et revenus reprennent après la sortie.</p>}
       <dl className="game-budget">

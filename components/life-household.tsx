@@ -9,7 +9,7 @@ import { LifePortrait } from "./life-portrait";
 import { habitLabel } from "../lib/life-habits";
 import type { AdultLife, Pet } from "../lib/life-adult";
 import { fantasyPets, isFantasyPet, petCatalog, petTimeline } from "../lib/life-pets";
-import { weeksPerYear } from "../lib/life-calendar";
+import { birthDateAtWeek, birthdayLabel, weeksPerYear } from "../lib/life-calendar";
 import { childAge, physique, transportPlans, type Child, type LongLife } from "../lib/life-long";
 import { hash } from "../lib/life-social";
 import { LifeFamilyPhoto } from "./life-family-photo";
@@ -52,6 +52,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
         return <NpcCard key={child.born} className="social-slot" name={child.name}
           portrait={portrait} subtitle={age === 0 ? "Bébé" : age + " ans"}>
           <div className="social-slot-body">
+            <p className="hint">Anniversaire · {birthdayLabel(birthDateAtWeek(child.born))}</p>
             {child.otherParent && <p className="hint">Autre parent · {child.otherParent}</p>}
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
             {level && <p className="hint">{level} · {child.privateSchool ? "École privée" : "École publique"}</p>}
