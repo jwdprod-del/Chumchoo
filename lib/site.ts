@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_ENV === "production" ? "https://www.chumchoo.fr" : undefined);
 export const siteUrl = configuredUrl ? new URL(configuredUrl) : undefined;
 export const publicSearch = Boolean(siteUrl) && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === "production");
-export const contactEmail = process.env.CHUMCHOO_CONTACT_EMAIL;
+export const contactEmail = "support@chumchoo.fr";
 export const description = "Chumchoo, simulateur de vie gratuit en français. Joue dans ton navigateur, sans compte, ou teste ton propre budget et ton premier logement.";
 export const gameDescription = "Joue gratuitement en ligne, sans compte. Crée un personnage et gère son travail, son budget, ses relations et ses aventures, semaine après semaine.";
 export const navigation = [
