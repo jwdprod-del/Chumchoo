@@ -52,7 +52,7 @@ export type WeeklyChoice = ChoiceImpact & {
   dialoguePrompt?: boolean;
   resolve?: (context: AdultContext, input: string) => Effects;
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string }[] };
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string; giftId: number }[] };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };

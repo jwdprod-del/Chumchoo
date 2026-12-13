@@ -10,7 +10,7 @@ export function SiteSearchSchema({ game = false }: { game?: boolean }) {
     name: "Chumchoo", alternateName: "Jouer une autre vie", url, description: gameDescription, inLanguage: language,
     genre: "Simulation de vie", gamePlatform: "Navigateur web", applicationCategory: "GameApplication",
     operatingSystem: "Navigateur web sur ordinateur, mobile et tablette", isAccessibleForFree: true,
-    image: new URL("/images/chumchoo-motel.webp", siteUrl).href, isPartOf: { "@id": website },
+    image: new URL("/images/pixel/chumchoo-motel.webp", siteUrl).href, isPartOf: { "@id": website },
     offers: { "@type": "Offer", price: 0, priceCurrency: "EUR", url },
   } : {
     "@context": "https://schema.org", "@type": "WebSite", "@id": website, url, name: "Chumchoo",

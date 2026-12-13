@@ -8,7 +8,7 @@ import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-ph
 import { travelRestricted } from "../lib/life-justice";
 import { PlayerConnections } from "./player-connections";
 import { MealPlanner } from "./life-meals";
-import { saveMeals } from "../lib/life-meals";
+import { saveFoodPlan } from "../lib/life-meals";
 import { foodBudget } from "../lib/life-expenses";
 import { calendarMonthLabel } from "../lib/life-calendar";
 import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
@@ -187,10 +187,8 @@ export function LifeGame() {
   const resultEvent = event?.id === "license-result" || event?.id === "career-reply" ? event : undefined;
   const showResult = noticesReady && resultEvent && resultWeek === adult.week;
   const healthNotice = noticesReady && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
-  const mealPrompt = noticesReady && !healthNotice && !showResult && mealAccess && statement?.month === when.month - 1
-    && adult.mealPlan?.month !== when.month && adult.mealPromptMonth !== when.month;
-  const contactBirthday = noticesReady && !showResult && !mealPrompt && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
-  const birthdayNotice = noticesReady && !showResult && !mealPrompt && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
+  const contactBirthday = noticesReady && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
+  const birthdayNotice = noticesReady && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
   const last = life.journal.find(entry => entry.week !== undefined);
   const memory = event?.memory;
   const rememberedChoice = memory && life.journal.find(entry => entry.week === memory.week && entry.event === memory.title);
@@ -378,10 +376,11 @@ export function LifeGame() {
     <nav className="game-dock" aria-label="Commandes de jeu">
       <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => setPanel("profile")}><span aria-hidden="true">◉</span>Profil</button>
       <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => setPanel("budget")}><span aria-hidden="true">€</span>Budget</button>
+      <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => setPanel("training")}><span aria-hidden="true">✦</span>Compétences</button>
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => setPanel("journal")}><span aria-hidden="true">≡</span>Journal</button>
       <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => setPanel("tools")}><span aria-hidden="true">⊞</span>Outils</button>
     </nav>
-    {panel === "profile" && <GamePanel title="Profil du personnage" onClose={() => setPanel(undefined)}>
+    {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape} decorative/>} title="Profil du personnage" onClose={() => setPanel(undefined)}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <SelfProfile person={life} country={life.countryCode}/>
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
@@ -500,6 +499,7 @@ export function LifeGame() {
       <div className="actions">
         {dailyActions && <button className="button outline" disabled={pending} onClick={() => { setPanel(undefined); setReview(true); }}>Réviser mes dépenses</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("loans")}>Emprunter à un proche</button>}
+        {mealAccess && <button className="button outline" onClick={() => setPanel("meals")}>Courses et repas</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("insurance")}>Assurances et épargne</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("banks")}>Demander un crédit à la banque</button>}
         {statement && <button className="button outline" onClick={() => { setPanel(undefined); setReplayStatement(true); }}>Revoir le dernier bilan</button>}
@@ -551,7 +551,7 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => setPanel("hobbies")}>Loisirs et abonnements</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("sports")}>Boutique sportive</button>}
         {dailyActions && adult.week > 0 && !adult.investigation && trip?.returns === undefined && <button className="button outline" onClick={() => setPanel("adventures")}>Espace aventures</button>}
-        {mealAccess && <button className="button outline" onClick={() => setPanel("meals")}>Menus et liste des courses</button>}
+        {mealAccess && <button className="button outline" onClick={() => setPanel("meals")}>Courses et repas</button>}
         <Link className="button outline" href="/scenarios">Scénarios courts</Link>
         <Link className="button outline" href="/faq#mini-jeux">Aide sur le jeu et les mini-jeux</Link>
       </div>
@@ -697,16 +697,13 @@ export function LifeGame() {
       setReplayStatement(false);
       if (unreadStatement) save({ ...life, adult: { ...adult, acknowledgedMonth: statement.month } });
     }}/>}
-    {(panel === "meals" || mealPrompt) && <MealPlanner key={when.month} month={calendarMonthLabel(when.month)}
-      target={foodBudget(life)} savedTotal={adult.mealPlan?.month === when.month ? adult.mealPlan.total : undefined} saved={adult.mealPlan?.month === when.month ? adult.mealPlan.menus : undefined}
-      onSave={menus => {
-        const planned = saveMeals(life, adult, menus);
-        if (planned !== life) { save(planned); setPanel(undefined); }
+    {panel === "meals" && <MealPlanner state={adult} target={foodBudget(life)}
+      onSave={(style, months) => {
+        const planned = saveFoodPlan(life, adult, style, months, foodBudget(life));
+        if (planned !== life) { save(planned); setPanel("budget"); }
       }}
-      onClose={() => {
-        if (mealPrompt) save({ ...life, adult: { ...adult, mealPromptMonth: when.month } });
-        setPanel(undefined);
-      }}/>}
+      onCancelPlan={() => { save({ ...life, adult: { ...adult, foodPlan: undefined } }); setPanel("budget"); }}
+      onClose={() => setPanel(undefined)}/>}
     {careerOpen && <CareerCenter life={life} onClose={() => setCareerOpen(false)} onSave={(changed, message) => {
       save(changed);
       setBudgetMessage(message);

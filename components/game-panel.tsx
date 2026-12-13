@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
-export function GamePanel({ title, children, onClose, paged }: { title: string; children: ReactNode; onClose: () => void; paged?: boolean }) {
+export function GamePanel({ title, children, onClose, paged, backdrop }: { title: string; children: ReactNode; onClose: () => void; paged?: boolean; backdrop?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -10,7 +10,8 @@ export function GamePanel({ title, children, onClose, paged }: { title: string; 
     if (element && !element.open) element.showModal();
   }, []);
 
-  return <dialog ref={dialog} className={paged ? "game-panel game-panel-paged" : "game-panel"} aria-labelledby={titleId} onClose={onClose}>
+  return <dialog ref={dialog} className={"game-panel" + (paged ? " game-panel-paged" : "") + (backdrop ? " game-panel-with-scene" : "")} aria-labelledby={titleId} onClose={onClose}>
+    {backdrop && <div className="game-panel-scene" aria-hidden="true">{backdrop}</div>}
     <header className="game-panel-header">
       <h2 id={titleId}>{title}</h2>
       <button type="button" className="button outline" onClick={() => dialog.current?.close()}>Fermer</button>

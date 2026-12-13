@@ -1,4 +1,4 @@
-import { mealMonth } from "./life-meals";
+import { activeFoodPlan, foodPlanPrice, foodPlans, mealMonth } from "./life-meals";
 import type { Entry } from "./life-adult";
 import type { Life } from "./life-game";
 import type { LongLife } from "./life-long";
@@ -52,9 +52,16 @@ export function baseExpenses(life: Life, expanded: LongLife, billingWeek = life.
     if (expanded.transport && !entry.key) return false;
     return expanded.care !== "residence" || !entry.key || ["phone", "internet"].includes(entry.key);
   });
+  const month = mealMonth(billingWeek);
+  const plan = activeFoodPlan(life.adult?.foodPlan, month);
+  const budgetCosts = plan && life.adult?.mealPlan?.month !== month
+    ? costs.map(entry => entry.key === "food" ? {
+      label: "Courses · forfait " + foodPlans[plan.style].label.toLowerCase(), amount: -foodPlanPrice(plan.base, plan.style, month - plan.start),
+    } : entry)
+    : costs;
   return [
     ...(!expanded.home && expanded.care !== "residence" ? [{ label: "Loyer", amount: -life.rent }] : []),
-    ...costs,
+    ...budgetCosts,
     ...(expanded.care !== "residence" ? [editable("hygiene", other)] : []),
   ];
 }

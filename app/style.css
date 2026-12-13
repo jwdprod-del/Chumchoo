@@ -350,19 +350,19 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .game-family-panel > .hint { margin: 0 0 .65rem; }
 .origin-parents { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
 .origin-parents li { display: flex; align-items: flex-start; gap: .65rem; min-width: 0; padding: .55rem; border: 1px solid #d5c6e8; border-radius: .65rem; background: #fffafc; }
-.origin-parent-photo { width: 3.75rem; aspect-ratio: 1; flex: none; border-radius: .45rem; background: #e8ddff url("/images/chumchoo-portraits-parents.webp") no-repeat; background-size: 400% 400%; }
+.origin-parent-photo { width: 3.75rem; aspect-ratio: 1; flex: none; border-radius: .45rem; background: #e8ddff url("/images/pixel/chumchoo-portraits-parents.webp") no-repeat; background-size: 400% 400%; }
 .origin-parents strong, .origin-parents span { display: block; overflow-wrap: anywhere; }
 .origin-parents span { font-size: .79rem; line-height: 1.35; }
 .origin-siblings-title { margin: .85rem 0 .4rem; }
 .origin-siblings li { align-items: center; }
 .life-family-photo { display: block; width: 3rem; aspect-ratio: 1; flex: none; border-radius: .45rem; background: #e8ddff no-repeat; }
-.life-family-photo-jeunes { background-image: url("/images/chumchoo-portraits-jeunes.webp"); background-size: 400% 400%; }
-.life-family-photo-animaux { background-image: url("/images/chumchoo-portraits-animaux.webp"); background-size: 300% 300%; }
-.life-family-photo-nouveaux-animaux { background-image: url("/images/chumchoo-portraits-nouveaux-animaux.webp"); background-size: 300% 200%; }
-.life-family-photo-fantastiques { background-image: url("/images/chumchoo-animaux-fantastiques.webp"); background-size: 200% 200%; }
+.life-family-photo-jeunes { background-image: url("/images/pixel/chumchoo-portraits-jeunes.webp"); background-size: 400% 400%; }
+.life-family-photo-animaux { background-image: url("/images/pixel/chumchoo-portraits-animaux.webp"); background-size: 300% 300%; }
+.life-family-photo-nouveaux-animaux { background-image: url("/images/pixel/chumchoo-portraits-nouveaux-animaux.webp"); background-size: 300% 200%; }
+.life-family-photo-fantastiques { background-image: url("/images/pixel/chumchoo-animaux-fantastiques.webp"); background-size: 200% 200%; }
 .household-pet { grid-column: 1 / -1; }
-.property-photo { aspect-ratio: 1; background: #e8ddff url("/images/chumchoo-immobilier.webp") no-repeat; background-size: 400% 300%; }
-.property-photo-expansion { background-image: url("/images/chumchoo-immobilier-renovation.webp"); background-size: 400% 200%; }
+.property-photo { aspect-ratio: 1; background: #e8ddff url("/images/pixel/chumchoo-immobilier.webp") no-repeat; background-size: 400% 300%; }
+.property-photo-expansion { background-image: url("/images/pixel/chumchoo-immobilier-renovation.webp"); background-size: 400% 200%; }
 .household-property { grid-column: 1 / -1; display: flex; align-items: center; gap: .65rem; padding: .5rem; }
 .household-property .property-photo { width: 4.5rem; flex: none; border-radius: .45rem; }
 .household-property small { display: block; }
@@ -395,8 +395,8 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .life-needs button span { display: flex; justify-content: space-between; gap: .2rem; }
 .life-needs progress { display: block; width: 100%; height: .27rem; accent-color: #b7ee76; }
 
-.game-contact-portrait { display: block; flex: 0 0 55px; width: 55px; aspect-ratio: 1; background: #d7d0e9 url("/images/chumchoo-rencontres.webp") no-repeat; background-size: 1000% 1000%; border-radius: .7rem; }
-.game-vehicle-photo { width: 100%; aspect-ratio: 1; border-radius: .55rem; background: #e8e2f4 url("/images/chumchoo-vehicules.webp") no-repeat; background-size: 800% 400%; }
+.game-contact-portrait { display: block; flex: 0 0 55px; width: 55px; aspect-ratio: 1; background: #d7d0e9 url("/images/pixel/chumchoo-rencontres.webp") no-repeat; background-size: 1000% 1000%; border-radius: .7rem; }
+.game-vehicle-photo { width: 100%; aspect-ratio: 1; border-radius: .55rem; background: #e8e2f4 url("/images/pixel/chumchoo-vehicules.webp") no-repeat; background-size: 800% 400%; }
 .game-vehicle-market { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); }
 .game-vehicle-market .game-vehicle-photo { max-width: 240px; margin-bottom: .6rem; }
 .game-transport-card { display: grid; grid-template-columns: clamp(72px, 22vw, 110px) minmax(0, 1fr); align-items: start; gap: .75rem; margin-block: .5rem; }
@@ -447,7 +447,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .week-notice h2 { font-size: clamp(1.15rem, 4vw, 1.65rem); margin: 0 0 .45rem; }
 .week-notice > p { margin: 0 0 .6rem; }
 .week-notice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-.travel-photo { display: block; aspect-ratio: 1; background: #e8ddff url("/images/chumchoo-voyages.webp") no-repeat; background-size: 500% 200%; border-radius: .55rem; max-width: 8rem; margin-bottom: .45rem; }
+.travel-photo { display: block; aspect-ratio: 1; background: #e8ddff url("/images/pixel/chumchoo-voyages.webp") no-repeat; background-size: 500% 200%; border-radius: .55rem; max-width: 8rem; margin-bottom: .45rem; }
 .market-filter { display: grid; gap: .35rem; margin: .75rem 0; }
 .property-photo { display: block; }
 .home-inventory-photo { flex: 0 0 auto; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: .45rem; }
@@ -474,7 +474,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 .birthday-relationships { max-height: 34dvh; overflow-y: auto; margin: 0 0 .65rem; padding-left: 1.15rem; }
 
 .game-dock button { font-size: clamp(.56rem, 2.3vw, .78rem); }
-.furniture-photo { display: block; width: 100%; aspect-ratio: 5 / 4; border-radius: .6rem; background: #e7ddd0 url("/images/chumchoo-equipements.webp") no-repeat; background-size: 400% 700%; }
+.furniture-photo { display: block; width: 100%; aspect-ratio: 5 / 4; border-radius: .6rem; background: #e7ddd0 url("/images/pixel/chumchoo-equipements.webp") no-repeat; background-size: 400% 700%; }
 
 .meal-photo {
   aspect-ratio: 5 / 4;
@@ -486,7 +486,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 
 .game-turn-content { display: grid; gap: .55rem; }
 .game-turn-content > p { margin: 0; }
-.bank-photo { width: 100%; aspect-ratio: 1.15; border-radius: .65rem; background: #e8ddff url("/images/chumchoo-banques.webp") no-repeat; background-size: 300% 100%; }
+.bank-photo { width: 100%; aspect-ratio: 1.15; border-radius: .65rem; background: #e8ddff url("/images/pixel/chumchoo-banques.webp") no-repeat; background-size: 300% 100%; }
 
 
 .faq-groups { display: grid; gap: 1.5rem; margin-block: 1.5rem; }
@@ -517,16 +517,30 @@ body:has(.game-shell) .game-extra { display: none; }
 .player-form label { display: grid; gap: .35rem; min-width: min(100%, 14rem); }
 .player-form input, .player-form select { min-width: 0; width: 100%; }
 .player-connections > details { margin-top: .75rem; }
-.meal-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr)); gap: .35rem; margin-block: 1rem; }
-.meal-days .button { padding: .35rem; }
-.meal-days .button[aria-pressed="true"] { background: #d7edb5; border-color: #356546; color: #15241b; }
-.meal-tier-list { display: grid; gap: .75rem; margin-block: .75rem; }
-.meal-tier-list > div { border-top: 1px solid #d5cbe4; padding-block: .5rem; }
-.meal-tier-list .text-button { margin-inline-start: .65rem; }
-.meal-checkout { position: sticky; bottom: -.5rem; z-index: 1; background: #fff; padding-block: .5rem; }
 
 .week-notice .recovery-choices { margin-block: .65rem; }
 .week-notice .immediate-break { width: 100%; margin-bottom: .65rem; }
 @media (min-width: 760px) {
   .week-notice .recovery-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.game-top::before { background: linear-gradient(90deg, #211735b8, #24183c55 52%, #211735a8); }
+.game-top .game-hud, .game-top .life-timeline { text-shadow: 0 1px 3px #201732, 0 0 7px #201732; }
+.game-top .life-needs button { background: #302544a6; }
+.game-panel-with-scene { isolation: isolate; background: #e8ddff; }
+.game-panel-scene { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.game-panel-scene > .life-scene { position: absolute; inset: 0; min-height: 100%; margin: 0; border: 0; border-radius: 0; }
+.game-panel-with-scene .game-panel-header { background: #f2eaffde; }
+.game-panel-with-scene .game-panel-content { background: #fff9; }
+.game-panel-with-scene .card, .game-panel-with-scene .button, .game-panel-with-scene select, .game-panel-with-scene input { background-color: #ffffffe0; }
+.game-panel-with-scene .button.primary { background-color: #29213fee; }
+.game-dock button { font-size: clamp(.57rem, 2.45vw, .81rem); }
+.pixel-asset, .origin-parent-photo, .life-family-photo, .property-photo, .game-contact-portrait, .game-vehicle-photo,
+.travel-photo, .furniture-photo, .bank-photo, .life-motel-scene, .life-motel-thumb { image-rendering: pixelated; }
+.gift-image { aspect-ratio: 1; background-color: #eddef8; background-repeat: no-repeat; width: 100%; border-radius: .45rem; }
+.gift-preview { display: flex; align-items: center; gap: .75rem; margin-block: .6rem; }
+.gift-preview .gift-image { width: 4.5rem; flex: none; }
+.gift-catalog { margin-block: .8rem; }
+.gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
+.gift-grid .button { display: grid; align-content: start; text-align: left; padding: .4rem; overflow-wrap: anywhere; }
+.gift-grid [aria-pressed="true"] { border-color: #426d51; background: #ddedcf; }

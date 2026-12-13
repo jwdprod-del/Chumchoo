@@ -2,7 +2,7 @@ import { leaveWeek } from "./life-leave";
 import { insuranceMonth } from "./life-insurance";
 import { settleSavings } from "./life-savings";
 import { hobbies } from "./life-leisure";
-import { weeklyMealHealth, type MealPlan } from "./life-meals";
+import { weeklyFoodExamples, weeklyMealHealth, type FoodPlan, type MealPlan } from "./life-meals";
 import { commuteEventId, currentCommute } from "./life-commute";
 import { furnitureAfterPurchase, furnitureHistory, homeComfort } from "./life-furniture";
 import type { Adventure } from "./life-adventure";
@@ -77,7 +77,7 @@ export type AdultLife = {
   hobbyWeek?: number;
   supplementWeek?: number;
   mealPlan?: MealPlan;
-  mealPromptMonth?: number;
+  foodPlan?: FoodPlan;
   health: "stable" | "support" | "recovery";
   recent: string[];
   lastQuirk?: number;
@@ -271,7 +271,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   }
   const returning = trip?.returns !== undefined && trip.returns <= state.week + 1;
   const recovered = onVacation && returning && trip ? vacationRecovery(trip) : undefined;
-  const mealEffects = frozen || onVacation ? [] : weeklyMealHealth(state.mealPlan, state.week);
+  const mealEffects = frozen || onVacation ? [] : weeklyMealHealth(state);
   const baseNeeds = onVacation ? needsFor(state) : needsWeek(state, false, detained || enteringPrison, Boolean(state.practice?.focus), choice.care, [...mealEffects, choice.healthPoints ?? 0]);
   const commuteEffort = employed && !onVacation && !commute.reason ? commute.energy : 0;
   const activityEffort = detained || enteringPrison ? 0 : choice.exertion ?? 0;
@@ -329,7 +329,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   }
   const karmaChange = (adult.karma ?? 0) - (state.karma ?? 0);
   let note = [effect?.note ?? choice.note, ...social.notices, ...(isolated ? ["Tu te retrouves sans amis proches ni partenaire."] : [])].join(" ");
-  if (mealEffects.length) note += " Les " + mealEffects.length + " repas planifiés de la semaine ont été comptés dans ta santé.";
+  const dishes = frozen || onVacation ? [] : weeklyFoodExamples(state.foodPlan, state.week);
+  if (dishes.length) note += " Au menu cette semaine, " + dishes.join(" et ") + ".";
   if (spentEnergy) note += " Énergie dépensée · " + [commuteEffort && commute.label + " " + commuteEffort, activityEffort && "activité " + activityEffort, trainingEffort && "entraînement " + trainingEffort].filter(Boolean).join(" · ") + ".";
   if (karmaChange) note += " Karma " + (karmaChange > 0 ? "+" : "") + karmaChange + ".";
   if (leave.paid || leave.unpaid) note += " Congés cette semaine · " + leave.paid + " j. payés et " + leave.unpaid + " j. sans solde.";

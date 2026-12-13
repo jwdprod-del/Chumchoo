@@ -14,7 +14,7 @@ export const legalLinks = [
   ["Conditions d’utilisation", "/conditions-utilisation"], ["Contact", "/contact"],
 ] as const;
 
-const shareImage = { url: "/images/chumchoo-motel.webp", alt: "Le premier studio du personnage dans Chumchoo" };
+const shareImage = { url: "/images/pixel/chumchoo-motel.webp", alt: "Le premier studio du personnage dans Chumchoo" };
 
 export function pageMetadata(title: string, description: string, path: string, index = true): Metadata {
   const fullTitle = title + " | Chumchoo";

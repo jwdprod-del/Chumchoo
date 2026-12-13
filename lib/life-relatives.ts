@@ -117,7 +117,7 @@ export function birthdayEvent({ life, state }: AdultContext) {
       : likes ? name + " adore ton cadeau, qui colle à ses goûts." : name + " apprécie l’attention.", {
       ties: impact < 0 ? -2 : 3, karma: 3, expense: "Cadeau · " + gift.name, resolve: () => change(bond, impact),
     })) - 1;
-    return { recipient: name, option, section: gift.section };
+    return { recipient: name, option, section: gift.section, giftId: gift.id };
   }));
   return {
     ...event(seasonal ? "seasonal-gift" : "friend-birthday", title, seasonal ? "Tu peux choisir un cadeau pour l’occasion ou envoyer un mot."
