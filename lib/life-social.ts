@@ -40,6 +40,17 @@ const socialAgeBands = [
   { minimum: 77, maximum: 98, masculine: [72, 74, 76, 78, 80, 83, 85, 87, 89], feminine: [73, 75, 77, 79, 81, 82, 84, 86, 88, 90, 91, 92] },
 ] as const;
 
+const portraitSprites = new Map<number, { sheet: number; index: number }>(
+  socialAgeBands.flatMap(({ masculine, feminine }, band) => [
+    ...masculine.map((cell, index) => [cell, { sheet: band + 1, index }] as const),
+    ...feminine.map((cell, index) => [cell, { sheet: band + 1, index: index + 12 }] as const),
+  ]),
+);
+
+export function portraitSprite(cell: number) {
+  return portraitSprites.get(cell);
+}
+
 export function generatedGender(seed: number) {
   return genders[hash(seed ^ 2191) % genders.length];
 }

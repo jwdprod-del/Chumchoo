@@ -1,7 +1,7 @@
 "use client";
 import { RecapPanel } from "./life-recap";
 import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
-import { GiftChoices } from "./life-gifts";
+import { GiftChoices, GiftImage } from "./life-gifts";
 import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
@@ -16,6 +16,8 @@ import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel 
 import { investigationClues } from "../lib/life-investigations";
 import type { Landscape } from "../lib/life-landscape";
 import { TravelMarket, FurnitureMarket } from "./life-markets";
+import { birthdayGifts, giftLabel, receiveBirthdayGifts, sellReceivedGift } from "../lib/life-birthday-gifts";
+import { lifeBackstory } from "../lib/life-backstory";
 import { WeekNotice } from "./life-week-notice";
 import { reserveTrip } from "../lib/life-travel-market";
 import { tradeFurniture } from "../lib/life-furniture";
@@ -47,7 +49,7 @@ import { assignTenant } from "../lib/life-rentals";
 import { GamePanel } from "./game-panel";
 import { CloseOneLoans, FamilyBudget, VehicleMarket } from "./life-money-tools";
 import { borrowFromCloseOne, requestFamilyAllowance } from "../lib/life-support";
-import { changeVehicle, selectTransit, sellVehicle, startLicense } from "../lib/life-vehicles";
+import { changeVehicle, ownsVehicle, selectTransit, sellVehicle, startLicense } from "../lib/life-vehicles";
 import { queueApproach } from "../lib/life-approaches";
 import { PetPlacementMenu } from "./life-pet-placement";
 import { placePet } from "../lib/life-pet-placement";
@@ -111,7 +113,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [panel, setPanel] = useState<"profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance">();
+  const [panel, setPanel] = useState<"profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance">();
   const adult = life && adultState(life);
   const event = life && life.age < lastAge && !adult?.ended ? situation(life) : undefined;
   const statement = adult?.lastStatement;
@@ -169,7 +171,7 @@ export function LifeGame() {
   const tourActive = tourStep !== undefined || arrival && !tourSeen;
   const when = calendar(adult.week);
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, adult.week);
-  const birthday = Boolean(event && !adult.adventure && event.id !== "adventure-start" && isBirthdayWeek(birth, adult.week));
+  const birthday = Boolean(event && !inCustody(adult) && !adult.adventure && event.id !== "adventure-start" && isBirthdayWeek(birth, adult.week));
   const long = longState(adult.long);
   const needs = needsFor(adult);
   const retired = life.age >= retirementAge;
@@ -191,6 +193,13 @@ export function LifeGame() {
   const healthNotice = noticesReady && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
   const contactBirthday = noticesReady && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
   const birthdayNotice = noticesReady && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
+  const birthdayItems = birthdayNotice ? adult.birthdayReceived?.week === adult.week
+    ? adult.birthdayReceived.gifts : birthdayGifts(life, adult) ?? [] : [];
+  const closeBirthdayNotice = () => {
+    setBirthdayNoticeWeek(adult.week);
+    const next = receiveBirthdayGifts(life, adult);
+    if (next !== life) save(next);
+  };
   const last = life.journal.find(entry => entry.week !== undefined);
   const memory = event?.memory;
   const rememberedChoice = memory && life.journal.find(entry => entry.week === memory.week && entry.event === memory.title);
@@ -391,6 +400,10 @@ export function LifeGame() {
         <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
       </dl>
       <button className="button outline" type="button" aria-haspopup="dialog" onClick={() => setPanel("birthdays")}>Calendrier des anniversaires</button>
+      {life.startsAtMotel && <details className="card">
+        <summary>Mon histoire avant 18 ans</summary>
+        {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+      </details>}
       <LifeFamily life={life} week={adult.week}/>
       <div className="game-meter">
         <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
@@ -553,6 +566,7 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => setPanel("travel")}>Agence de voyages</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("phones")}>Téléphones et réparations</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("furniture")}>Magasin de la maison</button>}
+        {dailyActions && <button className="button outline" onClick={() => setPanel("clothing")}>Boutique de vêtements</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("hobbies")}>Loisirs et abonnements</button>}
         {dailyActions && <button className="button outline" onClick={() => setPanel("sports")}>Boutique sportive</button>}
         {dailyActions && adult.week > 0 && !adult.investigation && trip?.returns === undefined && <button className="button outline" onClick={() => setPanel("adventures")}>Espace aventures</button>}
@@ -659,7 +673,13 @@ export function LifeGame() {
         setBudgetMessage("Séjour réservé. Tu peux confirmer le départ dans la fenêtre de la semaine.");
         setPanel(undefined);
       }}/>}
-    {(panel === "furniture" || panel === "inventory") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
+    {(panel === "furniture" || panel === "inventory" || panel === "clothing") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
+      onVehicles={panel === "inventory" && ownsVehicle(long.transport) ? () => setPanel("vehicles") : undefined}
+      clothing={panel === "clothing"} received={panel === "inventory" ? adult.receivedGifts : undefined}
+      onSellGift={dailyActions && panel === "inventory" ? key => {
+        const next = sellReceivedGift(life, adult, key);
+        if (next !== life) save(next);
+      } : undefined}
       inventory={panel === "inventory"} onShop={dailyActions && panel === "inventory" ? () => setPanel("furniture") : undefined}
       onClose={() => setPanel(undefined)} onTrade={dailyActions ? (id, mode) => {
         const next = tradeFurniture(life, adult, id, mode);
@@ -684,9 +704,15 @@ export function LifeGame() {
       <p>Un cadeau peut marquer le coup. Tu peux aussi envoyer un message si tu préfères garder ton budget.</p>
       <button className="button primary" onClick={() => setContactBirthdayWeek(adult.week)}>Voir les choix</button>
     </WeekNotice>}
-    {birthdayNotice && <WeekNotice title={"Anniversaire de " + life.name} onClose={() => setBirthdayNoticeWeek(adult.week)}>
-      <p>Cette semaine, tu fêtes tes {life.age} ans. Tes proches peuvent penser à toi. Les surprises éventuelles apparaîtront après ton choix de la semaine.</p>
-      <button className="button primary" onClick={() => setBirthdayNoticeWeek(adult.week)}>Continuer</button>
+    {birthdayNotice && <WeekNotice title={"Anniversaire de " + life.name} onClose={closeBirthdayNotice}>
+      <p>Joyeux anniversaire, {life.name} ! Tu fêtes tes {life.age} ans.</p>
+      {birthdayItems.length ? <ul className="birthday-relationships">{birthdayItems.map((gift, index) =>
+        <li key={index} className="gift-preview">
+          {gift.kind === "gift" && <GiftImage id={gift.id}/>}
+          <span><strong>{giftLabel(gift)}</strong><br/>De la part de {gift.from}</span>
+        </li>)}</ul> : <p>Aucun cadeau cette année.</p>}
+      <button className="button primary" onClick={closeBirthdayNotice}>{birthdayItems.length && adult.birthdayReceived?.week !== adult.week
+        ? "Ouvrir mes cadeaux" : "Continuer"}</button>
     </WeekNotice>}
     {tourActive && <LifeTour index={tourStep ?? 0} onNext={setTourStep} onExit={() => {
       saveTour(true);

@@ -98,13 +98,13 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
     <section aria-label="Logement actuel">
       <h4>Logement actuel</h4>
       <div className="social-slot household-property">
-        <button type="button" className="home-inventory-photo" onClick={onInventory} aria-label={"Voir les équipements de " + title}>
+        <button type="button" className="home-inventory-photo" onClick={onInventory} aria-label={"Voir les objets et équipements de " + title}>
           {atMotel && care !== "residence" ? <MotelImage/> : <PropertyPhoto cell={housingCell} title={title}/>}
         </button>
         <div>
           <strong>{title}</strong>
           <small>{care === "residence" ? "Résidence de retraite" : home ? "Propriétaire" : "Locataire · " + euros.format(rent) + "/mois"}</small>
-          <button type="button" className="text-button hint" onClick={onInventory}>Voir les équipements</button>
+          <button type="button" className="text-button hint" onClick={onInventory}>Voir mes objets et équipements</button>
           {onProperty && <button type="button" className="text-button hint" onClick={onProperty}>Gérer mes logements</button>}
         </div>
       </div>

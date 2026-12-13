@@ -75,6 +75,18 @@ export function relativeEvent(context: AdultContext) {
       }),
       decide("Rendre hommage avec les proches", "Vous prenez le temps de partager vos souvenirs.", { well: -20, resolve: () => ({ family: changed }) }));
   }
+  const released = background.parents.find(candidate => !candidate.deceased && candidate.incarcerated
+    && week >= 8 + hash(life.seed ^ Math.imul(candidate.portrait + 1, 92119)) % 240);
+  if (released) {
+    const update = (bondChange: number) => ({ family: { ...family, bond: Math.max(0, Math.min(100, family.bond + bondChange)),
+      background: { ...background, parents: background.parents.map(parent => parent === released
+        ? { ...parent, incarcerated: false, releasedWeek: week } : parent) } } });
+    return event("parent-release-" + released.portrait, released.name + " est sorti" + (released.role === "mother" ? "e" : "") + " de prison",
+      "Tu reçois un message de " + released.name + ". Une rencontre est possible si tu en as envie.",
+      decide("Proposer un rendez-vous", "Vous prenez le temps de reprendre contact.", { ties: 5, resolve: () => update(10) }),
+      decide("Répondre par message", "Tu reprends des nouvelles à ton rythme.", { ties: 2, resolve: () => update(4) }),
+      decide("Garder mes distances", "Tu prends le temps de décider si tu veux renouer le contact.", { resolve: () => update(0) }));
+  }
   if (week > 15 && background.siblings.length && draw(92027) < .024 && !recent.some(id => id.startsWith("sibling-"))) {
     const sibling = background.siblings[Math.floor(draw(92029) * background.siblings.length)];
     const age = ageAtWeek(sibling.birthDate, week);

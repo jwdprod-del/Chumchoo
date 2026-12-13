@@ -6,13 +6,19 @@ import { approachLabels, availableApproaches } from "../lib/life-approaches";
 import { socialTemperament } from "../lib/life-meetings";
 import { ageAtWeek, birthdayLabel } from "../lib/life-calendar";
 import { friendBirthday, personBirthday } from "../lib/life-relatives";
-import { adultPortrait, affinity, personGender, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
+import { adultPortrait, affinity, personGender, portraitSprite, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { euros } from "./use-local";
 
 export function ContactPortrait({ person, country, cell }: { person: Person; country?: string; cell?: number }) {
   const portrait = cell ?? adultPortrait(person.seed, socialIdentity(person.seed, person.meetingAge).age, personGender(person, country));
+  const sprite = portraitSprite(portrait);
   return <span className="game-contact-portrait" aria-hidden="true" style={{
-    backgroundPosition: `${portrait % 10 * (100 / 9)}% ${Math.floor(portrait / 10) * (100 / 9)}%`,
+    ...(sprite ? {
+      backgroundImage: 'url("/images/pixel/portraits/age-' + sprite.sheet + '.webp")',
+      backgroundSize: "600% 400%",
+      backgroundPosition: String(sprite.index % 6 * 20) + "% " + String(Math.floor(sprite.index / 6) * (100 / 3)) + "%",
+    } : {}),
+
   }}/>;
 }
 

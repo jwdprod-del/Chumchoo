@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import { lifeBackstory } from "../lib/life-backstory";
 import type { Life } from "../lib/life-game";
 import { disciplines, rankedSkills } from "../lib/life-training";
 import { starterMotel } from "../lib/life-housing";
@@ -26,7 +27,7 @@ export function LifeTour({ index, onNext, onExit }: { index: number; onNext: (ne
 
 export function MotelImage({ wide = false }: { wide?: boolean }) {
   return <Image className={wide ? "life-motel-scene" : "life-motel-thumb"} unoptimized src="/images/pixel/chumchoo-motel.webp"
-    alt="Photo du studio du motel, avec un coin cuisine et un carton de déménagement" width={wide ? 900 : 100} height={wide ? 550 : 76}/>;
+    alt="Illustration pixel art du studio du motel, avec un coin cuisine et un carton de déménagement" width={wide ? 900 : 100} height={wide ? 550 : 76}/>;
 }
 
 export function LifeArrival({ life, onClose }: { life: Life; onClose: () => void }) {
@@ -38,7 +39,7 @@ export function LifeArrival({ life, onClose }: { life: Life; onClose: () => void
   return <dialog ref={dialog} className="life-arrival" aria-labelledby="life-arrival-title" onClose={onClose}>
     <MotelImage wide/>
     <h2 id="life-arrival-title">Les premières clés de {life.name}</h2>
-    <p>Tu viens d’avoir 18 ans. Tu commences à travailler à {life.city}, et le trajet depuis ton ancien logement est trop long pour rentrer tous les soirs. Tu as besoin d’un endroit où vivre près du boulot.</p>
+    {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
     {strengths && strengths.length > 0 && <p><strong>Tes compétences de départ</strong> · {strengths.map(({ discipline, points }) =>
       disciplines[discipline].label + " " + points).join(" · ")}</p>}
     <p>Le motel des Platanes loue quelques studios au mois. On te remet les clés d’un {starterMotel.area} m² avec un coin cuisine, une salle d’eau et un loyer de <strong>{euros.format(life.rent)} par mois</strong>.</p>

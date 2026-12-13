@@ -4,7 +4,7 @@ import type { Life } from "../lib/life-game";
 import type { WeeklyEvent } from "../lib/life-weekly-choice";
 import { euros } from "./use-local";
 
-function GiftImage({ id }: { id: number }) {
+export function GiftImage({ id }: { id: number }) {
   const group = Math.floor(id / 20);
   const cell = id % 20;
   const rows = group === 8 ? 5 : 4;

@@ -46,6 +46,12 @@ const vehicles = [
 
 const defaultPhoto: Record<Transport["kind"], number> = { bike: 0, scooter: 2, moto: 3, car: 4, metro: 16, bus: 17, train: 18 };
 
+export function giftedVehicle(kind: "car" | "bike", week: number): Transport {
+  const listing = kind === "car" ? 5 : 0;
+  const [label, , , running] = vehicles[listing];
+  return { kind, listing, label, running, remaining: 0, acquired: week };
+}
+
 export function vehiclePhoto(transport: Transport) {
   const item = transport.listing === undefined ? vehicles.find(([title]) => title === transport.label) : vehicles[transport.listing];
   return { cell: item?.[5] ?? defaultPhoto[transport.kind], title: transport.label ?? item?.[0] ?? transportPlans[transport.kind].name };

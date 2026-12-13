@@ -52,32 +52,9 @@ export function LifePortrait({ seed, gender }: { seed: number; gender?: Gender }
   return <span aria-hidden="true" className="life-portrait" style={portraitStyle}><i/></span>;
 }
 
-const palettes: Record<Landscape, [string, string, string, string]> = {
-  city: ["#ee9d9a", "#fbd7e8", "#615995", "#5b536d"],
-  mountains: ["#95cbf3", "#eeeaff", "#7584ae", "#557a79"],
-  coast: ["#73d9ed", "#fff4cb", "#179db4", "#e7b77d"],
-  forest: ["#b8e4ae", "#fcf4c4", "#357c68", "#375f55"],
-  desert: ["#ef9b7a", "#ffe4ab", "#d08060", "#b96e5a"],
-  countryside: ["#95d0fe", "#f6f4bd", "#7aaa5b", "#547c4b"],
-  aurora: ["#172c61", "#566ba2", "#2a426b", "#34565f"],
-};
-
 export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile, decorative = false }: { seed: number; gender?: Gender; landscape?: Landscape; onProfile?: () => void; decorative?: boolean }) {
-  const [sky, horizon, terrain, ground] = palettes[landscape];
-  const variation = hash(seed ^ 44873);
-  const sunset = variation % 3 === 0;
-  const style = {
-    "--sky": sky, "--horizon": horizon, "--building": terrain, "--ground": ground,
-    "--sun-x": (12 + variation % 70) + "%",
-    "--scene-warmth": sunset ? "16%" : "0%",
-  } as CSSProperties;
-  return <div className="life-scene" data-landscape={landscape} aria-hidden={onProfile ? undefined : true} style={style}>
-    <i className="scene-sun"/><i className="scene-cloud"/>
-    <div className="scene-skyline">{Array.from({ length: 7 }, (_, index) => {
-      const height = 28 + hash(variation ^ Math.imul(index + 1, 773)) % 49;
-      return <i key={index} style={{ "--silhouette-height": height + "px" } as CSSProperties}/>;
-    })}</div>
-    <div className="scene-ground"/>
+  return <div className="life-scene" data-landscape={landscape} aria-hidden={onProfile ? undefined : true}
+    style={{ backgroundImage: 'url("/images/pixel/landscapes/' + landscape + '.webp")' }}>
     {!decorative && (onProfile ? <button type="button" className="scene-cast game-profile-trigger" aria-haspopup="dialog"
       aria-label="Ouvrir le profil depuis la bannière" onClick={onProfile}>
       <LifePortrait seed={seed} gender={gender}/>

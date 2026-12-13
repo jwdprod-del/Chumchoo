@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { furnitureCatalog, furnitureCredit, furnitureOnCredit, homeComfort } from "../lib/life-furniture";
+import { giftDetails, type ReceivedGift } from "../lib/life-birthday-gifts";
+import { GiftImage } from "./life-gifts";
+import { clothingCatalog, furnitureCatalog, furnitureCredit, furnitureOnCredit, homeComfort } from "../lib/life-furniture";
 import type { PersonalLoan } from "../lib/life-support";
 import { travelCatalog } from "../lib/life-travel-market";
 import { GamePanel } from "./game-panel";
@@ -35,34 +37,65 @@ export function TravelMarket({ cash, booked, travelling, onReserve, onClose }: {
   </GamePanel>;
 }
 
-export function FurnitureMarket({ cash, owned, loans, inventory, onTrade, onShop, onClose }: {
+function EquipmentImage({ id }: { id: number }) {
+  const item = furnitureCatalog[id];
+  if (!item) return null;
+  if (item.sprite !== undefined) return <div className="furniture-photo clothing-photo" aria-hidden="true" style={{
+    backgroundPosition: String(item.sprite % 4 * (100 / 3)) + "% " + String(Math.floor(item.sprite / 4) * 25) + "%",
+  }}/>;
+  return id < 28 ? <div className="furniture-photo" aria-hidden="true" style={{
+    backgroundPosition: String(id % 4 * (100 / 3)) + "% " + String(Math.floor(id / 4) * (100 / 6)) + "%",
+  }}/> : null;
+}
+
+export function FurnitureMarket({ cash, owned, loans, inventory, clothing, received = [], onTrade, onSellGift, onShop, onVehicles, onClose }: {
+  clothing?: boolean; received?: ReceivedGift[]; onVehicles?: () => void; onSellGift?: (key: string) => void;
   cash: number; owned: number[]; loans?: PersonalLoan[]; inventory: boolean; onTrade?: (id: number, mode: "cash" | "loan" | "sell") => void; onShop?: () => void; onClose: () => void;
 }) {
   const [category, setCategory] = useState("");
-  const categories = [...new Set(furnitureCatalog.map(item => item.category))];
-  const items = furnitureCatalog.filter(item => inventory ? owned.includes(item.id) && item.id !== 1 : !category || item.category === category);
-  return <GamePanel title={inventory ? "Équipement de mon logement" : "Magasin de la maison"} onClose={onClose}>
-    <p><strong>Confort du logement · {homeComfort(owned)}/100</strong></p>
-    <p className="hint">Le meilleur équipement de chaque catégorie contribue au confort et améliore le bien-être au fil des semaines.</p>
-    {onShop && <button className="button outline" type="button" onClick={onShop}>Ouvrir le magasin</button>}
-    {!inventory && <label className="market-filter">Type d’équipement
+  const catalog = clothing ? clothingCatalog : furnitureCatalog;
+  const categories = [...new Set(catalog.flatMap(item => clothing ? item.tier ?? [] : item.category))];
+  const items = catalog.filter(item => inventory ? owned.includes(item.id) && item.id !== 1
+    : !category || (clothing ? item.tier : item.category) === category);
+  return <GamePanel title={inventory ? "Mes objets et équipements" : clothing ? "Boutique de vêtements" : "Magasin de la maison"} onClose={onClose}>
+    {clothing ? <p>Les vêtements achetés remettent ta tenue en état. Tu peux les revendre depuis les objets de ton logement.</p> : <>
+      <p><strong>Confort du logement · {homeComfort(owned)}/100</strong></p>
+      <p className="hint">Le meilleur équipement de chaque catégorie contribue au confort et améliore le bien-être au fil des semaines.</p>
+    </>}
+    {(onShop || onVehicles) && <div className="actions">
+      {onShop && <button className="button outline" type="button" onClick={onShop}>Ouvrir le magasin</button>}
+      {onVehicles && <button className="button outline" type="button" onClick={onVehicles}>Gérer mon véhicule</button>}
+    </div>}
+    {!inventory && <label className="market-filter">{clothing ? "Gamme de vêtements" : "Type d’équipement"}
       <select value={category} onChange={event => setCategory(event.target.value)}>
-        <option value="">Tous les équipements</option>
+        <option value="">{clothing ? "Toutes les gammes" : "Tous les équipements"}</option>
         {categories.map(value => <option key={value} value={value}>{value}</option>)}
       </select>
     </label>}
-    {!items.length && <p>Tu n’as encore acheté aucun équipement pour ton logement.</p>}
+    {inventory && received.length > 0 && <section>
+      <h3>Cadeaux reçus</h3>
+      <div className="game-vehicle-list">{received.map(gift => {
+        const details = giftDetails(gift);
+        if (!details) return null;
+        return <article className="card" key={gift.key}>
+          {gift.kind === "gift" ? <GiftImage id={gift.id}/> : <EquipmentImage id={gift.id}/>}
+          <h4>{details.name}</h4>
+          <p>De la part de {gift.from} · Revente {euros.format(details.resale)}</p>
+          {onSellGift && <button className="button outline" type="button" onClick={() => onSellGift(gift.key)}>Revendre ce cadeau</button>}
+        </article>;
+      })}</div>
+    </section>}
+    {inventory && !items.length && !received.length && <p>Tu n’as encore aucun objet dans ton logement.</p>}
     <div className="game-vehicle-list">
       {items.map(item => {
         const alreadyOwned = owned.includes(item.id);
         const loan = onTrade && !alreadyOwned && !inventory && item.id < 29 ? furnitureCredit(item.id, loans) : undefined;
         const financed = furnitureOnCredit(item.id, loans);
         return <article key={item.id} className="card">
-          {item.id < 26 && <div className="furniture-photo" role="img" aria-label={item.name} style={{
-            backgroundPosition: `${item.id % 4 * (100 / 3)}% ${Math.floor(item.id / 4) * (100 / 6)}%`,
-          }}/>}
+          <EquipmentImage id={item.id}/>
           <h3>{item.name}</h3>
-          <p>Confort +{item.comfort} · {inventory ? "Revente" : "Prix"} {euros.format(inventory ? item.resale : item.price)}</p>
+          <p>{item.tier ? item.tier + " · Tenue +" + item.outfit : "Confort +" + item.comfort}
+            {" · "}{inventory ? "Revente" : "Prix"} {euros.format(inventory ? item.resale : item.price)}</p>
           {inventory ? onTrade && <button className="button outline" type="button" disabled={financed} onClick={() => onTrade(item.id, "sell")}>
             {financed ? "Revente après remboursement" : "Revendre"}
           </button> : <div className="actions">

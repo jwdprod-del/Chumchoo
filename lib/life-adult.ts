@@ -9,7 +9,7 @@ import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
 import { parseLotteryNumbers } from "./life-lottery";
 import { karmaScore } from "./life-karma";
-import { ownsVehicle } from "./life-vehicles";
+import { birthdayGifts, applyBirthdayGifts, giftLabel, type BirthdayGift, type ReceivedGift } from "./life-birthday-gifts";
 import { budgetSurpriseId, recordDeficit, savingsThreshold } from "./life-budget-surprises";
 import { advanceProject } from "./life-projects";
 import { advanceReplay, openingOf } from "./life-replay";
@@ -17,7 +17,7 @@ import { checkLifeName } from "./life-custom-name";
 import type { FollowUp } from "./life-stories";
 import { advanceTraining, careerState, type Career } from "./life-career";
 import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerMonth, weeksPerYear } from "./life-calendar";
-import { birthdayGifts, familyFor } from "./life-family";
+import { familyFor } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
 import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
@@ -69,6 +69,8 @@ export type AdultLife = {
   karma?: number;
   riskySkill?: number;
   birthdayCarReceived?: boolean;
+  birthdayReceived?: { week: number; gifts: BirthdayGift[] };
+  receivedGifts?: ReceivedGift[];
   pet?: Pet;
   petMemorial?: PetMemorial;
   trip?: Trip;
@@ -212,16 +214,12 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const frozen = detained || enteringPrison || inAdventure;
   const cost = detained ? 0 : effect?.cost ?? choice.cost ?? 0;
   const immediate = (detained ? 0 : effect?.income ?? choice.income ?? 0) - cost;
+  const gifts = effect?.ended || frozen ? undefined : birthdayGifts(life, state, effect?.long?.transport ?? state.long?.transport);
+  const birthday = gifts && applyBirthdayGifts(state, gifts);
   const spend = [...state.spend, ...((detained ? undefined : effect?.spendEntries) ?? (immediate === 0 ? [] : [
     { label: effect?.label ?? choice.expense ?? event.title, amount: immediate },
-  ]))];
-  const gifts = effect?.ended || frozen ? undefined : birthdayGifts(life, state, effect?.long?.transport ?? state.long?.transport);
-  for (const gift of gifts ?? []) {
-    if (gift.cash) spend.push({ label: "Anniversaire · " + gift.from, amount: gift.cash });
-  }
-  const birthdayCash = (gifts ?? []).reduce((total, gift) => total + (gift.cash ?? 0), 0);
-  const birthdayCar = Boolean(gifts?.some(gift => gift.car)) && !ownsVehicle(state.long?.transport);
-  let cash = life.cash + immediate + birthdayCash;
+  ])), ...(birthday?.entries ?? [])];
+  let cash = life.cash + immediate + (birthday?.cash ?? 0);
   const previous = state.work;
   const retired = life.age >= retirementAge;
   const commute = currentCommute(life, state.long);
@@ -312,9 +310,9 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     justice: effect?.justice ?? state.justice,
     outing: effect?.outing === null ? undefined : effect?.outing ?? state.outing,
     petMemorial: deceasedPet && petName ? { name: petName, week: state.week + 1, kind: deceasedPet.kind, oldAge: Boolean(oldPet) } : state.petMemorial,
-    birthdayCarReceived: state.birthdayCarReceived || birthdayCar,
+    ...birthday?.patch,
     long: inAdventure ? state.long : custodyAfterSeparation(evolveLong(longState(state.long),
-      birthdayCar ? { ...effect?.long, transport: { kind: "car", remaining: 0, acquired: state.week } } : effect?.long,
+      birthday?.transport ? { ...effect?.long, ...birthday.transport } : effect?.long,
       state.week), previousPartner, social.next, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
     lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
@@ -340,7 +338,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (practice.milestone) note += " Entraînement · " + practice.milestone + ".";
   if (completed) note += " " + completed.note;
   if (gifts) {
-    note += gifts.length ? " Pour ton anniversaire, " + gifts.map(gift => gift.from + " · " + (gift.cash ? gift.cash + " €" : gift.car && !birthdayCar ? "un projet de cadeau automobile décliné" : gift.description)).join(", ") + "."
+    note += gifts.length ? " Pour ton anniversaire, " + gifts.map(gift => gift.from + " · " + giftLabel(gift)).join(", ") + "."
       : " Tu passes ton anniversaire sans cadeau cette année.";
   }
   let rentalIncome = 0;

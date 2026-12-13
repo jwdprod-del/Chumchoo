@@ -1,6 +1,6 @@
 import { NpcCard } from "./npc-card";
 import { parentAge, parentBirthday } from "../lib/life-relatives";
-import { familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
+import { childhoodPlacement, familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
 import { ageAtWeek, birthdayLabel } from "../lib/life-calendar";
 import type { Life } from "../lib/life-game";
 import { LifeFamilyPhoto } from "./life-family-photo";
@@ -9,10 +9,11 @@ const atlasStep = 100 / 3;
 
 export function LifeFamily({ life, week }: { life: Life; week: number }) {
   const family = familyFor(life);
+  const startingParents = life.opening ? familyFor({ ...life, ...life.opening }).background.parents : family.background.parents;
   const { situation, parents, siblings } = family.background;
   return <section className="game-family-panel" aria-labelledby="origin-family-title">
     <h3 id="origin-family-title">Famille d’origine</h3>
-    <p className="hint">{familySituations[situation]}</p>
+    <p className="hint">{familySituations[situation]}{childhoodPlacement(startingParents) && " · Placement pendant l’enfance"}</p>
     <ul className="origin-parents">
       {parents.map(parent => {
         const label = parent.role === "mother" ? "Mère" : "Père";
@@ -27,7 +28,8 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
             }}/>}>
             <p>Anniversaire · {birthdayLabel(parentBirthday(parent, life.seed))}</p>
             <p>{parent.occupation}</p>
-            {parent.incarcerated && <p>En prison</p>}
+            {parent.incarcerated && !parent.deceased && <p>En prison · date de sortie inconnue</p>}
+            {!parent.deceased && parent.releasedWeek !== undefined && <p>Sortie de prison · à nouveau joignable</p>}
             <p>{familyLabels[parent.means]}</p>
           </NpcCard>
         </li>;

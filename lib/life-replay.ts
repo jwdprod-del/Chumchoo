@@ -23,7 +23,7 @@ function checkpoint(life: Life): Checkpoint {
 
 export function replayLife(life: Life): Life | undefined {
   if (!life.opening) return;
-  const replay: Life = { ...life.opening, opening: life.opening, journal: [],
+  const replay: Life = { ...life.opening, opening: life.opening, introPending: life.opening.startsAtMotel, journal: [],
     replay: { before: life.at25 ?? checkpoint(life) } };
   return life.project ? chooseProject(replay, life.project.kind) : replay;
 }
