@@ -17,6 +17,7 @@ export function schoolResult(score: number) {
 export function childInteraction(context: AdultContext, child: Child) {
   const { state, life, draw } = context;
   const age = childAge(child, state.week);
+  if (age >= 18) return;
   const long = longState(state.long);
   const score = schoolScore(child, life.seed);
   const improve = (change: number) => ({ long: { children: long.children.map(item => item.born === child.born
@@ -25,10 +26,14 @@ export function childInteraction(context: AdultContext, child: Child) {
     const mishaps = age < 8 ? [
       ["Un dessin grandeur nature", "a redécoré le mur du salon au feutre.", 28],
       ["Le match dans le salon", "a cassé un cadre en jouant au ballon dans le salon.", 42],
-    ] as const : [
+    ] as const : age < 12 ? [
       ["Une bêtise à la récré", "a fissuré une vitre pendant un défi à la récré.", 68],
       ["La commande surprise", "a utilisé ton téléphone pour passer une commande sans demander.", 54],
       ["Une mauvaise idée entre amis", "a abîmé le vélo d’un voisin pour faire rire la bande.", 76],
+    ] as const : [
+      ["Le studio improvisé", "a emprunté le matériel de son club pour enregistrer un clip. Un pied de micro est cassé.", 95],
+      ["La soirée qui déborde", "a invité toute la bande sans prévenir. Une porte et un luminaire sont à réparer.", 160],
+      ["Un défi de skate mal calculé", "a endommagé le portail du voisin en tournant une vidéo.", 125],
     ] as const;
     const [title, story, cost] = mishaps[Math.floor(draw(67907) * mishaps.length)];
     return event("child-mishap", title + " avec " + child.name, child.name + " " + story + " Tu peux choisir comment vous gérez la suite.",

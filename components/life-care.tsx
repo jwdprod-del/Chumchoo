@@ -4,7 +4,7 @@ import {
   canRecover, consultationRelief, daySleepHunger, mealRecovery, pauseRecovery, recoveryCost,
   restStressRecovery, sleepRecovery, type Gauge, type Needs, type RecoveryAction,
 } from "../lib/life-needs";
-import { disciplines, maximumDiscipline, skillBonus, type Discipline } from "../lib/life-training";
+import { disciplines, maximumDiscipline, skillBonus, trainingMinimumEnergy, trainingPoints, trainingWeeks, type Discipline } from "../lib/life-training";
 import { euros } from "./use-local";
 
 const gauges = [["Santé", "food", "eat"], ["Sommeil", "sleep", "sleep"], ["Énergie", "energy", "pause"], ["Stress", "stress", "spa"]] as const;
@@ -73,18 +73,34 @@ export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCar
   </>;
 }
 
-export function TrainingPanel({ adult, skills, onTrain }: { adult: AdultLife; skills: number; onTrain: (kind?: Discipline) => void }) {
+export function TrainingPanel({ adult, skills, locked, onTrain }: { adult: AdultLife; skills: number; locked?: boolean; onTrain: (kind?: Discipline) => void }) {
   const practice = adult.practice;
+  const focus = practice?.focus;
+  const elapsed = focus ? practice?.progress?.[focus] ?? 0 : 0;
+  const energyLow = (adult.needs?.energy ?? 100) < trainingMinimumEnergy;
+  const gain = focus ? Math.min(trainingPoints, maximumDiscipline - (practice?.levels[focus] ?? 0)) : trainingPoints;
   return <>
-    <p>Choisis un entraînement. Il progresse de 3 à 5 points par semaine selon ton énergie. Un entourage solide peut te faire gagner un point de plus. La pratique est suspendue si ton énergie est trop basse.</p>
+    <p>Un entraînement à la fois. Un cycle de {trainingWeeks} semaines de pratique rapporte {trainingPoints} points, puis tu choisis ton prochain cycle. Tu peux reprendre un cycle interrompu.</p>
     <p>Bonus de compétences sur le salaire · <strong>{euros.format(skillBonus(skills))}/mois</strong></p>
+    {focus && <section className="card training-progress" aria-label="Entraînement en cours">
+      <div className="training-sprite" data-paused={Boolean(locked || energyLow)} aria-hidden="true">
+        <i className="training-head"/><i className="training-shirt"/><i className="training-arm left"/><i className="training-arm right"/><i className="training-leg left"/><i className="training-leg right"/>
+      </div>
+      <div>
+        <h3>{disciplines[focus].label} · +{gain} points</h3>
+        <progress value={elapsed} max={trainingWeeks} aria-label="Progression du cycle"/>
+        <p>{elapsed}/{trainingWeeks} semaines · {trainingWeeks - elapsed} restantes</p>
+        {(locked || energyLow) && <p>{locked ? "Entraînement suspendu dans cette situation." : "Entraînement suspendu jusqu’à récupération de ton énergie."}</p>}
+      </div>
+    </section>}
     <div className="game-choices">{tracks.map(([key, track]) => {
       const level = practice?.levels[key] ?? 0;
-      const active = practice?.focus === key;
-      return <button key={key} className="button outline" disabled={active || level >= maximumDiscipline} onClick={() => onTrain(key)}>
-        <span>{track.label}<small className="game-choice-hint">{active ? "En cours · " : ""}{level}/{maximumDiscipline}</small></span>
+      const active = focus === key;
+      const saved = practice?.progress?.[key] ?? 0;
+      return <button key={key} className="button outline" disabled={locked || active || level >= maximumDiscipline} onClick={() => onTrain(key)}>
+        <span>{track.label}<small className="game-choice-hint">{active ? "En cours · " : saved ? saved + " sem. de cycle conservées · " : ""}{level}/{maximumDiscipline} points</small></span>
       </button>;
     })}</div>
-    {practice?.focus && <button className="text-button" onClick={() => onTrain()}>Mettre l’entraînement en pause</button>}
+    {focus && <button className="text-button" disabled={locked} onClick={() => onTrain()}>Mettre l’entraînement en pause</button>}
   </>;
 }

@@ -544,3 +544,22 @@ body:has(.game-shell) .game-extra { display: none; }
 .gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
 .gift-grid .button { display: grid; align-content: start; text-align: left; padding: .4rem; overflow-wrap: anywhere; }
 .gift-grid [aria-pressed="true"] { border-color: #426d51; background: #ddedcf; }
+
+.training-progress { display: flex; align-items: center; gap: .9rem; }
+.training-progress > div:last-child { flex: 1; min-width: 0; }
+.training-progress h3 { margin-top: 0; }
+.training-progress progress { display: block; width: 100%; }
+.training-sprite { position: relative; flex: 0 0 4.1rem; height: 4.2rem; --training-beat: .8s; }
+.training-sprite i { position: absolute; display: block; width: .5rem; transform-origin: center top; }
+.training-sprite .training-head { left: 1.65rem; top: .55rem; width: .85rem; height: .85rem; background: #e4a77b; border-top: .2rem solid #42304d; }
+.training-sprite .training-shirt { left: 1.55rem; top: 1.4rem; width: 1.05rem; height: 1.1rem; background: #3e815f; }
+.training-sprite .training-arm { top: 1.45rem; height: 1rem; border-bottom: .28rem solid #e4a77b; background: #3e815f; }
+.training-sprite .training-arm.left { left: 1.18rem; animation: training-jack-arm var(--training-beat) steps(1) infinite; --end: 145deg; }
+.training-sprite .training-arm.right { left: 2.45rem; animation: training-jack-arm var(--training-beat) steps(1) infinite; --end: -145deg; }
+.training-sprite .training-leg { top: 2.45rem; height: 1.15rem; border-bottom: .24rem solid #e7cc88; background: #514476; animation: training-jack-leg var(--training-beat) steps(1) infinite; }
+.training-sprite .training-leg.left { left: 1.55rem; --end: 28deg; }
+.training-sprite .training-leg.right { left: 2.1rem; --end: -28deg; }
+@keyframes training-jack-arm { 50% { transform: rotate(var(--end)); } }
+@keyframes training-jack-leg { 50% { transform: rotate(var(--end)); } }
+.training-sprite[data-paused="true"] i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .training-sprite i { animation: none !important; } }

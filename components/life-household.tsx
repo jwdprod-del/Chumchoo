@@ -1,3 +1,4 @@
+import { childCareer, childOrientation, childPhase } from "../lib/life-child-career";
 import { NpcCard } from "./npc-card";
 import { rentalPhotos, starterMotel } from "../lib/life-housing";
 import { MotelImage } from "./life-onboarding";
@@ -41,21 +42,32 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
         const age = childAge(child, week);
         const level = schoolLevel(age);
         const result = schoolScore(child, seed);
+        const career = childCareer(child, seed, age, result);
+        const currentRole = career.at(-1);
         const style = nameStyle(child.name, country);
         const gender = style === "feminine" ? "woman" : style === "masculine" ? "man" : undefined;
         const portraitSeed = hash(seed ^ child.born);
-        const faces = age < 13 ? style === "feminine" ? [0, 3, 5, 7] : [1, 2, 4, 6]
+        const faces = age < 12 ? style === "feminine" ? [0, 3, 5, 7] : [1, 2, 4, 6]
           : style === "feminine" ? [9, 11, 13, 15] : [8, 10, 12, 14];
-        const portrait = age < 4 || !gender ? <LifePortrait seed={portraitSeed} gender={gender}/>
-          : age < 18 ? <LifeFamilyPhoto album="jeunes" cell={faces[portraitSeed % faces.length]}/>
+        const portrait = age < 4 || !gender ? <LifePortrait seed={hash(portraitSeed ^ (age < 4 ? 1 : age < 12 ? 2 : age < 20 ? 3 : 4))} gender={gender}/>
+          : age < 20 ? <LifeFamilyPhoto album="jeunes" cell={faces[portraitSeed % faces.length]}/>
           : <ContactPortrait person={{ seed: portraitSeed, name: child.name, gender }} cell={adultPortrait(portraitSeed, age, gender)}/>;
         return <NpcCard key={child.born} className="social-slot" name={child.name}
-          portrait={portrait} subtitle={age === 0 ? "Bébé" : age + " ans"}>
+          portrait={portrait} subtitle={(age === 0 ? "Bébé" : age + " ans") + " · " + (currentRole?.title ?? childPhase(age))}>
           <div className="social-slot-body">
             <p className="hint">Anniversaire · {birthdayLabel(birthDateAtWeek(child.born))}</p>
             {child.otherParent && <p className="hint">Autre parent · {child.otherParent}</p>}
             <p className="hint">{child.unwell && age < 18 ? "Soins à organiser" : "Pas de soin à prévoir"}</p>
             {level && <p className="hint">{level} · {child.privateSchool ? "École privée" : "École publique"}</p>}
+            <p className="hint">{age < 18 ? "Mineur · tu gères les conséquences de ses bêtises." : "Majeur · assume ses propres dépenses et responsabilités."}</p>
+            {age >= 18 && age < 20 && <p><strong>Première orientation</strong> · {childOrientation(child, seed, result)}</p>}
+            {currentRole && <section>
+              <h4>Parcours professionnel</h4>
+              <p><strong>{currentRole.title}</strong>{currentRole.profile && " · " + currentRole.profile} · depuis ses {currentRole.age} ans</p>
+              {career.length > 1 && <details><summary>Voir les étapes précédentes</summary><ul>
+                {career.slice(0, -1).reverse().map(step => <li key={step.age}>{step.age} ans · {step.title}{step.profile && " · " + step.profile}</li>)}
+              </ul></details>}
+            </section>}
             {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}
             {onNameChild && <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>}
           </div>

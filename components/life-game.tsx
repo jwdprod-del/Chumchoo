@@ -538,7 +538,7 @@ export function LifeGame() {
         onCare={action => save(careAction(life, adult, action))}/>
     </GamePanel>}
     {panel === "training" && <GamePanel title="Salle d’entraînement" onClose={() => setPanel(undefined)}>
-      <TrainingPanel adult={adult} skills={life.skills} onTrain={kind => save(trainingFocus(life, adult, kind))}/>
+      <TrainingPanel adult={adult} skills={life.skills} locked={!dailyActions} onTrain={kind => save(trainingFocus(life, adult, kind))}/>
     </GamePanel>}
     {panel === "tools" && <GamePanel title="Outils et projets" onClose={() => setPanel(undefined)}>
       <div className="actions">

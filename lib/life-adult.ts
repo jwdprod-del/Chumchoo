@@ -276,8 +276,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const commuteEffort = employed && !onVacation && !commute.reason ? commute.energy : 0;
   const activityEffort = detained || enteringPrison ? 0 : choice.exertion ?? 0;
   const energyBeforeTraining = Math.max(0, baseNeeds.energy - commuteEffort - activityEffort);
-  const practice = practiceWeek(state.practice, frozen ? 0 : energyBeforeTraining, life.ties >= 85 && hasActiveRelationships(previousSocial));
-  const trainingEffort = state.practice?.focus === "sport" && practice.gain ? 7 : 0;
+  const practice = practiceWeek(state.practice, frozen ? 0 : energyBeforeTraining);
+  const trainingEffort = state.practice?.focus === "sport" && practice.practiced ? 3 : 0;
   const spentEnergy = commuteEffort + activityEffort + trainingEffort;
   const remainingEnergy = spentEnergy ? Math.max(Math.min(baseNeeds.energy, 10), baseNeeds.energy - spentEnergy) : baseNeeds.energy;
   const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),

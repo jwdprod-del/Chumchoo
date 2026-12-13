@@ -1,3 +1,4 @@
+import { weeksPerYear } from "./life-calendar";
 import { hash } from "./life-social";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
@@ -32,7 +33,10 @@ export const disciplines = {
 export type Discipline = keyof typeof disciplines;
 export const maximumDiscipline = 200;
 export type SkillLevels = Partial<Record<Discipline, number>>;
-export type Practice = { focus?: Discipline; levels: SkillLevels };
+export const trainingWeeks = weeksPerYear;
+export const trainingPoints = 10;
+export const trainingMinimumEnergy = 22;
+export type Practice = { focus?: Discipline; levels: SkillLevels; progress?: Partial<Record<Discipline, number>> };
 
 export function startingSkills(seed: number): SkillLevels {
   const available = Object.keys(disciplines) as Discipline[];
@@ -58,18 +62,25 @@ export function rankedSkills(levels: SkillLevels) {
 }
 
 export function trainingFocus(life: Life, state: AdultLife, focus?: Discipline) {
-  if (state.ended || state.justice?.case?.stage === "custody" || focus && !disciplines[focus]) return life;
-  return { ...life, adult: { ...state, practice: { levels: skillLevels(life, state), focus } } };
+  const levels = skillLevels(life, state);
+  if (state.ended || state.adventure || state.justice?.case?.stage === "custody"
+    || focus && (!disciplines[focus] || (levels[focus] ?? 0) >= maximumDiscipline)) return life;
+  return { ...life, adult: { ...state, practice: { ...state.practice, levels, focus } } };
 }
 
-export function practiceWeek(practice: Practice | undefined, energy: number, supported = false) {
+export function practiceWeek(practice: Practice | undefined, energy: number) {
   const focus = practice?.focus;
-  if (!focus || energy < 22) return { practice, gain: 0 };
+  if (!focus || energy < trainingMinimumEnergy) return { practice, gain: 0, practiced: false };
   const last = practice.levels[focus] ?? 0;
-  if (last >= maximumDiscipline) return { practice: { ...practice, focus: undefined }, gain: 0 };
-  const level = Math.min(maximumDiscipline, last + (energy >= 65 ? 5 : 3) + Number(supported));
-  return { practice: { focus: level === maximumDiscipline ? undefined : focus, levels: { ...practice.levels, [focus]: level } }, gain: 1,
-    milestone: Math.floor(level / 20) > Math.floor(last / 20) ? disciplines[focus].label + " · " + level + "/" + maximumDiscipline : undefined };
+  if (last >= maximumDiscipline) return { practice: { ...practice, focus: undefined }, gain: 0, practiced: false };
+  const elapsed = (practice.progress?.[focus] ?? 0) + 1;
+  if (elapsed < trainingWeeks) return { practice: { ...practice, progress: { ...practice.progress, [focus]: elapsed } }, gain: 0, practiced: true };
+  const gain = Math.min(maximumDiscipline - last, trainingPoints);
+  const level = last + gain;
+  return {
+    practice: { levels: { ...practice.levels, [focus]: level }, progress: { ...practice.progress, [focus]: 0 } },
+    gain, practiced: true, milestone: disciplines[focus].label + " · +" + gain + " points · " + level + "/" + maximumDiscipline,
+  };
 }
 
 export function skillBonus(skills: number) {
