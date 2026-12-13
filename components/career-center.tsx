@@ -1,5 +1,6 @@
 "use client";
 
+import { LifeArt } from "./life-art";
 import { annualLeave } from "../lib/life-leave";
 import { useEffect, useRef, useState } from "react";
 import { commuteSummary } from "../lib/life-commute";
@@ -39,7 +40,6 @@ export function CareerCenter({ life, onSave, onClose }: {
       setError("Cette démarche ne peut pas être lancée dans ta situation actuelle.");
       return;
     }
-    dialog.current?.close();
     onSave(next, message);
   }
 
@@ -50,6 +50,7 @@ export function CareerCenter({ life, onSave, onClose }: {
       <p>Compare les postes et prépare ta reconversion sans faire avancer la semaine.</p>
     </header>
     <div className="expense-review-body">
+      <LifeArt sheet="outils" index={1}/>
       {adult.work.status === "working" && <dl className="game-budget">
         <div><dt>Poste actuel</dt><dd>{life.job}</dd></div>
         <div><dt>Trajet actuel</dt><dd><CommuteOverview life={life} state={adult}/></dd></div>

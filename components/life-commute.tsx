@@ -1,3 +1,4 @@
+import { LifeArt } from "./life-art";
 import type { AdultLife } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import { commuteDistance, commuteOptions, currentCommute, distanceLabel, type CommuteMode } from "../lib/life-commute";
@@ -14,6 +15,7 @@ export function CommutePanel({ life, state, onSelect, onMarket }: {
   const distance = commuteDistance(life, state.long);
   const selected = currentCommute(life, state.long);
   return <>
+    <LifeArt sheet="outils" index={0}/>
     <p><strong>{life.job}</strong> · {distanceLabel(distance)} depuis ton domicile.</p>
     <p className="hint">Les durées et les périmètres sont simulés. Deux semaines d’absence sans trajet compatible entraînent la perte du poste.</p>
     <div className="game-choices">

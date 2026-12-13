@@ -541,3 +541,10 @@ body:has(.game-shell) .game-extra { display: none; }
 #game-tour-quit { text-shadow: none; font-weight: 400; }
 .life-letter-draft { display: block; width: 100%; margin-top: .35rem; padding: .6rem; font: inherit; resize: vertical; }
 .life-letter-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.life-art { display: block; flex: none; aspect-ratio: 1; background-color: #e8ddff; background-repeat: no-repeat; border-radius: .65rem; }
+.life-art-card { width: min(100%, 10rem); margin-bottom: .55rem; }
+.life-art-tile { width: 2.75rem; }
+.life-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; margin-bottom: 1rem; }
+.life-tools-grid .button { justify-content: flex-start; text-align: left; }
+.game-vehicle-list .furniture-photo { max-width: 10rem; }

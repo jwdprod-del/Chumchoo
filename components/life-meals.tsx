@@ -1,3 +1,4 @@
+import { LifeArt } from "./life-art";
 import { useState } from "react";
 import { GamePanel } from "./game-panel";
 import { activeFoodPlan, foodDurations, foodPlanPrice, foodPlans, mealCatalog, mealMonth, type FoodStyle } from "../lib/life-meals";
@@ -23,6 +24,7 @@ export function MealPlanner({ state, target, onSave, onCancelPlan, onClose }: {
   const priceLast = price(duration - 1);
 
   return <GamePanel title="Courses et repas" onClose={onClose}>
+    <LifeArt sheet="outils" index={13}/>
     <p>Choisis un forfait pour plusieurs mois. Les repas varient automatiquement et les courses sont débitées dans chaque bilan.</p>
     {old && <p>Tes menus de ce mois sont déjà payés. Le nouveau forfait commencera le mois prochain.</p>}
     {active && <p><strong>Forfait {foodPlans[active.style].label.toLowerCase()} en cours</strong> · {euros.format(foodPlanPrice(active.base, active.style, month - active.start))} ce mois-ci · jusqu’à {calendarMonthLabel(active.start + active.months - 1)}</p>}

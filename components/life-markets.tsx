@@ -1,5 +1,6 @@
 "use client";
 
+import { LifeArt } from "./life-art";
 import { useState } from "react";
 import { giftDetails, type ReceivedGift } from "../lib/life-birthday-gifts";
 import { GiftImage } from "./life-gifts";
@@ -46,7 +47,7 @@ function EquipmentImage({ id }: { id: number }) {
   }}/>;
   return id < 28 ? <div className="furniture-photo" aria-hidden="true" style={{
     backgroundPosition: String(id % 4 * (100 / 3)) + "% " + String(Math.floor(id / 4) * (100 / 6)) + "%",
-  }}/> : null;
+  }}/> : <LifeArt sheet="inventaire" index={id - 28}/>;
 }
 
 export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardrobe, received = [], onTrade, onRepair, onSellGift, onShop, onVehicles, onClose }: {

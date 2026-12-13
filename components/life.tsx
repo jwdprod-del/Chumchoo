@@ -1,4 +1,5 @@
 "use client";
+import { LifeArt } from "./life-art";
 import Link from "next/link";
 import { useState } from "react";
 import { euros, keys, useLocal } from "./use-local";
@@ -97,7 +98,8 @@ export function Scenarios() {
   const comfort = selected.reduce((total, choice) => total + choice.comfort, 0);
   function open(scenarioId: string) { setId(scenarioId); setChoices([]); }
   return <>
-    <div className="grid">{scenarios.map(item => <article className="card" key={item.id}>
+    <div className="grid">{scenarios.map((item, index) => <article className="card" key={item.id}>
+      <LifeArt sheet="outils" index={[2, 8, 5][index]}/>
       <h2>{item.title}</h2><p>{euros.format(item.start)} disponibles au départ</p>
       <button className="button outline" aria-pressed={id === item.id} onClick={() => open(item.id)} disabled={!progress.ready}>{progress.value.includes(item.id) ? "Rejouer" : "Jouer"}<span className="sr-only"> {item.title}</span></button>
     </article>)}</div>

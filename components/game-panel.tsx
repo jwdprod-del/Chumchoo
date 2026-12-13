@@ -10,7 +10,7 @@ export function GamePanel({ title, children, onClose, paged, backdrop }: { title
     if (element && !element.open) element.showModal();
   }, []);
 
-  return <dialog ref={dialog} className={"game-panel" + (paged ? " game-panel-paged" : "") + (backdrop ? " game-panel-with-scene" : "")} aria-labelledby={titleId} onClose={onClose}>
+  return <dialog ref={dialog} className={"game-panel" + (paged ? " game-panel-paged" : "") + (backdrop ? " game-panel-with-scene" : "")} aria-labelledby={titleId} onClose={event => { if (event.target === event.currentTarget) onClose(); }}>
     {backdrop && <div className="game-panel-scene" aria-hidden="true">{backdrop}</div>}
     <header className="game-panel-header">
       <h2 id={titleId}>{title}</h2>

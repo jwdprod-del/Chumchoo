@@ -1,3 +1,4 @@
+import { LifeArt } from "./life-art";
 import { useState } from "react";
 import type { AdultLife } from "../lib/life-adult";
 import { calendarMonthLabel, weeksPerMonth } from "../lib/life-calendar";
@@ -25,6 +26,7 @@ function InsuranceOffers({ kind, life, state, onSave }: {
     <p>{kind === "motor" ? "Les contrats sont disponibles quand tu possèdes une voiture, une moto ou un scooter." : "Tu habites en maison de retraite."}</p>
   </section>;
   return <section aria-label={insuranceLabels[kind]}>
+    <LifeArt sheet="outils" index={kind === "home" ? 2 : 3}/>
     <h3>{insuranceLabels[kind]}</h3>
     <p>Contrat actif · {insuranceCompanies[current.company].name} · {insuranceTiers[current.tier]} · {euros.format(currentQuote.premium)}/mois</p>
     {scheduled && <p role="status">À partir de {calendarMonthLabel(scheduled.week / weeksPerMonth + 1)} · {insuranceCompanies[scheduled.policy.company].name} · {insuranceTiers[scheduled.policy.tier]}</p>}

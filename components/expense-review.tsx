@@ -1,5 +1,6 @@
 "use client";
 
+import { LifeArt } from "./life-art";
 import { useEffect, useRef, useState } from "react";
 import { adultState, calendar, previewExpenses, reviseExpenses } from "../lib/life-adult";
 import { canChangeTransport, expenseOptions, reviewableExpenses, type BudgetDraft, type TransportPlan } from "../lib/life-expenses";
@@ -48,6 +49,7 @@ export function ExpenseReview({ life, onSave, onClose }: {
       <p>Compare les options. Tes choix s’appliquent au prochain bilan, sans faire avancer la semaine.</p>
     </header>
     <div className="expense-review-body">
+      <LifeArt sheet="outils" index={14}/>
       {editable.map(({ key, base }) => <div key={key} className="expense-select">
         <label htmlFor={"expense-" + key}>{expenseOptions[key].label}</label>
         <select id={"expense-" + key} value={draft.plans[key] ?? 0}
@@ -86,7 +88,7 @@ export function ExpenseReview({ life, onSave, onClose }: {
         <p><span>{savings >= 0 ? "Économie estimée" : "Coût supplémentaire"}</span><strong>{format(Math.abs(savings))}</strong></p>
       </div>
       <div className="actions">
-        <button className="button primary" onClick={() => { dialog.current?.close(); onSave(changed); }}>Appliquer au budget</button>
+        <button className="button primary" onClick={() => onSave(changed)}>Appliquer au budget</button>
         <button className="button outline" onClick={() => dialog.current?.close()}>Annuler</button>
       </div>
     </div>
