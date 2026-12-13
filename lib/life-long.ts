@@ -1,6 +1,6 @@
 import type { Insurance, InsuranceClaim } from "./life-insurance";
 import type { SavingsAccounts } from "./life-savings";
-import { hobbies } from "./life-leisure";
+import { childClubGain, hobbies, hobbySkill } from "./life-leisure";
 import type { CommuteMode } from "./life-commute";
 import { easeHabits, type HabitWeeks } from "./life-habits";
 import type { LotteryTicket } from "./life-lottery";
@@ -9,6 +9,7 @@ import { mortgageRate } from "./life-property";
 import { settleInstallment, type Installment } from "./life-credit";
 import { childCareShare, type Allowance, type Custody, type PersonalLoan } from "./life-support";
 import type { License } from "./life-vehicles";
+import { disciplines, type SkillLevels } from "./life-training";
 import type { Driving } from "./life-driving";
 import type { Investment, Taxes } from "./life-rentals";
 
@@ -27,7 +28,7 @@ export const transportPlans = {
 };
 
 export type Transport = { kind: keyof typeof transportPlans; remaining: number; lease?: boolean; listing?: number; acquired?: number; label?: string; running?: number; payment?: number; balance?: number; rate?: number };
-export type Child = { name: string; born: number; otherParent?: string; privateSchool?: boolean; unwell?: boolean; schoolScore?: number };
+export type Child = { name: string; born: number; otherParent?: string; privateSchool?: boolean; unwell?: boolean; schoolScore?: number; skills?: SkillLevels; club?: { hobby: number; remaining: number } };
 export type Home = Installment & { price: number; listing?: number; upkeep?: number };
 export type LongLife = {
   clothes: number;
@@ -122,6 +123,15 @@ export function extendedCharges(long: LongLife, week: number): { entries: Entry[
   });
   const hobby = hobbies[long.hobby ?? -1];
   if (hobby) charge("Abonnement loisir · " + hobby.label, hobby.cost);
+  next.children = long.children.map(child => {
+    const club = child.club;
+    const activity = club && hobbies[club.hobby];
+    if (!club || !activity || club.remaining <= 0) return child;
+    charge("Club · " + child.name + " · " + activity.label, activity.cost);
+    const skills = hobbySkill(child.skills ?? {}, activity.discipline, childClubGain);
+    if (club.remaining === 1) notices.push(child.name + " termine son année au club. Niveau en " + disciplines[activity.discipline].label.toLowerCase() + " : " + skills[activity.discipline] + " points.");
+    return { ...child, skills, club: club.remaining > 1 ? { ...club, remaining: club.remaining - 1 } : undefined };
+  });
   const minors = long.children.filter(child => childAge(child, week) < 18);
   const share = (cost: (child: Child, age: number) => number) => Math.round(minors.reduce((sum, child) => sum + cost(child, childAge(child, week)) * childCareShare(long, child), 0));
   charge("Enfants · alimentation", share((_, age) => age < 3 ? 110 : 145));

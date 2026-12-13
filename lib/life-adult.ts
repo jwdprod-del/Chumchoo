@@ -1,7 +1,7 @@
 import { leaveWeek } from "./life-leave";
 import { insuranceMonth } from "./life-insurance";
 import { settleSavings } from "./life-savings";
-import { hobbies } from "./life-leisure";
+import { adultClubGain, hobbies, hobbySkill } from "./life-leisure";
 import { weeklyFoodExamples, weeklyMealHealth, type FoodPlan, type MealPlan } from "./life-meals";
 import { commuteEventId, currentCommute } from "./life-commute";
 import { furnitureAfterPurchase, furnitureHistory, homeComfort } from "./life-furniture";
@@ -27,7 +27,7 @@ import { inCustody, type Justice } from "./life-justice";
 import { vacationRecovery, vacationInProgress, vacationStressRecovery, type Trip } from "./life-holidays";
 import { custodyAfterSeparation, familySupport } from "./life-support";
 import { needsFor, needsWeek, restStressRecovery, criticalGauges, highStress, yogaActive, type Needs } from "./life-needs";
-import { practiceWeek, skillBonus, type Practice } from "./life-training";
+import { disciplines, practiceWeek, skillBonus, skillLevels, type Practice } from "./life-training";
 import { rentalMonth, taxMonth } from "./life-rentals";
 import { isQuirkyEvent } from "./life-quirks";
 import type { AdultContext, Correspondence, WeeklyChoice } from "./life-weekly-choice";
@@ -352,6 +352,12 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     if (hobby) {
       adult.needs = { ...needs, food: score(needs.food + hobby.health), energy: score(needs.energy - hobby.exertion) };
       note += " Loisir du mois · " + hobby.label + " (+" + hobby.health + " santé, −" + hobby.exertion + " énergie).";
+      const levels = skillLevels(life, adult);
+      const updated = hobbySkill(levels, hobby.discipline, adultClubGain);
+      if (updated[hobby.discipline] !== levels[hobby.discipline]) {
+        adult.practice = { ...adult.practice, levels: updated };
+        note += " Club · +" + adultClubGain + " point en " + disciplines[hobby.discipline].label.toLowerCase() + ".";
+      }
     }
     adult.long = charges.next;
     rentalIncome = charges.rentalIncome;

@@ -1,3 +1,4 @@
+import { ChildClub } from "./life-child-club";
 import { childCareer, childOrientation, childPhase } from "../lib/life-child-career";
 import { NpcCard } from "./npc-card";
 import { rentalPhotos, starterMotel } from "../lib/life-housing";
@@ -18,8 +19,8 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onNamePet, onPlacePet, onProperty, onInventory }: {
-  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; rent: number; startsAtMotel?: boolean; onNameChild?: (child: Child) => void; onNamePet?: (pet: Pet) => void;
+export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onChildClub, onNamePet, onPlacePet, onProperty, onInventory }: {
+  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; rent: number; startsAtMotel?: boolean; onNameChild?: (child: Child) => void; onChildClub?: (child: Child, id?: number) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
   onInventory: () => void;
@@ -69,6 +70,7 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
               </ul></details>}
             </section>}
             {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}
+            <ChildClub child={child} age={age} onChange={onChildClub ? id => onChildClub(child, id) : undefined}/>
             {onNameChild && <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>}
           </div>
         </NpcCard>;

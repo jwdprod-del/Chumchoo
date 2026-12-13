@@ -20,6 +20,7 @@ import { WeekNotice } from "./life-week-notice";
 import { reserveTrip } from "../lib/life-travel-market";
 import { tradeFurniture } from "../lib/life-furniture";
 import { adventureCatalog, resumeAfterAdventure, startAdventure, useAdventureSupply } from "../lib/life-adventure";
+import { changeChildClub } from "../lib/life-leisure";
 import { LeisurePanel, SportShop } from "./life-leisure";
 import { BankMarket } from "./life-bank";
 import { dueLottery } from "../lib/life-lottery";
@@ -402,6 +403,7 @@ export function LifeGame() {
       {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
       <LifeHousehold rent={life.rent} startsAtMotel={life.startsAtMotel} country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
         onInventory={() => setPanel("inventory")}
+        onChildClub={dailyActions ? (child, club) => save(changeChildClub(life, adult, child.born, club)) : undefined}
         onProperty={dailyActions ? () => { setPanel(undefined); setPropertyOpen(true); } : undefined}
         onPlacePet={dailyActions ? () => setPanel("pet") : undefined}
         onNameChild={onAdventure ? undefined : child => { setPanel(undefined); setNameDialog({

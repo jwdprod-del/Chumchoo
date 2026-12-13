@@ -1,4 +1,5 @@
-import { hobbies, sportSupplies, takeHobby, useSportSupply } from "../lib/life-leisure";
+import { disciplines } from "../lib/life-training";
+import { adultClubGain, hobbies, sportSupplies, takeHobby, useSportSupply } from "../lib/life-leisure";
 import type { Life } from "../lib/life-game";
 import type { AdultLife } from "../lib/life-adult";
 import { needsFor } from "../lib/life-needs";
@@ -13,6 +14,7 @@ export function LeisurePanel({ life, state, onSave, onClose }: {life: Life; stat
     <div className="game-vehicle-list">{hobbies.map((item, index) => <article className="card" key={item.label}>
       <h3>{item.label}</h3>
       <p>{euros.format(item.cost)} · +{item.health} santé · −{item.exertion} énergie</p>
+      <p>Abonnement · +{adultClubGain} point/mois en {disciplines[item.discipline].label.toLowerCase()}</p>
       <div className="actions">
         <button className="button outline" disabled={state.hobbyWeek === state.week || life.cash < item.cost}
           onClick={() => onSave(takeHobby(life, state, index, "once"))}>Faire une sortie</button>
