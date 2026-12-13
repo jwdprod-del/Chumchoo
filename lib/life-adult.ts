@@ -1,3 +1,4 @@
+import { checkLetter } from "./life-contact-letters";
 import { debtRescueDue } from "./life-debt-rescue";
 import { leaveWeek } from "./life-leave";
 import { insuranceMonth } from "./life-insurance";
@@ -89,6 +90,8 @@ export type AdultLife = {
   followUps?: FollowUp[];
   jobChanges?: number;
   lastHouseholdBillMonth?: number;
+  lastLifeIncident?: number;
+  lastMajorIncident?: number;
   lastStatement?: Statement;
   reserveMonths?: number;
   recentDeficits?: boolean[];
@@ -207,10 +210,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (!choice || choiceBlocked(life, choice)) return life;
   const naming = choice.namePrompt ? checkLifeName(enteredValue) : undefined;
   const numbers = choice.numberPrompt ? parseLotteryNumbers(enteredValue) : undefined;
-  if (naming?.error || choice.numberPrompt && !numbers) return savedLife;
+  const letter = choice.letterPrompt ? checkLetter(enteredValue) : undefined;
+  if (naming?.error || choice.numberPrompt && !numbers || letter?.error) return savedLife;
   const when = calendar(state.week);
   const context: AdultContext = { life, state, month: when.month, draw: salt => randomBetween(life.seed, state.week, salt) };
-  const effect = choice.resolve?.(context, naming?.name ?? numbers?.join(",") ?? (choice.dialoguePrompt ? enteredValue : ""));
+  const effect = choice.resolve?.(context, naming?.name ?? numbers?.join(",") ?? letter?.text ?? (choice.dialoguePrompt ? enteredValue : ""));
   const detained = inCustody(state);
   const enteringPrison = !detained && effect?.justice?.case?.stage === "custody";
   const inAdventure = Boolean(effect?.adventure ?? state.adventure);
@@ -321,7 +325,8 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
     quirksSeen: isQuirkyEvent(event.id) ? [...(state.quirksSeen?.includes(event.id) ? [] : state.quirksSeen ?? []), event.id] : state.quirksSeen,
     lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
-    lastHouseholdBillMonth: event.id.startsWith("forced-home-") ? when.month : state.lastHouseholdBillMonth,
+    lastLifeIncident: event.incident ? state.week : state.lastLifeIncident,
+    lastMajorIncident: event.incident === "major" ? state.week : state.lastMajorIncident,
     jobChanges: effect?.job && effect.job !== life.job ? (state.jobChanges ?? 0) + 1 : state.jobChanges,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };

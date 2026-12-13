@@ -56,27 +56,88 @@ const stock = [
 ] as const;
 
 const clothingGroups = [
-  ["Occasion", 7, 8, ["Veste en jean chinée", "Jean rapiécé", "Baskets en toile d’occasion", "Écharpe rayée de friperie"]],
-  ["Entrée de gamme", 15, 11, ["T-shirt crème", "Jogging marine", "Chaussures en toile", "Imperméable vert"]],
-  ["Milieu de gamme", 39, 15, ["Surchemise bleue", "Chino noir", "Pull en maille verte", "Bottines bordeaux"]],
-  ["Marque", 89, 20, ["Sweat lavande", "Parka technique", "Baskets de marque", "Sac à dos en cuir"]],
-  ["Luxe", 240, 26, ["Manteau de laine ivoire", "Sac à fermoir doré", "Mocassins haut de gamme", "Foulard en soie"]],
+  ["Occasion", 7, ["Veste en jean chinée", "Jean rapiécé", "Baskets en toile d’occasion", "Écharpe rayée de friperie"]],
+  ["Entrée de gamme", 15, ["T-shirt crème", "Jogging marine", "Chaussures en toile", "Imperméable vert"]],
+  ["Milieu de gamme", 39, ["Surchemise bleue", "Chino noir", "Pull en maille verte", "Bottines bordeaux"]],
+  ["Marque", 89, ["Sweat lavande", "Parka technique", "Baskets de marque", "Sac à dos en cuir"]],
+  ["Luxe", 240, ["Manteau de laine ivoire", "Sac à fermoir doré", "Mocassins haut de gamme", "Foulard en soie"]],
 ] as const;
 
-export const clothingCatalog = clothingGroups.flatMap(([tier, base, outfit, names], group) => names.map((name, index) => {
+export const clothingCatalog = clothingGroups.flatMap(([tier, base, names], group) => names.map((name, index) => {
   const sprite = group * 4 + index;
   const price = base + (index + (group + index) % 4) * Math.max(2, Math.floor(base / 5));
   return { id: stock.length + sprite, category: "vêtements", name, price, comfort: 0,
-    resale: Math.floor(price * (group === 0 ? .7 : .57)), tier, outfit, sprite };
+    resale: Math.floor(price * (group === 0 ? .7 : .57)), tier, sprite };
 }));
 
 export const furnitureCatalog = [
   ...stock.map(([category, name, price, comfort], id) => ({
-    id, category, name, price, comfort, resale: Math.floor(price * .6), outfit: 0,
+    id, category, name, price, comfort, resale: Math.floor(price * .6),
     tier: undefined, sprite: undefined,
   })),
   ...clothingCatalog,
 ];
+
+export type GarmentCondition = { condition: number; repairs: number };
+export const garmentRepairLimit = 3;
+export const garmentRepairPrice = 14;
+
+export function garmentStatus(long: LongLife, id: number): GarmentCondition {
+  return long.garmentCondition?.[id] ?? { condition: long.clothes, repairs: 0 };
+}
+
+function wardrobeIds(long: LongLife) {
+  return (long.furniture ?? []).filter(id => furnitureCatalog[id]?.category === "vêtements");
+}
+
+function wardrobePatch(long: LongLife, status: Record<number, GarmentCondition>) {
+  const values = Object.values(status).map(item => item.condition).sort((a, b) => b - a).slice(0, 3);
+  const clothes = values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : long.clothes;
+  return { garmentCondition: status, clothes, warnedAt: clothes > 22 ? undefined : long.warnedAt };
+}
+
+function wardrobeStatus(long: LongLife) {
+  return Object.fromEntries(wardrobeIds(long).map(id => [id, garmentStatus(long, id)]));
+}
+
+export function ageWardrobe(long: LongLife, wear = 1) {
+  const status = wardrobeStatus(long);
+  for (const [id, item] of Object.entries(status)) status[Number(id)] = { ...item, condition: Math.max(0, item.condition - wear) };
+  return wardrobePatch({ ...long, clothes: Math.max(0, long.clothes - wear) }, status);
+}
+
+export function repairWardrobe(long: LongLife) {
+  const status = wardrobeStatus(long);
+  const worn = Object.entries(status).filter(([, item]) => item.condition < 100 && item.repairs < garmentRepairLimit);
+  if (!Object.keys(status).length && long.clothes < 100 && (long.starterOutfitRepairs ?? 0) < garmentRepairLimit) {
+    return { clothes: 100, warnedAt: undefined, starterOutfitRepairs: (long.starterOutfitRepairs ?? 0) + 1 };
+  }
+  if (!worn.length) return;
+  for (const [id, item] of worn) status[Number(id)] = { condition: 100, repairs: item.repairs + 1 };
+  return wardrobePatch(long, status);
+}
+
+function garmentPurchase(long: LongLife, ids: number[]) {
+  const status = wardrobeStatus(long);
+  for (const id of ids) status[id] = { condition: furnitureCatalog[id].tier === "Occasion" ? 82 : 100, repairs: 0 };
+  return wardrobePatch(long, status);
+}
+
+export function wardrobeBasket(long: LongLife, used: boolean, draw: (salt: number) => number) {
+  const budget = used ? 46 : 115;
+  const stock = clothingCatalog.filter(item => (item.tier === "Occasion") === used && item.price <= budget);
+  const available = stock.filter(item => !(long.furniture ?? []).includes(item.id));
+  const candidates = (available.length ? available : stock).map(item => ({ item, order: draw(232611 + item.id) }))
+    .sort((left, right) => left.order - right.order);
+  let cost = 0;
+  const ids = candidates.flatMap(({ item }) => {
+    if (cost + item.price > budget) return [];
+    cost += item.price;
+    return [item.id];
+  });
+  return { cost, names: ids.map(id => furnitureCatalog[id].name),
+    patch: { furniture: [...new Set([...(long.furniture ?? []), ...ids])], ...garmentPurchase(long, ids) } };
+}
 
 export const shoppingItems = furnitureCatalog.slice(29, stock.length);
 export const shoppingLevel = (value: number) => Math.min(100, Math.max(0, value));
@@ -124,14 +185,25 @@ export function tradeFurniture(life: Life, state: AdultLife, id: number, mode: "
   const loans = long.personalLoans ?? [];
   if (!item || state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
   if (mode === "sell" ? !owned.includes(id) || id === 1 || furnitureOnCredit(id, loans)
-    : owned.includes(id) || mode === "cash" && life.cash < item.price) return life;
+    : owned.includes(id) && (mode !== "cash" || item.category !== "vêtements" || garmentStatus(long, id).condition >= 100) || mode === "cash" && life.cash < item.price) return life;
   const loan = mode === "loan" && id < 29 ? furnitureCredit(id, loans) : undefined;
   if (mode === "loan" && !loan) return life;
   const amount = loan ? 0 : mode === "sell" ? item.resale : -item.price;
   const furniture = mode === "sell" ? owned.filter(value => value !== id) : furnitureAfterPurchase(owned, id);
+  const wardrobe = item.category !== "vêtements" ? {} : mode !== "sell" ? garmentPurchase(long, [id])
+    : wardrobePatch({ ...long, clothes: Math.min(25, long.clothes) }, Object.fromEntries(Object.entries(wardrobeStatus(long)).filter(([key]) => Number(key) !== id)));
   return { ...life, cash: life.cash + amount, adult: { ...state,
-    long: { ...long, furniture, clothes: Math.min(100, long.clothes + (mode === "sell" ? 0 : item.outfit)), furnitureSince: furnitureHistory(long, furniture, state.week), packInstalled: long.packInstalled || id === 1, shopping: mode !== "sell" && id >= 29 ? shoppingLevel((long.shopping ?? 0) + 10) : long.shopping, personalLoans: loan ? [...loans, loan] : long.personalLoans },
+    long: { ...long, furniture, ...wardrobe, furnitureSince: furnitureHistory(long, furniture, state.week), packInstalled: long.packInstalled || id === 1, shopping: mode !== "sell" && id >= 29 ? shoppingLevel((long.shopping ?? 0) + 10) : long.shopping, personalLoans: loan ? [...loans, loan] : long.personalLoans },
     spend: amount ? [...state.spend, { label: (mode === "sell" ? "Revente · " : "Achat · ") + item.name, amount }] : state.spend } };
+}
+
+export function payWardrobeRepair(life: Life, state: AdultLife): Life {
+  const long = longState(state.long);
+  if (state.ended || state.adventure || state.justice?.case?.stage === "custody" || life.cash < garmentRepairPrice) return life;
+  const repaired = repairWardrobe(long);
+  if (!repaired) return life;
+  return { ...life, cash: life.cash - garmentRepairPrice, adult: { ...state, long: { ...long, ...repaired },
+    spend: [...state.spend, { label: "Entretien des vêtements", amount: -garmentRepairPrice }] } };
 }
 
 export function furnitureOnCredit(id: number, loans: NonNullable<AdultLife["long"]>["personalLoans"] = []) {

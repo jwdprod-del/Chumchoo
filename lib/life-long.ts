@@ -1,3 +1,4 @@
+import { ageWardrobe, type GarmentCondition } from "./life-furniture";
 import type { Insurance, InsuranceClaim } from "./life-insurance";
 import type { SavingsAccounts } from "./life-savings";
 import { childClubGain, hobbies, hobbySkill } from "./life-leisure";
@@ -32,6 +33,8 @@ export type Child = { name: string; born: number; otherParent?: string; privateS
 export type Home = Installment & { price: number; listing?: number; upkeep?: number };
 export type LongLife = {
   clothes: number;
+  garmentCondition?: Record<number, GarmentCondition>;
+  starterOutfitRepairs?: number;
   insurance?: Insurance;
   insuranceClaims?: InsuranceClaim[];
   savings?: SavingsAccounts;
@@ -82,7 +85,7 @@ export const physique = (value: number) => value >= 75 ? "Musclé" : value >= 55
 
 export function evolveLong(previous: LongLife, change: Partial<LongLife> | undefined, week: number) {
   const next = easeHabits({ ...previous, ...change }, week);
-  if (week % 3 === 2 && change?.clothes === undefined) next.clothes = Math.max(0, next.clothes - 1);
+  if (week % 3 === 2 && change?.clothes === undefined) Object.assign(next, ageWardrobe(next));
   if (week % 8 === 7 && change?.fitness === undefined) next.fitness = Math.max(0, next.fitness - 1);
   next.exposures += Number(next.tobacco >= 3) + Number(next.alcohol >= 5) + Number((next.substances ?? 0) >= 5);
   return next;

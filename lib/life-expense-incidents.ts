@@ -1,3 +1,6 @@
+import { budgetSurprise } from "./life-budget-surprises";
+import { phoneIncident } from "./life-phones";
+import { hash } from "./life-social";
 import { isMotor, quoteClaim, type InsuranceKind, type Risk } from "./life-insurance";
 import { longState } from "./life-long";
 import { weeksPerMonth, weeksPerYear } from "./life-calendar";
@@ -56,7 +59,7 @@ function vehicleIncident(context: AdultContext) {
   };
   if (kind !== "bike" && kind !== "scooter" && kind !== "moto" && kind !== "car") return;
   const [title, base] = jobs[kind][variant] as [string, number];
-  const cost = Math.round(base * (1 + premium * 2.4) + (kind === "car" ? Math.min(80, distance * 1.4) : 0));
+  const cost = Math.min(650, Math.round(base * (1 + premium * 2.4) + (kind === "car" ? Math.min(80, distance * 1.4) : 0)));
   const affordable = Math.ceil(cost * (mechanic >= 45 ? .62 : .8));
   return event("forced-vehicle-" + kind, title,
     (vehicle.label ?? currentCommute(life, state.long).label) + " doit passer à l’atelier. La panne entraîne une dépense cette semaine.",
@@ -82,7 +85,30 @@ function billEvent(context: AdultContext, bill: Bill, id: string, cost: number, 
 
 export function expenseIncident(context: AdultContext) {
   const { state, life, month, draw } = context;
-  if (!state.week || vacationInProgress(state.trip, state.week)) return;
+  const previous = state.lastLifeIncident ?? (state.lastHouseholdBillMonth === undefined ? undefined : (state.lastHouseholdBillMonth - 1) * weeksPerMonth + 2);
+  if (state.week < 2 || state.week % weeksPerMonth < 2 || previous !== undefined && state.week - previous < weeksPerMonth) return;
+  if (vacationInProgress(state.trip, state.week)) return;
+  const lastMajor = state.lastMajorIncident ?? 0;
+  const months = 4 + hash(life.seed ^ lastMajor ^ 73401) % 2;
+  if (month - (Math.floor(lastMajor / weeksPerMonth) + 1) >= months) {
+    const surprise = budgetSurprise(context, true);
+    if (surprise) return { ...surprise, incident: "major" as const };
+    const bigHome = householdBills.filter(bill => bill.spread >= 1000 && !state.recent.includes("forced-home-" + bill.id));
+    const bigVehicle = isMotor(state.long?.transport) ? vehicleClaims.filter(bill => bill.spread >= 1500) : [];
+    const pool = [...bigHome, ...bigVehicle];
+    const bill = pool[Math.floor(draw(73403) * pool.length)] ?? householdBills.find(item => item.id === "water")!;
+    const motor = bigVehicle.includes(bill);
+    const cost = Math.max(700, Math.round((bill.min + bill.spread * draw(73405)) / 5) * 5);
+    return { ...billEvent(context, bill, (motor ? "forced-motor-claim-" : "forced-home-") + bill.id, cost, motor ? "motor" : "home"), incident: "major" as const };
+  }
+  const ordinary = ordinaryIncident(context);
+  return ordinary && { ...ordinary, incident: "ordinary" as const };
+}
+
+function ordinaryIncident(context: AdultContext) {
+  const { state, life, draw } = context;
+  const phone = phoneIncident(context);
+  if (phone) return phone;
   const commute = currentCommute(life, state.long);
   const employed = state.work.status === "working" && life.age < retirementAge;
   if (!commute.reason && employed && publicModes.includes(commute.mode) && !state.recent.includes("forced-strike") && draw(73375) < .105) {
@@ -97,16 +123,15 @@ export function expenseIncident(context: AdultContext) {
       decide("Rester chez moi et renoncer à la paie de la semaine", "Tu évites le taxi. Les heures de cette semaine ne seront pas payées.",
         { stress: 12, resolve: () => ({ missedPay: true }) }));
   }
-  if (isMotor(state.long?.transport) && !state.recent.some(id => id.startsWith("forced-motor-claim-")) && draw(73393) < .055) {
-    const bill = vehicleClaims[Math.floor(draw(73397) * vehicleClaims.length)];
-    const cost = Math.round((bill.min + bill.spread * draw(73399)) / 5) * 5;
-    return billEvent(context, bill, "forced-motor-claim-" + bill.id, cost, "motor");
-  }
   const repair = vehicleIncident(context);
   if (repair) return repair;
-  const eligible = state.week % weeksPerMonth >= 1 + Math.floor(draw(73377) * 2);
-  if (!eligible || state.lastHouseholdBillMonth === month) return;
-  const pool = householdBills.filter(bill => (!bill.risk || state.long?.care !== "residence") && !state.recent.includes("forced-home-" + bill.id));
+  const pool = householdBills.filter(bill => bill.spread < 1000 && (!bill.risk || state.long?.care !== "residence")
+    && !state.recent.includes("forced-home-" + bill.id));
+  const listing = state.long?.home?.listing;
+  if (listing !== undefined && [12, 13, 16].includes(listing) && draw(6869) < .24) {
+    pool.push({ id: "home-repair", title: "Des travaux à prévoir", story: "Ton logement acheté à rénover a besoin d’une réparation.",
+      label: "Travaux du logement", min: 320, spread: 180 });
+  }
   const bill = pool[Math.floor(draw(73379) * pool.length)] ?? householdBills[0];
   const cost = Math.round((bill.min + bill.spread * draw(73381)) / 5) * 5;
   return billEvent(context, bill, "forced-home-" + bill.id, cost, "home");

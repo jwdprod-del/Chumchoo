@@ -28,13 +28,13 @@ const windfalls = [
   ["Un remboursement oublié", "Une ancienne caution est retrouvée puis versée à ton personnage.", "Restitution d’une ancienne caution"],
 ] as const;
 
-export function budgetSurprise({ life, state, draw }: AdultContext) {
+export function budgetSurprise({ life, state, draw }: AdultContext, major = false) {
   const { week, opening, lastBudgetSurprise } = state;
-  if (week % weeksPerMonth !== 0 || lastBudgetSurprise !== undefined && week - lastBudgetSurprise < waitingPeriod) return;
+  if ((!major && week % weeksPerMonth !== 0) || lastBudgetSurprise !== undefined && week - lastBudgetSurprise < waitingPeriod) return;
   const roll = draw(28427);
   const variant = draw(28433);
 
-  if (opening >= savingsThreshold && (state.reserveMonths ?? 0) >= 2 && roll < (hasLuck(life) ? .014 : .028)) {
+  if (major && opening >= savingsThreshold && (state.reserveMonths ?? 0) >= 2 && roll < (hasLuck(life) ? .014 : .028)) {
     const [title, story, label] = bills[Math.floor(variant * bills.length)];
     const amount = Math.min(4800, Math.round(opening * (0.25 + 0.16 * draw(28439)) / 25) * 25);
     return event(budgetSurpriseId, title, story,
@@ -43,7 +43,7 @@ export function budgetSurprise({ life, state, draw }: AdultContext) {
       }));
   }
 
-  if (opening < 0 && recentDeficits(state).filter(Boolean).length >= 2 && roll < (hasLuck(life) ? .043 : .021)) {
+  if (!major && opening < 0 && recentDeficits(state).filter(Boolean).length >= 2 && roll < (hasLuck(life) ? .043 : .021)) {
     const [title, story, label] = windfalls[Math.floor(variant * windfalls.length)];
     const amount = 100 + Math.floor(draw(28439) * 15) * 25;
     return event(budgetSurpriseId, title, story,

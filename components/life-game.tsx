@@ -1,5 +1,6 @@
 "use client";
 import { debtRescueOffer, rescueRate, rescueLender, resolveDebtRescue } from "../lib/life-debt-rescue";
+import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
 import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
@@ -22,7 +23,7 @@ import { birthdayGifts, giftLabel, receiveBirthdayGifts, sellReceivedGift } from
 import { lifeBackstory } from "../lib/life-backstory";
 import { WeekNotice } from "./life-week-notice";
 import { reserveTrip } from "../lib/life-travel-market";
-import { tradeFurniture } from "../lib/life-furniture";
+import { payWardrobeRepair, tradeFurniture } from "../lib/life-furniture";
 import { adventureCatalog, resumeAfterAdventure, startAdventure, useAdventureSupply } from "../lib/life-adventure";
 import { changeChildClub } from "../lib/life-leisure";
 import { LeisurePanel, SportShop } from "./life-leisure";
@@ -106,6 +107,7 @@ export function LifeGame() {
   const [careerOpen, setCareerOpen] = useState(false);
   const [budgetMessage, setBudgetMessage] = useState("");
   const [journalLimit, setJournalLimit] = useState(24);
+  const [letterOption, setLetterOption] = useState<number>();
   const [gossipOption, setGossipOption] = useState<number>();
   const [lotteryOption, setLotteryOption] = useState<number>();
   const [nameDialog, setNameDialog] = useState<NameDialog>();
@@ -189,7 +191,7 @@ export function LifeGame() {
   const rescue = debtRescueOffer(life, adult);
   const lottery = !rescue && event?.id === "lottery-result" && dueLottery(life, adult);
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
-    && !propertyOpen && !careerOpen && !review && gossipOption === undefined && lotteryOption === undefined && !nameDialog;
+    && !propertyOpen && !careerOpen && !review && gossipOption === undefined && letterOption === undefined && lotteryOption === undefined && !nameDialog;
   const mealAccess = dailyActions && long.care !== "residence";
   const critical = criticalGauges(needs, adult.stress);
   const marker = adult.week + ":" + critical.join(",");
@@ -233,6 +235,10 @@ export function LifeGame() {
   };
   const choose = (index: number) => {
     const choice = event?.options[index];
+    if (choice?.letterPrompt) {
+      setLetterOption(index);
+      return;
+    }
     if (choice?.dialoguePrompt) {
       setGossipOption(index);
       return;
@@ -335,6 +341,7 @@ export function LifeGame() {
           {event.id === commuteEventId && <button className="button primary" onClick={() => setPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <button className="button outline game-market-link" onClick={() => setPanel("vehicles")}>Voir les annonces de véhicules</button>}
           {(event.id === "holiday" || event.id === "holiday-start") && <button className="button outline game-market-link" onClick={() => setPanel("travel")}>Voir les offres de l’agence de voyages</button>}
+          {event.id === "wardrobe" && <button className="button outline game-market-link" onClick={() => setPanel("clothing")}>Choisir mes vêtements en boutique</button>}
           {event.id === "install" && <button className="button outline game-market-link" onClick={() => setPanel("furniture")}>Ouvrir la boutique d’équipement</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => setPropertyOpen(true)}>Voir les annonces immobilières</button>}
             {resultEvent ? <button className="button primary" onClick={() => setResultWeek(adult.week)}>{event.id === "license-result" ? "Visualiser les résultats" : "Voir la réponse à ma candidature"}</button> : event.conversation?.staged
@@ -695,7 +702,11 @@ export function LifeGame() {
       }}/>}
     {(panel === "furniture" || panel === "inventory" || panel === "clothing") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
       onVehicles={panel === "inventory" && ownsVehicle(long.transport) ? () => setPanel("vehicles") : undefined}
-      clothing={panel === "clothing"} received={panel === "inventory" ? adult.receivedGifts : undefined}
+      onRepair={dailyActions ? () => {
+        const next = payWardrobeRepair(life, adult);
+        if (next !== life) { audio.play("confirm"); save(next); }
+      } : undefined}
+      wardrobe={long} clothing={panel === "clothing"} received={panel === "inventory" ? adult.receivedGifts : undefined}
       onSellGift={dailyActions && panel === "inventory" ? key => {
         const next = sellReceivedGift(life, adult, key);
         if (next !== life) save(next);
@@ -785,6 +796,11 @@ export function LifeGame() {
       setBudgetMessage("Dépenses mises à jour pour le prochain bilan.");
       setReview(false);
     }}/>}
+    {letterOption !== undefined && event?.options[letterOption]?.letterPrompt && <LifeLetterDialog
+      recipient={event.options[letterOption].letterPrompt} onClose={() => setLetterOption(undefined)} onSend={text => {
+        setLetterOption(undefined);
+        commitChoice(letterOption, text);
+      }}/>}
     {gossipOption !== undefined && event?.conversation && <ConversationPanel
       conversation={event.conversation} person={event.person} country={life.countryCode} playerSeed={life.seed} week={adult.week}
       labels={event.conversation.staged ? event.options.map(item => item.label + (item.cost ? " · " + money(item.cost) : "")) : undefined}

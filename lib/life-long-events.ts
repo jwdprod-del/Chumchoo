@@ -1,3 +1,4 @@
+import { ageWardrobe, garmentRepairPrice, repairWardrobe, wardrobeBasket } from "./life-furniture";
 import { ownsVehicle } from "./life-vehicles";
 import { ageAtWeek, birthDateFor } from "./life-calendar";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
@@ -13,20 +14,30 @@ function wardrobe(context: AdultContext) {
   const { state, life } = context;
   const long = longState(state.long);
   const warnedAt = long.warnedAt;
+  const fresh = wardrobeBasket(long, false, context.draw);
+  const used = wardrobeBasket(long, true, context.draw);
+  const repairs = repairWardrobe(long);
   const atWork = state.work.status === "working" && life.age < retirementAge;
   return event("wardrobe", "Une tenue qui s’use",
     atWork && long.clothes <= 22 ? "Ta tenue de travail ne remplit plus les exigences du poste. Si tu ignores les rappels, tu risques de perdre ton emploi."
       : "Tes vêtements s’usent à force de les porter. En prendre soin permet de garder une tenue adaptée sans acheter systématiquement du neuf.",
-    pay("Acheter des vêtements neufs", 115, "Ta tenue est renouvelée.", { resolve: () => ({ long: { clothes: 100, warnedAt: undefined }, label: "Vêtements neufs" }) }),
-    pay("Acheter quelques vêtements d’occasion", 46, "Ta tenue redevient adaptée avec un budget réduit.", { resolve: () => ({ long: { clothes: 82, warnedAt: undefined }, label: "Vêtements d’occasion" }) }),
-    pay("Réparer, laver et entretenir mes vêtements", 14, "Tu prolonges leur durée de vie et tu remets ta tenue en état.", { essential: true, resolve: () => ({ long: { clothes: Math.min(93, Math.max(52, long.clothes + 30)), warnedAt: undefined }, label: "Entretien des vêtements" }) }),
+    pay("Acheter un lot de vêtements neufs", fresh.cost, "Tu ranges le lot dans ton inventaire.", {
+      resolve: () => ({ long: fresh.patch, label: "Vêtements neufs", note: "Tu ajoutes à ta garde-robe " + fresh.names.join(", ") + "." }),
+    }),
+    pay("Acheter un lot de vêtements d’occasion", used.cost, "Tu ranges le lot de seconde main dans ton inventaire.", {
+      resolve: () => ({ long: used.patch, label: "Vêtements d’occasion", note: "Tu ajoutes à ta garde-robe " + used.names.join(", ") + "." }),
+    }),
+    ...(repairs ? [pay("Réparer les vêtements encore réparables", garmentRepairPrice, "Les vêtements réparables retrouvent un état de 100 %. Chaque pièce peut être réparée trois fois.", {
+      essential: true, resolve: () => ({ long: repairs, label: "Entretien des vêtements" }),
+    })] : []),
     decide("Continuer à porter mes vêtements", "Tu gardes ta tenue actuelle.", { resolve: () => {
-      if (!atWork || long.clothes > 22) return { long: { clothes: Math.max(0, long.clothes - 5) } };
+      const wear = ageWardrobe(long, 5);
+      if (!atWork || long.clothes > 22) return { long: wear };
       if (warnedAt !== undefined && state.week - warnedAt >= 4) return {
-        work: { status: "looking", weeksWithoutWork: 0 }, long: { clothes: 10, warnedAt: undefined },
+        work: { status: "looking", weeksWithoutWork: 0 }, long: { ...wear, warnedAt: undefined },
         note: "Après les rappels ignorés, ton employeur met fin à ton poste faute de tenue professionnelle adaptée.",
       };
-      return { long: { clothes: Math.max(0, long.clothes - 5), warnedAt: long.warnedAt ?? state.week }, note: "Ton employeur te demande de remettre ta tenue de travail en état." };
+      return { long: { ...wear, warnedAt: long.warnedAt ?? state.week }, note: "Ton employeur te demande de remettre ta tenue de travail en état." };
     } }));
 }
 
@@ -156,13 +167,7 @@ export function longEvent(context: AdultContext, interruptsOnly = false): Weekly
   }
   const oddity = quirkyEvent(context, quirky);
   if (oddity) return oddity;
-  const candidates = [exercise(context), wardrobe(context)];
-  if (long.home?.listing !== undefined && [12, 13, 16].includes(long.home.listing) && !recent.includes("home-repair") && draw(6869) < .024) {
-    const cost = [12, 16].includes(long.home.listing) ? 320 : 850;
-    return event("home-repair", "Des travaux à prévoir", "Ton logement acheté à rénover a besoin d’une réparation. Le coût s’ajoute à l’entretien mensuel.",
-      pay("Faire faire la réparation", cost, "Les travaux sont inscrits au bilan.", { expense: "Travaux du logement", essential: true }),
-      decide("Reporter les travaux", "Tu gardes ta trésorerie et devras prendre en charge l’entretien plus tard.", { well: -4 }));
-  }
+  const candidates = [exercise(context)];
   if (long.yetiFriend && !recent.includes("yeti-mail") && draw(6861) < .006) candidates.push(event("yeti-mail", "Une carte postale du Yéti", "Le Yéti te donne de ses nouvelles. Son dernier message contient surtout des empreintes de pieds.",
     decide("Répondre au Yéti", "Tu lui racontes ta semaine. Il demande si la neige manque aussi en ville.", { ties: 5, well: 4,
       resolve: () => long.yetiInvitationSeen ? {} : {

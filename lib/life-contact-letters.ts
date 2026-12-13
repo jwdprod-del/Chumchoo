@@ -1,7 +1,26 @@
+import { containsProfanity } from "./life-custom-name";
 import { buildConversation } from "./life-conversations";
 import { availableParents, familyFor, livingParents, parentalHelp } from "./life-family";
 import { socialState, spendTime } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
+
+export const letterLimit = 800;
+
+export function checkLetter(input: string) {
+  const text = input.normalize("NFC").trim();
+  if (!/[\p{L}\p{N}]/u.test(text)) return { error: "Écris un message avant de l’envoyer." };
+  if (text.length > letterLimit) return { error: "Ta lettre peut faire jusqu’à " + letterLimit + " caractères." };
+  if (containsProfanity(text)) return { error: "Reformule les insultes ou les expressions interdites avant d’envoyer ta lettre." };
+  return { text };
+}
+
+export function replyIntent(text: string) {
+  const plain = text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (/\b(ne m['’]ecris plus|laisse[- ]moi tranquille|couper les ponts|ne veux plus|arrete de m['’]ecrire|je t['’]en veux)\b/u.test(plain)) return "distance";
+  if (/\b(difficulte[s]?|decouvert|budget|souci[s]? d['’]argent|besoin d['’]aide|coup de pouce)\b/u.test(plain)) return "help";
+  if (/\b(merci|tu me manques|desole[e]?|je pense a toi|on se voit|rendez-vous|a bientot|je t['’]embrasse)\b/u.test(plain)) return "warm";
+  return "neutral";
+}
 
 export function contactLetter({ life, state, draw, month }: AdultContext) {
   if (state.week < 5 || state.recent.slice(0, 4).includes("close-contact") || draw(7867) >= .14) return;
@@ -37,9 +56,24 @@ export function contactLetter({ life, state, draw, month }: AdultContext) {
       person: sender.kind === "friend" ? sender.person.person : undefined,
     }, financialHelp);
   }
+  function writtenReply(input: string) {
+    const intent = replyIntent(input);
+    const points = { distance: -10, help: 4, warm: 9, neutral: 3 }[intent];
+    const supported = intent === "help" && help;
+    const note = intent === "distance" ? sender.name + " comprend que tu veux prendre tes distances. Votre lien se refroidit."
+      : supported ? sender.name + " comprend ta situation et t’envoie " + amount + " €."
+      : intent === "help" ? sender.name + " prend tes difficultés au sérieux et t’offre une oreille attentive."
+      : intent === "warm" ? "Tes mots touchent " + sender.name + ". Vous vous rapprochez."
+      : sender.name + " reçoit de tes nouvelles. Vous gardez le contact.";
+    return { ...response(points), note, ties: Math.sign(points) * 2,
+      correspondence: { id: "close-contact", title: "Lettre à " + sender.name, week: state.week, note, reply: input },
+      ...(supported ? { income: amount, label: "Aide ponctuelle d’un parent" } : {}),
+    };
+  }
   return event("close-contact", place + sender.name,
     entry + reason + (help ? " Cette personne peut aussi te donner un coup de pouce si tu lui expliques tes difficultés." : ""),
-    decide("Écrire une réponse", "Tu donnes de tes nouvelles par écrit. Votre lien se renforce.", { ties: 3, resolve: () => response(9) }),
-    ...financialHelp,
+    decide("Écrire une réponse", "Tu donnes de tes nouvelles par écrit.", {
+      letterPrompt: sender.name, resolve: (_context, input) => writtenReply(input),
+    }),
     decide("Laisser la lettre sans réponse", "La lettre reste sans réponse et vous échangez un peu moins.", { resolve: () => response(-3) }));
 }

@@ -1,5 +1,4 @@
 import { plannedOutingEvent } from "./life-planned-outing";
-import { phoneIncident } from "./life-phones";
 import { expenseIncident } from "./life-expense-incidents";
 import { echoOpening } from "./life-echoes";
 import { npcProjectOpening } from "./life-npc-projects";
@@ -81,15 +80,6 @@ const incidents: WeeklyEvent[] = [
   event("burger-break", "Un burger après une longue journée", "Une odeur de frites te donne envie de changer le menu prévu.",
     pay("Prendre un burger et des frites", 11.5, "L’achat s’ajoute à tes dépenses du mois.", { expense: "Repas hors planning · burger", well: 3, healthPoints: menuTiers.junk.health }),
     decide("Manger ce que j’ai prévu", "Tu gardes ton planning et ton budget.")),
-  event("washer", "La machine à laver lâche", "Ton linge s’accumule depuis plusieurs jours.",
-    pay("Faire intervenir un réparateur", 145, "La machine est réparée.", { essential: true, well: 4 }),
-    pay("Faire deux lessives à la laverie", 16, "Tu règles le besoin immédiat en reportant la réparation.", { essential: true })),
-  event("invoice", "Un courrier inattendu", "Une ancienne régularisation de charges de 84 € arrive.",
-    pay("Régler la régularisation", 84, "La facture est payée.", { essential: true }),
-    pay("Régler la facture et refaire le budget du mois", 84, "Tu règles la facture et repères les achats que tu peux reporter.", { essential: true, skills: 4 })),
-  event("glasses", "Les lunettes sont cassées", "Tu dois retrouver un équipement pour le quotidien.",
-    pay("Remplacer la monture", 77, "La monture est remplacée.", { essential: true, well: 3 }),
-    pay("Faire réparer la monture", 22, "La réparation permet de réutiliser tes lunettes.", { essential: true })),
   event("tablet", "Un ancien appareil au placard", "Un appareil dont tu ne te sers plus intéresse quelqu’un.",
     decide("Revendre l’appareil", "Tu fais de la place et récupères de l’argent.", { income: 75, expense: "Revente d’un appareil" }),
     decide("Donner l’appareil à un proche", "Ton ancien appareil rend service à un proche.", { ties: 5, karma: 5 })),
@@ -222,8 +212,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (unexpected) return unexpected;
   const child = unexpectedChildEvent(context);
   if (child) return child;
-  const damagedPhone = phoneIncident(context);
-  if (damagedPhone) return damagedPhone;
+  const forcedExpense = expenseIncident(context);
+  if (forcedExpense) return forcedExpense;
   const celebration = birthdayEvent(context);
   if (celebration) return celebration;
   const plannedOuting = plannedOutingEvent(context);
@@ -256,8 +246,6 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (work.status === "looking" && life.age < retirementAge && work.weeksWithoutWork <= 1
     && !state.career?.application && !recent.slice(0, 1).includes("job-search")) return searchJobs(context);
   if (mission) return mission;
-  const forcedExpense = expenseIncident(context);
-  if (forcedExpense) return forcedExpense;
   const continuation = storyFollowUp(context);
   if (continuation) return continuation;
   const retired = life.age >= retirementAge;

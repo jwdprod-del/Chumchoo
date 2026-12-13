@@ -537,3 +537,7 @@ body:has(.game-shell) .game-extra { display: none; }
 .life-audio-settings legend { padding-inline: .35rem; font-weight: 750; }
 .life-audio-settings label { display: flex; align-items: center; gap: .55rem; min-height: 2rem; cursor: pointer; }
 .life-audio-settings input { accent-color: #3a7157; }
+
+#game-tour-quit { text-shadow: none; font-weight: 400; }
+.life-letter-draft { display: block; width: 100%; margin-top: .35rem; padding: .6rem; font: inherit; resize: vertical; }
+.life-letter-copy { white-space: pre-wrap; overflow-wrap: anywhere; }

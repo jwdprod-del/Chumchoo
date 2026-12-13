@@ -52,6 +52,7 @@ export function CorrespondenceArchive({ records }: { records: Correspondence[] }
           <strong>{record.title}</strong>
           <small> · Mois {month}, sem. {weekInMonth}</small>
           <p>{record.note}</p>
+          {record.reply && <blockquote className="life-letter-copy">{record.reply}</blockquote>}
         </li>;
       })}
     </ol> : <p>Les messages reçus et les conversations de cette partie apparaîtront ici.</p>}

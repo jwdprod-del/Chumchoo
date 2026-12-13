@@ -1,3 +1,4 @@
+import { replyIntent } from "./life-contact-letters";
 import { decide, event, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 
 type MailTopic = [channel: "Courrier" | "E-mail", subject: string, sender: string, kind: "credit" | "expense" | "personal" | "spam" | "safety", cases: string[]];
@@ -107,7 +108,16 @@ export function mailEvent({ life, state, draw }: AdultContext): WeeklyEvent | un
   const options = {
     credit: [reply("Récupérer " + amount + " €", "Le versement figure au budget.", 3, amount), reply("Classer le message", "Tu classes le message sans demander le versement.")],
     expense: [reply("Participer", "Tu participes et ta contribution est inscrite dans le budget.", 4, 0, amount, 2, false, mail.subject === "Le quartier a besoin d’un coup de main" ? 6 : 0), reply("Passer mon tour", "Tu passes ton tour.")],
-    personal: [reply("Répondre au message", "Tu prends le temps de répondre.", 2, 0, undefined, 2), reply("Classer sans répondre", "Tu gardes le message dans tes archives.")],
+    personal: [decide("Écrire une réponse", "Tu peux choisir tes mots.", {
+      letterPrompt: mail.sender, resolve: (_context, input) => {
+        const intent = replyIntent(input);
+        const ties = intent === "warm" ? 5 : intent === "distance" ? -4 : 2;
+        const note = intent === "warm" ? "Ton message ravive ce lien."
+          : intent === "distance" ? "Ta réponse pose une limite. Vous gardez vos distances."
+          : "Tu prends le temps de répondre. Le contact reste ouvert.";
+        return { ties, note, correspondence: { ...archive(note), reply: input } };
+      },
+    }), reply("Classer sans répondre", "Tu gardes le message dans tes archives.")],
     spam: [reply("Signaler comme indésirable", "Le message est marqué comme spam."), reply("Supprimer", "Tu supprimes le message.")],
     safety: [reply(mail.channel === "E-mail" ? "Garder une copie et bloquer" : "Garder une copie et signaler", mail.channel === "E-mail" ? "Tu conserves le message et bloques l’adresse." : "Tu conserves la lettre et signales les courriers répétés.", 2, 0, undefined, 0, true), reply("En parler à un proche", "Tu racontes ce qui se passe à une personne de confiance.", 3), reply("Ne pas répondre", "Tu gardes le silence.")],
   }[mail.kind];

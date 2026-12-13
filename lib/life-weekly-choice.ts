@@ -12,7 +12,7 @@ import type { Life } from "./life-game";
 import type { Person, SocialState } from "./life-social";
 import type { AdultLife, Employment, Entry, Pet, PetKind, Trip } from "./life-adult";
 
-export type Correspondence = { id: string; title: string; note: string; week: number };
+export type Correspondence = { id: string; title: string; note: string; week: number; reply?: string };
 
 export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
 type Effects = {
@@ -50,9 +50,10 @@ export type WeeklyChoice = ChoiceImpact & {
   namePrompt?: "child" | PetKind;
   numberPrompt?: boolean;
   dialoguePrompt?: boolean;
+  letterPrompt?: string;
   resolve?: (context: AdultContext, input: string) => Effects;
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; person?: Person; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string; giftId: number }[] };
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string; giftId: number }[] };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };
