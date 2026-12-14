@@ -7,7 +7,7 @@ import type { AdultLife } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import { childAge, longState } from "../lib/life-long";
 import { familySupport, loanOffers } from "../lib/life-support";
-import { licenses, ownsVehicle, vehicleListings, vehiclePhoto, vehicleResale, type License } from "../lib/life-vehicles";
+import { licenses, ownsVehicle, transitOptions, vehicleListings, vehiclePhoto, vehicleResale, type License } from "../lib/life-vehicles";
 import { euros } from "./use-local";
 
 const money = (amount: number) => euros.format(amount);
@@ -113,14 +113,14 @@ export function VehicleMarket({ life, state, onBuy, onExam, onSell, onTransit }:
             <p>Prix de revente · {money(resale.gross)}</p>
             {resale.balance > 0 && <p>Crédit à solder · {money(resale.balance)} · {resale.net < 0 ? "Reste à payer" : "Montant net reçu"} {money(Math.abs(resale.net))}</p>}
             <button type="button" className="button outline" disabled={life.cash + resale.net < 0} onClick={() => {
-              if (window.confirm("Confirmer la revente de ton véhicule et passer au bus ?")) onSell();
+              if (window.confirm("Confirmer la revente de ton véhicule ?")) onSell();
             }}>Revendre mon véhicule</button>
           </>}
         </div>
       </div>}
       {!locked && <div className="actions">
-        {([["bus", "Bus"], ["metro", "Métro"], ["train", "Train"]] as const).map(([kind, label]) => <button key={kind} className="button outline"
-          disabled={transport?.kind === kind} onClick={() => onTransit(kind)}>{label}</button>)}
+        {transitOptions(life, state).map(kind => <button key={kind} className="button outline"
+          disabled={transport?.kind === kind} onClick={() => onTransit(kind)}>{{ bus: "Bus", metro: "Métro", train: "Train" }[kind]}</button>)}
       </div>}
     </section>
     <section aria-label="Véhicules à acheter">

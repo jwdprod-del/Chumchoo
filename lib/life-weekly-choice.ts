@@ -1,3 +1,4 @@
+import type { WorkImpact, WorkRecord } from "./life-work-performance";
 import type { Conversation } from "./life-conversations";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
@@ -20,6 +21,7 @@ type Effects = {
   cost?: number; income?: number; taxableIncome?: number; label?: string; note?: string;
   spendEntries?: Entry[];
   missedPay?: boolean;
+  workRecord?: WorkRecord;
   work?: Employment; job?: string; jobId?: string; workplace?: number; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;
   family?: Family;
@@ -48,6 +50,7 @@ export type ChoiceImpact = {
 };
 export type WeeklyChoice = ChoiceImpact & {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
+  work?: WorkImpact;
   employerOccupation?: string;
   namePrompt?: "child" | PetKind;
   numberPrompt?: boolean;
@@ -69,7 +72,7 @@ export function pay(label: string, cost: number, note: string, effects: Partial<
   return decide(label, note, { cost, expense: label, ...effects });
 }
 
-export function impactText(impact: ChoiceImpact) {
+export function impactText(impact: ChoiceImpact & Pick<WeeklyChoice, "work">) {
   const parts: string[] = [];
   function add(points: number | undefined, label: string) {
     if (points) parts.push((points > 0 ? "+" : "−") + Math.abs(points) + " " + label);
@@ -84,6 +87,9 @@ export function impactText(impact: ChoiceImpact) {
   add((impact.stress ?? 0) - (impact.care === "rest" ? restStressRecovery : 0), "stress");
   add(impact.skills, "compétences");
   add(impact.ties, "entourage");
+  add(impact.work?.merit, "au travail");
+  if (impact.work?.late) parts.push("Retard relevé");
+  if (impact.work?.faults) parts.push("Manquement professionnel");
   if (impact.risk) parts.push(impact.risk);
   return parts.join(" · ");
 }

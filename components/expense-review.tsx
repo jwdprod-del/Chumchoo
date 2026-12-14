@@ -1,5 +1,6 @@
 "use client";
 
+import { compatibleCommutes, needsWorkCommute } from "../lib/life-commute";
 import { LifeArt } from "./life-art";
 import { useEffect, useRef, useState } from "react";
 import { adultState, calendar, previewExpenses, reviseExpenses } from "../lib/life-adult";
@@ -35,7 +36,12 @@ export function ExpenseReview({ life, onSave, onClose }: {
   const total = -preview.charges.reduce((amount, entry) => amount + entry.amount, 0);
   const savings = -previous.charges.reduce((amount, entry) => amount + entry.amount, 0) - total;
   const editable = reviewableExpenses(life, long);
-  const transitEditable = canChangeTransport(long);
+  const commute = needsWorkCommute(life, adult) ? compatibleCommutes(life, long) : undefined;
+  const transportOptions = (["default", "bus", "metro", "train"] as const).filter(kind =>
+    !commute || commute.some(option => option.mode === (kind === "default" ? "walk" : kind)));
+  const transitEditable = canChangeTransport(long) && transportOptions.length > 0;
+  const transportValue = transportOptions.includes(draft.transport) ? draft.transport : "";
+
   const hidden = new Set<string>(editable.map(({ key }) => expenseOptions[key].label));
   if (transitEditable) transitLabels.forEach(label => hidden.add(label));
   const otherCharges = preview.charges.filter(entry => !hidden.has(entry.label));
@@ -59,11 +65,11 @@ export function ExpenseReview({ life, onSave, onClose }: {
       </div>)}
       {transitEditable && <div className="expense-select">
         <label htmlFor="expense-transport">Transport</label>
-        <select id="expense-transport" value={draft.transport} onChange={event => setDraft({ ...draft, transport: event.target.value as TransportPlan })}>
-          <option value="default">Budget transport habituel · {format(defaultTransport)}</option>
-          <option value="bus">Abonnement bus · {format(transportPlans.bus.running)}</option>
-          <option value="metro">Abonnement métro · {format(transportPlans.metro.running)}</option>
-          <option value="train">Abonnement train · {format(transportPlans.train.running)}</option>
+        <select id="expense-transport" value={transportValue} onChange={event => setDraft({ ...draft, transport: event.target.value as TransportPlan })}>
+          {!transportValue && <option value="" disabled>Choisir un trajet compatible</option>}
+          {transportOptions.map(kind => <option key={kind} value={kind}>{kind === "default"
+            ? "Budget transport habituel · " + format(defaultTransport)
+            : "Abonnement " + transportPlans[kind].name.toLowerCase() + " · " + format(transportPlans[kind].running)}</option>)}
         </select>
       </div>}
       {otherCharges.length > 0 && <details className="expense-extra">

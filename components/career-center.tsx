@@ -2,6 +2,7 @@
 
 import { EmployerBadge } from "./life-employer";
 import { LifeArt } from "./life-art";
+import { workRecord } from "../lib/life-work-performance";
 import { annualLeave } from "../lib/life-leave";
 import { useEffect, useRef, useState } from "react";
 import { commuteSummary } from "../lib/life-commute";
@@ -22,6 +23,7 @@ export function CareerCenter({ life, onSave, onClose }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const adult = adultState(life);
   const career = careerState(adult.career);
+  const performance = workRecord(adult.workRecord);
   const recommended = recommendedJobs(life, adult);
   const [sector, setSector] = useState(recommended[0]?.role.sector ?? employmentSectors[0]);
   const [occupation, setOccupation] = useState("");
@@ -55,7 +57,11 @@ export function CareerCenter({ life, onSave, onClose }: {
       {adult.work.status === "working" && <dl className="game-budget">
         <div><dt>Poste actuel</dt><dd>{life.job}</dd></div>
         <div><dt>Trajet actuel</dt><dd><CommuteOverview life={life} state={adult}/></dd></div>
+        <div><dt>Points au travail</dt><dd>{performance.merit}/100 · {performance.promotions} promotion(s)</dd></div>
+        <div><dt>Suivi professionnel</dt><dd>{performance.faults} manquement(s) récent(s) · {performance.late} retard(s) · {performance.sick} absence(s) maladie</dd></div>
+        {performance.warnedAt !== undefined && <div><dt>Avertissement actif</dt><dd>Quatre mois sans nouveau manquement pour l’effacer.</dd></div>}
       </dl>}
+      {adult.work.status === "working" && <p className="hint">Les bonnes décisions et l’assiduité améliorent ta note et peuvent débloquer une promotion à partir de 76 points. Trois manquements récents déclenchent un avertissement. Un arrêt maladie signalé ne compte pas comme un manquement.</p>}
       {training && career.training && <p><strong>Formation en cours</strong> · {training.title} · {Math.max(0, career.training.completeWeek - adult.week)} sem. restantes</p>}
       {career.application && <p><strong>Candidature en cours</strong> · {career.application.offer.title} · {commuteSummary(life, adult.long, career.application.offer.workplace)}</p>}
       {career.qualifications.length > 0 && <p><strong>Qualifications obtenues</strong> · {career.qualifications.map(id => occupationById.get(id)?.title ?? id).join(", ")}</p>}

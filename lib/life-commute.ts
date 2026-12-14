@@ -6,6 +6,8 @@ import { hash } from "./life-social";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
 type ModeDetails = { label: string; range: number; speed: number; wait: number; energyPerKm: number; pass?: number; owned?: boolean; permit?: "a" | "b" };
+export const commuteLimit = 60;
+export const publicCommuteModes = ["bus", "metro", "train"] as const;
 export type CommuteMode = "walk" | keyof typeof transportPlans;
 export const commuteModes: Record<CommuteMode, ModeDetails> = {
   walk: { label: "À pied", range: 3, speed: 4.5, wait: 0, energyPerKm: 1.8 },
@@ -19,7 +21,7 @@ export const commuteModes: Record<CommuteMode, ModeDetails> = {
 };
 
 export function workplaceLocation(seed: number, draw: number, initial: boolean) {
-  return initial ? 6 + hash(seed ^ 7211) % 17 : 15 + hash(draw ^ 8521) % 586;
+  return initial ? 6 + hash(seed ^ 7211) % 17 : 15 + hash(draw ^ 8521) % 436;
 }
 
 export function currentWorkplace(life: Life) {
@@ -45,15 +47,39 @@ export const distanceLabel = (distance: number) => kilometres.format(distance) +
 export function commuteOptions(distance: number, long?: LongLife) {
   return (Object.keys(commuteModes) as CommuteMode[]).map(mode => {
     const spec = commuteModes[mode];
-    const reason = distance > spec.range ? "Hors périmètre (" + spec.range + " km max.)"
+    const minutes = Math.ceil(distance / spec.speed * 60) + spec.wait;
+    const reason = minutes > commuteLimit ? "Plus d’une heure à l’aller"
+      : distance > spec.range ? "Hors périmètre (" + spec.range + " km max.)"
       : spec.owned && long?.transport?.kind !== mode ? "Véhicule à acquérir"
       : spec.permit && !long?.licenses?.includes(spec.permit) ? "Permis requis ou suspendu" : undefined;
     return {
-      mode, label: spec.label, reason, minutes: Math.ceil(distance / spec.speed * 60) + spec.wait,
+      mode, label: spec.label, reason, minutes,
       energy: spec.energyPerKm ? Math.max(mode === "bike" ? 5 : 1, Math.ceil(distance * spec.energyPerKm)) : 0,
       extraCost: long?.transport?.kind === mode ? 0 : spec.pass ?? 0,
     };
   });
+}
+
+export function compatibleCommutes(life: Life, long?: LongLife) {
+  return commuteOptions(commuteDistance(life, long), long).filter(option => !option.reason);
+}
+
+export function needsWorkCommute(life: Life, state: AdultLife) {
+  return state.work.status === "working" && life.age < retirementAge;
+}
+
+export function transportAfterVehicleChange(life: Life, state: AdultLife, transport?: LongLife["transport"]) {
+  const long = { ...longState(state.long), transport };
+  if (!needsWorkCommute(life, state)) {
+    const next = transport ?? { kind: "bus" as const, remaining: 0 };
+    return { transport: next, commuteMode: next.kind };
+  }
+  const routes = compatibleCommutes(life, long);
+  const preferred = transport && routes.find(option => option.mode === transport.kind);
+  const previous = routes.find(option => option.mode === currentCommute(life, state.long).mode);
+  const next = preferred ?? previous ?? routes.sort((a, b) => a.extraCost - b.extraCost || a.minutes - b.minutes)[0];
+  const pass = next?.mode === "bus" || next?.mode === "metro" || next?.mode === "train" ? { kind: next.mode, remaining: 0 } : undefined;
+  return { transport: transport ?? pass, commuteMode: next?.mode ?? "walk" as const };
 }
 
 export function currentCommute(life: Life, long?: LongLife) {
@@ -64,7 +90,7 @@ export function currentCommute(life: Life, long?: LongLife) {
 export function commuteSummary(life: Life, long?: LongLife, workplace = currentWorkplace(life)) {
   const distance = commuteDistance(life, long, workplace);
   const preferred = long?.commuteMode ?? long?.transport?.kind ?? "walk";
-  const choices = commuteOptions(distance, long).filter(option => !option.reason);
+  const choices = compatibleCommutes({ ...life, workplace }, long);
   const route = choices.find(option => option.mode === preferred) ?? choices[0];
   return distanceLabel(distance) + " · " + (route ? route.minutes + " min aller · " + route.label : "Aucun trajet disponible");
 }
@@ -81,7 +107,7 @@ export function selectCommute(life: Life, state: AdultLife, mode: CommuteMode) {
 
 export const commuteEventId = "commute-work";
 export function commuteEvent({ life, state }: AdultContext) {
-  if (state.work.status !== "working" || life.age >= retirementAge || vacationInProgress(state.trip, state.week)) return;
+  if (!needsWorkCommute(life, state) || vacationInProgress(state.trip, state.week)) return;
   const route = currentCommute(life, state.long);
   if (!route.reason) return;
   const lastWarning = Boolean(state.commuteAbsences);

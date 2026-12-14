@@ -357,7 +357,7 @@ export function LifeGame() {
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}/>}
           {event.id === commuteEventId && <button className="button primary" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <div className="actions">
-            {(long.transport || long.commuteMode) && <button className="button outline game-market-link" onClick={() => openPanel("commute")}>Comparer les trajets</button>}
+            {!retired && adult.work.status === "working" && <button className="button outline game-market-link" onClick={() => openPanel("commute")}>Comparer les trajets</button>}
             <button className="button outline game-market-link" onClick={() => openPanel("vehicles")}>Voir les annonces de véhicules</button>
           </div>}
           {(event.id === "holiday" || event.id === "holiday-start") && <button className="button outline game-market-link" onClick={() => openPanel("travel")}>Voir les offres de l’agence de voyages</button>}

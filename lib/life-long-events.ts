@@ -1,4 +1,4 @@
-import { currentCommute } from "./life-commute";
+import { compatibleCommutes, currentCommute, needsWorkCommute, publicCommuteModes, selectCommute, transportAfterVehicleChange } from "./life-commute";
 import { ageWardrobe, garmentRepairPrice, repairWardrobe, wardrobeBasket } from "./life-furniture";
 import { ownsVehicle } from "./life-vehicles";
 import { ageAtWeek, birthDateFor } from "./life-calendar";
@@ -48,22 +48,27 @@ function transportEvent(context: AdultContext) {
   const { transport, commuteMode } = longState(state.long);
   if (transport?.lease && transport.remaining === 0) return event("vehicle-end", "Fin du leasing de la voiture", "La dernière mensualité a été payée. Tu peux lever l’option d’achat ou rendre la voiture.",
     pay("Lever l’option et garder la voiture", transportPlans.car.buyout, "Tu deviens propriétaire. Les mensualités cessent et les frais d’usage restent.", { resolve: () => ({ long: { transport: { ...transport, lease: undefined, payment: 0, balance: 0, acquired: week } }, label: "Option d’achat de la voiture" }) }),
-    decide("Restituer la voiture et reprendre le bus", "Le contrat prend fin. L’abonnement de bus prend le relais.", { resolve: () => ({ long: { transport: { kind: "bus", remaining: 0 }, commuteMode: "bus" } }) }));
+    decide("Restituer la voiture", "Le contrat prend fin. Vérifie ton trajet dans les outils.", { resolve: () => ({ long: transportAfterVehicleChange(life, state) }) }));
   const current = currentCommute(life, state.long);
   const chosen = Boolean(transport || commuteMode);
   const owns = ownsVehicle(transport);
-  const alternatives = owns ? [] : (["bus", "metro", "train"] as const)
-    .filter(kind => kind !== current.mode)
-    .map(kind => decide((chosen ? "Passer au " : "Prendre le ") + transportPlans[kind].name.toLowerCase() + " · " + transportPlans[kind].running + " €/mois",
-      "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 }, commuteMode: kind } }) }));
+  const working = needsWorkCommute(life, state);
+  const alternatives = working
+    ? compatibleCommutes(life, state.long).filter(option => option.mode !== current.mode).map(option =>
+      decide("Passer à l’option " + option.label + " · " + option.minutes + " min aller" + (option.extraCost ? " · " + option.extraCost + " €/mois" : ""),
+        "Ce trajet devient ton moyen de transport pour aller travailler.", { resolve: () => ({ long: selectCommute(life, state, option.mode).adult?.long }) }))
+    : owns ? [] : publicCommuteModes.filter(kind => kind !== current.mode).map(kind =>
+      decide("Prendre le " + transportPlans[kind].name.toLowerCase() + " · " + transportPlans[kind].running + " €/mois",
+        "Ton abonnement est ajouté au bilan chaque mois.", { resolve: () => ({ long: { transport: { kind, remaining: 0 }, commuteMode: kind } }) }));
+
   return event("transport-plan", chosen ? "Garder ou changer ton transport ?" : "Choisir mon moyen de transport",
     chosen ? "Ton trajet actuel : " + current.label + ". Tu peux le garder ou comparer les alternatives."
       + (owns ? " Pour remplacer ton véhicule, ouvre les annonces et compare les offres." : "")
       + (transport && transport.remaining > 0 ? " Il reste " + transport.remaining + " mensualités sur ton véhicule." : "")
       : "Compare les abonnements ou ouvre les annonces de véhicules pour voir les prix, les mensualités et les permis demandés.",
-    ...(chosen ? [decide("Garder mon trajet actuel · " + current.label, "Tu gardes ton trajet et les frais de ta formule actuelle.")] : []),
+    ...(chosen && (!working || !current.reason) ? [decide("Garder mon trajet actuel · " + current.label, "Tu gardes ton trajet et les frais de ta formule actuelle.")] : []),
     ...alternatives,
-    ...(!chosen ? [wait] : []));
+    ...(!chosen || working && current.reason ? [wait] : []));
 }
 
 function parenthood(context: AdultContext) {

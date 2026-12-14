@@ -1,3 +1,5 @@
+import { localOuting } from "./life-everyday-variants";
+import { workEvent } from "./life-work-performance";
 import { weeksPerYear } from "./life-calendar";
 import { hash } from "./life-social";
 import { plannedOutingEvent } from "./life-planned-outing";
@@ -168,10 +170,6 @@ function animalCare(pet: Pet, context: AdultContext) {
     }));
 }
 
-const promotion = event("promotion", "Un poste se libère", "Tu peux prendre davantage de responsabilités contre une hausse de salaire.",
-  decide("Accepter la promotion", "Ton salaire augmente à partir de la semaine prochaine.", { skills: 4, stress: 12, resolve: ({ life }) => ({ pay: life.pay + 95 }) }),
-  decide("Rester à mon poste", "Tu gardes ton rythme de travail et ton salaire.", { well: 5 }));
-
 const housing = event("housing", "Un logement partagé se libère", "{companion} a repéré une colocation. Emménager coûte de l’argent, puis le loyer mensuel diminue.",
   pay("Déménager et réduire le loyer de 75 € par mois", 190, "Ton nouveau logement réduit le loyer à venir.", { resolve: ({ life }) => ({ rent: Math.max(265, life.rent - 75), long: { rental: sharedRental }, label: "Frais de déménagement" }) }),
   decide("Garder mon logement actuel", "Tu conserves ton logement et ton loyer.", { well: 3 }));
@@ -210,6 +208,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (reply) return reply;
   const commute = commuteEvent(context);
   if (commute) return commute;
+  const performanceReview = workEvent(context, true);
+  if (performanceReview) return performanceReview;
   const mission = investigationEvent(context);
   if (state.investigation && mission) return mission;
   const adventure = adventureEvent(context);
@@ -234,8 +234,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     const revelation = socialStory(context);
     if (revelation) return revelation;
   }
-  const relationshipOffer = relationshipOpportunity(context);
-  if (relationshipOffer) return relationshipOffer;
+
   if (life.well <= 5 && !recent.slice(0, 1).some(id => id === "health" || id === "follow-up")) {
     return mentalHealth({ ...state, health: state.health === "support" ? "support" : "stable" });
   }
@@ -263,12 +262,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const vacation = holidayEvent(context);
   if (vacation) return vacation;
   if (!trip && week > 7 && !recent.includes("holiday") && draw(13109) < .035) return holidays(context);
-  const lottery = lotteryOffer(context);
-  if (lottery) return lottery;
-  const outing = habitScene(context, longState(state.long));
-  if (outing) return outing;
-  const karma = karmaEvent(context);
-  if (karma) return karma;
+
   const surprise = budgetSurprise(context);
   if (surprise) return surprise;
   const shopping = state.long?.shopping ?? 0;
@@ -309,30 +303,47 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     return mentalHealth({ ...state, health: "stable" });
   }
   if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
-  const extended = longEvent(context);
-  if (extended) return extended;
-  const personalStory = echoOpening(context) ?? npcProjectOpening(context) ?? improvisedEvent(context);
-  if (personalStory) return personalStory;
-  const chat = conversationEvent(context);
-  if (chat) return chat;
-  const newStory = mailEvent(context) ?? gossipEvent(context) ?? relationshipDrama(context);
-  if (newStory) return newStory;
-  const news = contactLetter(context);
-  if (news) return news;
-  const socialTwist = socialStory(context);
-  if (socialTwist) return socialTwist;
-  const relationship = socialEvent(context);
-  if (relationship) return relationship;
-  if (!pet && week > 10 && !recent.some(id => id.startsWith("fantasy-pet-")) && draw(13139) < .024) {
-    const gift = fantasyPetGift(context, draw(13143) < .5 ? "coquille" : "braisillon");
-    if (gift) return gift;
-  }
-  const pool = [...everyday, ...incidents, routine];
+  const professionalScene = workEvent(context);
+  if (professionalScene) return professionalScene;
+  const surprisePet = !pet && week > 10 && !recent.some(id => id.startsWith("fantasy-pet-")) && draw(13139) < .024
+    ? fantasyPetGift(context, draw(13143) < .5 ? "coquille" : "braisillon") : undefined;
+  if (surprisePet) return surprisePet;
+  const rotation = [
+    longEvent(context),
+    echoOpening(context) ?? npcProjectOpening(context) ?? improvisedEvent(context),
+    conversationEvent(context),
+    mailEvent(context),
+    gossipEvent(context),
+    relationshipDrama(context),
+    contactLetter(context),
+    socialStory(context) ?? socialEvent(context),
+    relationshipOpportunity(context),
+    habitScene(context, longState(state.long)),
+    lotteryOffer(context),
+    karmaEvent(context),
+  ].filter((item): item is WeeklyEvent => Boolean(item));
+  const pool = [...everyday, ...incidents, routine, localOuting(context)];
   if (week >= 4 && !state.followUps?.some(item => item.type === "found-property")) pool.push(envelopeEvent(context));
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
   if (!trip) pool.push(holidays(context));
   if (!pet) pool.push(adoption);
-  if (!retired && work.status === "working") pool.push(promotion);
-  const candidates = pool.filter(item => !recent.includes(item.id));
-  return candidates[Math.floor(draw(1) * candidates.length)];
+
+  const history = life.journal.slice(0, 24);
+  const recentTitles = new Set(history.slice(0, 8).map(entry => entry.event));
+  const candidates = [...new Map([...pool, ...rotation].map(item => [item.id, item])).values()]
+    .filter(item => !recent.includes(item.id));
+  const fresh = candidates.filter(item => !recentTitles.has(item.title));
+  const group = fresh.length ? fresh : candidates;
+  const specialist = new Set(rotation.map(item => item.id));
+  const weighted = group.map(item => {
+    const seen = history.findIndex(entry => entry.eventId === item.id);
+    const novelty = seen < 0 ? 1 : .25 + seen / 32;
+    return { item, weight: novelty * (specialist.has(item.id) ? 5 : 1) };
+  });
+  let ticket = draw(1) * weighted.reduce((sum, { weight }) => sum + weight, 0);
+  for (const { item, weight } of weighted) {
+    ticket -= weight;
+    if (ticket < 0) return item;
+  }
+  return routine;
 }

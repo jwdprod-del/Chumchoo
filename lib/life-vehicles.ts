@@ -1,3 +1,4 @@
+import { compatibleCommutes, needsWorkCommute, publicCommuteModes, selectCommute, transportAfterVehicleChange } from "./life-commute";
 import type { AdultLife } from "./life-adult";
 import { annuityFactor, startCredit } from "./life-credit";
 import type { Life } from "./life-game";
@@ -89,12 +90,18 @@ export function sellVehicle(life: Life, state: AdultLife): Life {
   const { title } = vehiclePhoto(transport);
   const spend = [...state.spend, { label: "Revente · " + title, amount: resale.gross }];
   if (resale.balance) spend.push({ label: "Solde du crédit véhicule", amount: -resale.balance });
-  return { ...life, cash: life.cash + resale.net, adult: { ...state, spend, long: { ...long, transport: { kind: "bus", remaining: 0 }, commuteMode: "bus" } } };
+  return { ...life, cash: life.cash + resale.net, adult: { ...state, spend, long: { ...long, ...transportAfterVehicleChange(life, state) } } };
+}
+
+export function transitOptions(life: Life, state: AdultLife) {
+  const allowed = needsWorkCommute(life, state) ? compatibleCommutes(life, state.long) : undefined;
+  return publicCommuteModes.filter(kind => !allowed || allowed.some(option => option.mode === kind));
 }
 
 export function selectTransit(life: Life, state: AdultLife, kind: "bus" | "metro" | "train"): Life {
   const long = longState(state.long);
   if (state.ended || state.justice?.case?.stage === "custody" || ownsVehicle(long.transport) || long.transport?.kind === kind) return life;
+  if (needsWorkCommute(life, state)) return selectCommute(life, state, kind);
   return { ...life, adult: { ...state, long: { ...long, transport: { kind, remaining: 0 }, commuteMode: kind } } };
 }
 
@@ -118,7 +125,7 @@ export function changeVehicle(life: Life, state: AdultLife, id: number, financed
   const cost = financed ? item.down : item.price;
   const next = { kind: item.kind, label: item.title, running: item.running, listing: item.id, acquired: state.week,
     ...(financed ? item.credit : { remaining: 0, payment: 0 }) };
-  return { ...life, cash: life.cash - cost, adult: { ...state, long: { ...long, transport: next, commuteMode: item.kind },
+  return { ...life, cash: life.cash - cost, adult: { ...state, long: { ...long, ...transportAfterVehicleChange(life, state, next) },
     spend: [...state.spend, { label: (financed ? "Apport · " : "Achat · ") + item.title, amount: -cost }],
   } };
 }

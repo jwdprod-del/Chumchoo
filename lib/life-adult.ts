@@ -1,3 +1,4 @@
+import { advanceWorkRecord, type WorkRecord } from "./life-work-performance";
 import { checkLetter } from "./life-contact-letters";
 import { debtRescueDue } from "./life-debt-rescue";
 import { leaveWeek } from "./life-leave";
@@ -5,7 +6,7 @@ import { insuranceMonth } from "./life-insurance";
 import { settleSavings } from "./life-savings";
 import { adultClubGain, hobbies, hobbySkill } from "./life-leisure";
 import { weeklyFoodExamples, weeklyMealHealth, type FoodPlan, type MealPlan } from "./life-meals";
-import { commuteEventId, currentCommute } from "./life-commute";
+import { commuteEventId, compatibleCommutes, currentCommute, needsWorkCommute } from "./life-commute";
 import { furnitureAfterPurchase, furnitureHistory, homeComfort } from "./life-furniture";
 import type { Adventure } from "./life-adventure";
 import type { Investigation } from "./life-investigations";
@@ -47,6 +48,7 @@ export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[] };
 export type AdultLife = {
   jobStartedWeek?: number;
+  workRecord?: WorkRecord;
   debtRescueUsed?: boolean;
   week: number;
   leaveUnits?: number;
@@ -172,7 +174,8 @@ export function reviseExpenses(life: Life, draft: BudgetDraft): Life {
   if (adult.ended || life.age >= lastAge || inCustody(adult)) return life;
   const long = longState(adult.long);
   const expensePlans = applyExpensePlans(adult.expensePlans, draft.plans, reviewableExpenses(life, long));
-  const changeTransport = canChangeTransport(long);
+  const changeTransport = canChangeTransport(long) && (!needsWorkCommute(life, adult)
+    || compatibleCommutes(life, long).some(option => option.mode === (draft.transport === "default" ? "walk" : draft.transport)));
   const transport = draft.transport === "bus" || draft.transport === "metro" || draft.transport === "train"
     ? { kind: draft.transport, remaining: 0 } : undefined;
   return { ...life, adult: { ...adult, expensePlans, long: changeTransport ? { ...long, transport, commuteMode: transport?.kind ?? "walk" } : long } };
@@ -235,7 +238,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const missedWork = event.id === commuteEventId;
   const trip = effect?.trip === null ? undefined : effect?.trip ?? state.trip;
   const onVacation = !frozen && !effect?.ended && vacationInProgress(trip, state.week);
-  const employed = !frozen && !retired && previous.status === "working" && !missedWork && !effect?.missedPay;
+  const employed = !frozen && !retired && previous.status === "working" && !missedWork && !effect?.missedPay
+    && (onVacation || !commute.reason);
+  const worked = employed && !onVacation && !choice.work?.sick;
+  const workRecord = hired ? undefined : effect?.workRecord ?? advanceWorkRecord(state, event.id, choice.work, worked,
+    !frozen && !retired && previous.status === "working" && !onVacation && Boolean(missedWork || effect?.missedPay));
   const commuteAbsences = missedWork ? (state.commuteAbsences ?? 0) + 1
     : effect?.job || (employed && !commute.reason && !vacationInProgress(state.trip, state.week)) ? 0 : state.commuteAbsences;
   const work = effect?.work ?? {
@@ -302,7 +309,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek, commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
+    ...state, workRecord, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek, commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
     correspondence: effect?.correspondence ? [effect.correspondence, ...(state.correspondence ?? [])] : state.correspondence,
     blockedCorrespondent: effect?.blockedCorrespondent ?? state.blockedCorrespondent,
     adventure: effect?.adventure ?? state.adventure,
@@ -321,7 +328,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     petMemorial: deceasedPet && petName ? { name: petName, week: state.week + 1, kind: deceasedPet.kind, oldAge: Boolean(oldPet) } : state.petMemorial,
     ...birthday?.patch,
     long: inAdventure ? state.long : custodyAfterSeparation(evolveLong(longState(state.long),
-      birthday?.transport ? { ...effect?.long, ...birthday.transport } : effect?.long,
+      birthday?.transport ? { ...effect?.long, ...birthday.transport, commuteMode: effect?.long?.commuteMode ?? birthday.transport.commuteMode } : effect?.long,
       state.week), previousPartner, social.next, state.week),
     recent: [event.id, ...state.recent].slice(0, 7),
     lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
@@ -419,7 +426,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.conversation || event.birthdayNotice || missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
     ["install", "home-purchase", "transport-plan", "commitment", "courtship-commit", "courtship-end", "career-reply", "move-together", "job-loss", "restaurant-night", "lottery-result", "holiday-start"].includes(event.id)
-    || event.id.startsWith("restaurant-night-") || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("forced-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
+    || event.id.startsWith("work-") || event.id.startsWith("restaurant-night-") || event.id.startsWith("couple-crisis-") || event.id.startsWith("mission-") || event.id.startsWith("drama-") || event.id.startsWith("forced-") || event.id.startsWith("improv-") || event.id.startsWith("npc-") || inAdventure
   ));
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),
