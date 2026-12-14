@@ -1,3 +1,4 @@
+import type { MysteryProgress } from "./life-mystery-missions";
 import type { OutingContact } from "./life-planned-outing";
 import { isFamilyContact, rememberContact } from "./life-social-contacts";
 import { householdShare, simulatedHouseholdTax } from "./life-household-budget";
@@ -52,6 +53,8 @@ export type AdultLife = {
   jobStartedWeek?: number;
   workRecord?: WorkRecord;
   debtRescueUsed?: boolean;
+  debtHandledWeek?: number;
+  mystery?: MysteryProgress;
   banking?: Banking;
   week: number;
   leaveUnits?: number;
@@ -301,9 +304,14 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const trainingEffort = state.practice?.focus === "sport" && practice.practiced ? 3 : 0;
   const spentEnergy = commuteEffort + activityEffort + trainingEffort;
   const remainingEnergy = spentEnergy ? Math.max(Math.min(personalEnergy, 10), personalEnergy - spentEnergy) : personalEnergy;
-  const needs = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),
+  const recoveredNeeds = recovered ? { ...baseNeeds, food: score(baseNeeds.food + recovered.food),
     energy: score(remainingEnergy + recovered.energy), sleep: score(baseNeeds.sleep + recovered.sleep), hardWeeks: 0 }
     : { ...baseNeeds, energy: remainingEnergy, sleep: score(baseNeeds.sleep + (detained || enteringPrison ? 0 : choice.sleep ?? 0)) };
+  const cap = effect?.needsCap;
+  const needs = cap === undefined ? recoveredNeeds : { ...recoveredNeeds,
+    food: Math.min(recoveredNeeds.food, cap), sleep: Math.min(recoveredNeeds.sleep, cap),
+    energy: Math.min(recoveredNeeds.energy, cap),
+  };
   const collapsed = !inAdventure && !onVacation && needs.energy === 0;
   const stressed = cash < 0 || (!retired && work.status === "looking");
   const restRelief = !detained && !enteringPrison && !onVacation && choice.care === "rest" && needsFor(state).rested !== state.week ? restStressRecovery : 0;
@@ -439,7 +447,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),
     ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (effect?.ties ?? choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
-    journal: [{ age: life.age, week: state.week, eventId: event.id, event: event.title, note, choice: choice.label, pivotal, change: cash - life.cash }, ...life.journal],
+    journal: [{ age: life.age, week: state.week, eventId: event.id, event: event.title, note, choice: event.id === "debt" && effect?.needsCap !== undefined ? "Travailler de nuit" : choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
   return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next) });
 }

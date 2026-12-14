@@ -22,6 +22,7 @@ type Effects = {
   cost?: number; income?: number; taxableIncome?: number; label?: string; note?: string;
   spendEntries?: Entry[];
   missedPay?: boolean;
+  needsCap?: number;
   workRecord?: WorkRecord;
   work?: Employment; job?: string; jobId?: string; workplace?: number; career?: Career; pay?: number; rent?: number; pet?: Pet | null; trip?: Trip | null;
   social?: SocialState;

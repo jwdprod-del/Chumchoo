@@ -1,4 +1,8 @@
 "use client";
+import { MysteryBoard, SideJobPanel } from "./life-missions";
+import { optimizeDebtBudget } from "../lib/life-debt-budget";
+import { takeDayJob } from "../lib/life-side-jobs";
+import { canPlayMystery, missionArtifactEffect, missionFor } from "../lib/life-mystery-missions";
 import { EmployerBadge, RecruiterBadge } from "./life-employer";
 import { LifeArt } from "./life-art";
 import { resolveDebtRescue } from "../lib/life-debt-rescue";
@@ -98,7 +102,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement";
+type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery";
 
 export function LifeGame() {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
@@ -266,6 +270,17 @@ export function LifeGame() {
     save(updated);
   };
   const choose = (index: number) => {
+    if (event?.id === "debt") {
+      if (index === 0) openPanel("review");
+      if (index === 1) {
+        const optimized = optimizeDebtBudget(life);
+        save(optimized.life);
+        setBudgetMessage(optimized.message);
+        audio.play("confirm");
+      }
+      if (index === 2) openPanel("side-jobs");
+      return;
+    }
     const choice = event?.options[index];
     if (choice?.letterPrompt) {
       setLetterOption(index);
@@ -393,7 +408,7 @@ export function LifeGame() {
               : event.options.map((choice, index) => {
               const { cost, detail } = choice;
               const projected = cost ? life.cash - cost : undefined;
-              const impact = impactText(choice);
+              const impact = event.id === "debt" ? "" : impactText(choice);
               return <div className="game-choices" key={choice.label}><button className="button outline" disabled={pending} onClick={() => choose(index)}>
                 <span>{choice.employerOccupation && <EmployerBadge occupation={choice.employerOccupation}/>}
                   {eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{impact && <small className="game-choice-hint">{impact}</small>}{projected !== undefined && projected < 0 && <small className="game-choice-hint">Solde après achat · {money(projected)}</small>}</span>
@@ -465,6 +480,13 @@ export function LifeGame() {
       </fieldset>
       <SelfProfile person={life} country={life.countryCode}/>
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
+      {!!adult.mystery?.completed?.length && <section className="card">
+        <h3>Artefacts du contact mystère</h3>
+        <ul>{adult.mystery.completed.map(id => {
+          const mission = missionFor(id);
+          return mission && <li key={id}>{mission.artifact} · {missionArtifactEffect(mission)} à l’obtention</li>;
+        })}</ul>
+      </section>}
       <dl className="game-budget">
         <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
         <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
@@ -663,6 +685,7 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => openPanel("hobbies")}><LifeArt sheet="outils" index={10} size="tile"/><span>Loisirs et abonnements</span></button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("sports")}><LifeArt sheet="outils" index={11} size="tile"/><span>Boutique sportive</span></button>}
         {dailyActions && adult.week > 0 && !adult.investigation && trip?.returns === undefined && <button className="button outline" onClick={() => openPanel("adventures")}><LifeArt sheet="outils" index={12} size="tile"/><span>Espace aventures</span></button>}
+        {dailyActions && canPlayMystery(adult) && <button className="button outline" onClick={() => openPanel("mystery")}><LifeArt sheet="outils" index={12} size="tile"/><span>{adult.mystery?.active ? "Reprendre la mission mystère" : "Missions du contact mystère"}</span></button>}
         {mealAccess && <button className="button outline" onClick={() => openPanel("meals")}><LifeArt sheet="outils" index={13} size="tile"/><span>Courses et repas</span></button>}
         <Link className="button outline" href="/scenarios"><LifeArt sheet="outils" index={14} size="tile"/><span>Scénarios courts</span></Link>
         <Link className="button outline" href="/faq#mini-jeux"><LifeArt sheet="outils" index={15} size="tile"/><span>Aide sur le jeu et les mini-jeux</span></Link>
@@ -860,8 +883,22 @@ export function LifeGame() {
       setBudgetMessage(message);
       closePanel();
     }}/>}
+    {panel === "side-jobs" && event?.id === "debt" && <SideJobPanel onClose={closePanel}
+      onDay={job => {
+        const updated = takeDayJob(life, adult, job);
+        if (updated === life) return;
+        save(updated);
+        setBudgetMessage(job.title + " · " + money(job.pay) + " crédités.");
+        audio.play("confirm");
+        closeAllPanels();
+      }}
+      onNight={() => { closeAllPanels(); commitChoice(2); }}
+      onMystery={() => openPanel("mystery")}/>}
+    {panel === "mystery" && <MysteryBoard life={life} state={adult} onSave={save} onClose={closePanel} onReturn={closeAllPanels}/>}
     {panel === "review" && <ExpenseReview life={life} onClose={closePanel} onSave={changed => {
-      save(changed);
+      save(event?.id === "debt"
+        ? { ...changed, adult: { ...adultState(changed), debtHandledWeek: adult.week } }
+        : changed);
       setBudgetMessage("Dépenses mises à jour pour le prochain bilan.");
       closePanel();
     }}/>}

@@ -1,3 +1,4 @@
+import { nightShift } from "./life-side-jobs";
 import { localOuting } from "./life-everyday-variants";
 import { workEvent } from "./life-work-performance";
 import { weeksPerYear } from "./life-calendar";
@@ -118,9 +119,12 @@ const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emplo
   decide("Prendre quelques jours avant de candidater", "Tu prends le temps d’encaisser la nouvelle. La recherche reprendra ensuite.", { well: 3, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }));
 
 const debt = event("debt", "Le découvert s’accumule", "Ton solde est négatif. Chaque achat creuse le découvert. Si le déficit persiste, des agios et des relances peuvent s’ajouter aux factures.",
-  decide("Mettre les achats facultatifs en pause", "Tu évites de nouvelles dépenses cette semaine et reprends ton budget.", { skills: 4, stress: -7 }),
-  pay("Demander à un proche de regarder les dépenses avec moi", 0, "Vous repérez quelques dépenses à différer et tu te sens moins seul.", { ties: 5, stress: -9 }),
-  decide("Faire une mission ponctuelle", "Tu récupères un peu de trésorerie.", { income: 85, expense: "Mission de dépannage", well: -3 }));
+  decide("Gérer mon budget", "Tu reprends tes dépenses une par une."),
+  decide("Faire optimiser mon budget par un proche", "Tu demandes un coup de main sur tes dépenses."),
+  decide("Chercher une mission", "Après une nuit de travail de 21 h à 5 h, tu touches ta paie et tu rentres à plat.", {
+    expense: "Mission de nuit", income: nightShift.pay, stress: nightShift.stress,
+    resolve: () => ({ needsCap: nightShift.cap, taxableIncome: nightShift.pay }),
+  }));
 
 function mentalHealth(state: AdultLife) {
   if (state.health === "stable") return event("health", "Le moral ne remonte pas", "Le stress dure depuis plusieurs semaines. Ton personnage se sent isolé et a du mal à retrouver de l’énergie.",
@@ -302,7 +306,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (state.stress >= (state.health === "recovery" ? 85 : 65) && !recent.includes("health") && !recent.includes("follow-up") && draw(58) < 0.37) {
     return mentalHealth({ ...state, health: "stable" });
   }
-  if (life.cash < -130 && !recent.includes("debt") && draw(29) < 0.45) return debt;
+  if (life.cash < -130 && state.debtHandledWeek !== week && !recent.includes("debt") && draw(29) < 0.45) return debt;
   const professionalScene = workEvent(context);
   if (professionalScene) return professionalScene;
   const surprisePet = !pet && week > 10 && !recent.some(id => id.startsWith("fantasy-pet-")) && draw(13139) < .024
