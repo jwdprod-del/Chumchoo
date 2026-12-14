@@ -51,7 +51,7 @@ export function takeHobby(life: Life, state: AdultLife, id: number, mode: "once"
   if (mode === "cancel" || mode === "subscription") {
     return { ...life, adult: { ...state, long: { ...long, hobby: mode === "cancel" ? undefined : id } } };
   }
-  if (state.hobbyWeek === state.week || life.cash < item.cost) return life;
+  if (state.hobbyWeek === state.week) return life;
   const needs = needsFor(state);
   return { ...life, cash: life.cash - item.cost, adult: { ...state, hobbyWeek: state.week,
     spend: item.cost ? [...state.spend, { label: "Loisir ponctuel · " + item.label, amount: -item.cost }] : state.spend,
@@ -68,7 +68,7 @@ export function useSportSupply(life: Life, state: AdultLife, index: number): Lif
   const item = sportSupplies[index];
   const needs = needsFor(state);
   if (!item || state.ended || state.adventure || state.justice?.case?.stage === "custody"
-    || state.supplementWeek === state.week || life.cash < item[1] || needs.energy >= 100) return life;
+    || state.supplementWeek === state.week || needs.energy >= 100) return life;
   const [label, cost, energy] = item;
   return { ...life, cash: life.cash - cost, adult: { ...state, supplementWeek: state.week,
     spend: [...state.spend, { label: "Boutique sportive · " + label, amount: -cost }],

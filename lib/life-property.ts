@@ -62,7 +62,6 @@ export function financeListing(life: Life, state: AdultLife, listing: Listing) {
   return {
     fees, down, credit, payment: credit.payment, months: credit.remaining,
     cashPrice: listing.price + fees, loanUpfront: down + fees,
-    cashEligible: life.cash >= listing.price + fees,
     loanEligible: life.cash >= down + fees && credit.payment + otherPayments <= income * .36,
   };
 }
@@ -107,7 +106,7 @@ export function tradeProperty(life: Life, state: AdultLife, long: LongLife, acti
     const home = action.kind === "sell" ? long.home : long.investments?.find(item => item.id === action.id)?.home;
     if (!home) return life;
     const sale = propertySale(life, state, home);
-    if (life.cash + sale.gain < 0) return life;
+    if (sale.gain < 0 && life.cash + sale.gain < 0) return life;
     const spend = [...state.spend, { label: "Vente immobilière", amount: sale.price }, { label: "Frais de vente", amount: -sale.fees }];
     if (sale.balance) spend.push({ label: "Remboursement du prêt immobilier", amount: -sale.balance });
     return { ...life, cash: life.cash + sale.gain, adult: { ...state, spend, long: { ...long, ...(action.kind === "sell" ? { home: undefined } : { investments: long.investments?.filter(item => item.id !== action.id) }) } } };
@@ -115,7 +114,7 @@ export function tradeProperty(life: Life, state: AdultLife, long: LongLife, acti
   if (action.kind === "rent") {
     if (long.home || long.care === "residence") return life;
     const rental = rentalListings(life, state).find(item => item.id === action.id);
-    if (!rental?.eligible || life.cash < 90 || long.rental === rental.title) return life;
+    if (!rental?.eligible || long.rental === rental.title) return life;
     return { ...life, rent: rental.rent, cash: life.cash - 90, adult: { ...state, long: { ...long, rental: rental.title },
       spend: [...state.spend, { label: "Installation · " + rental.title, amount: -90 }] } };
   }
@@ -128,7 +127,7 @@ export function tradeProperty(life: Life, state: AdultLife, long: LongLife, acti
   if (!listing) return life;
   const plan = financeListing(life, state, listing);
   const loan = action.kind === "loan";
-  if (loan ? !plan.loanEligible : !plan.cashEligible) return life;
+  if (loan && !plan.loanEligible) return life;
   const initial = loan ? plan.down : listing.price;
   const home = { listing: listing.id, price: listing.price, upkeep: listing.upkeep,
     ...(loan ? plan.credit : { remaining: 0, payment: 0, balance: 0 }) };

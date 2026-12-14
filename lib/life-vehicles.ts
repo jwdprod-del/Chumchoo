@@ -86,7 +86,7 @@ export function sellVehicle(life: Life, state: AdultLife, collection = false): L
   const transport = long.transport;
   if (!transport || state.ended || state.justice?.case?.stage === "custody") return life;
   const resale = vehicleResale(transport, state.week);
-  if (!resale || (collection ? resale.net <= 0 : life.cash + resale.net < 0)) return life;
+  if (!resale || (collection ? resale.net <= 0 : resale.net < 0 && life.cash + resale.net < 0)) return life;
   const { title } = vehiclePhoto(transport);
   const spend = [...state.spend, { label: "Revente · " + title, amount: resale.gross }];
   if (resale.balance) spend.push({ label: "Solde du crédit véhicule", amount: -resale.balance });
@@ -112,7 +112,7 @@ export function vehicleListings(life: Life, state: AdultLife) {
     const down = Math.ceil(price * .15);
     const credit = startCredit(price - down, price < 1200 ? 12 : price < 8000 ? 36 : 60, .058 / 12);
     const hasLicense = !license || Boolean(long.licenses?.includes(license));
-    return { title, kind, price, running, license, photo, condition, id, down, credit, hasLicense, cashEligible: hasLicense && life.cash >= price,
+    return { title, kind, price, running, license, photo, condition, id, down, credit, hasLicense,
       creditEligible: hasLicense && life.cash >= down && credit.payment + outgoings <= availableHouseholdIncome(life, state) * .36 };
   });
 }
@@ -121,7 +121,7 @@ export function changeVehicle(life: Life, state: AdultLife, id: number, financed
   const long = longState(state.long);
   if (state.ended || state.justice?.case?.stage === "custody" || ownsVehicle(long.transport)) return life;
   const item = vehicleListings(life, state).find(candidate => candidate.id === id);
-  if (!item || (financed ? !item.creditEligible : !item.cashEligible)) return life;
+  if (!item || (financed ? !item.creditEligible : !item.hasLicense)) return life;
   const cost = financed ? item.down : item.price;
   const next = { kind: item.kind, label: item.title, running: item.running, listing: item.id, acquired: state.week,
     ...(financed ? item.credit : { remaining: 0, payment: 0 }) };
@@ -133,7 +133,7 @@ export function changeVehicle(life: Life, state: AdultLife, id: number, financed
 export function startLicense(life: Life, state: AdultLife, kind: License) {
   const long = longState(state.long);
   const plan = licenses[kind];
-  if (!plan || life.cash < plan.cost || life.age < plan.minimumAge || state.ended ||
+  if (!plan || life.age < plan.minimumAge || state.ended ||
     state.justice?.case?.stage === "custody" || long.driving?.suspended && kind !== "caces" || long.licenseExam || long.licenses?.includes(kind) ||
     kind === "c" && !long.licenses?.includes("b")) return life;
   return { ...life, cash: life.cash - plan.cost, adult: { ...state,

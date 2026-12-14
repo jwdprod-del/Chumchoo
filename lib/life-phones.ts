@@ -21,7 +21,7 @@ export function repairPrice(model: (typeof phoneCatalog)[number], screen: boolea
 export function buyPhone(life: Life, state: AdultLife, id: number): Life {
   const long = longState(state.long);
   const model = phoneCatalog[id];
-  if (!model || life.cash < model[2] || state.ended || state.adventure || state.justice?.case?.stage === "custody" || long.phone?.model === id && !long.phone.broken) return life;
+  if (!model || state.ended || state.adventure || state.justice?.case?.stage === "custody" || long.phone?.model === id && !long.phone.broken) return life;
   return { ...life, cash: life.cash - model[2], adult: { ...state, long: { ...long, phone: { model: id, broken: false } },
     spend: [...state.spend, { label: "Téléphone · " + model[0], amount: -model[2] }] } };
 }
@@ -45,7 +45,6 @@ export function repairPhone(life: Life, state: AdultLife): Life {
   const model = phone && phoneCatalog[phone.model];
   if (!phone?.broken || !model || state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
   const cost = repairPrice(model, phone.broken === "screen");
-  if (life.cash < cost) return life;
   return { ...life, cash: life.cash - cost, adult: { ...state, long: { ...long, phone: { ...phone, broken: false } },
     spend: [...state.spend, { label: "Réparation · " + model[0], amount: -cost }] } };
 }

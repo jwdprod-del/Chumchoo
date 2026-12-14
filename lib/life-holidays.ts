@@ -23,13 +23,13 @@ const emergencyBreak: Trip = {
 export const emergencyHolidayCost = tripTotal(emergencyBreak);
 export const emergencyStressRelief = 35;
 
-export function eligibleEmergencyHoliday(life: Life, state: AdultLife) {
+export function eligibleEmergencyHoliday(state: AdultLife) {
   return state.week > 0 && !state.ended && !state.adventure && state.justice?.case?.stage !== "custody"
-    && !travelRestricted(state) && !vacationInProgress(state.trip, state.week) && life.cash - emergencyHolidayCost >= -350;
+    && !travelRestricted(state) && !vacationInProgress(state.trip, state.week);
 }
 
 export function startEmergencyHoliday(life: Life, state: AdultLife): Life {
-  if (!eligibleEmergencyHoliday(life, state)) return life;
+  if (!eligibleEmergencyHoliday(state)) return life;
   const stress = Math.max(0, state.stress - emergencyStressRelief);
   const spend = [...state.spend, { label: "Séjour express · départ immédiat", amount: -emergencyHolidayCost }];
   const trip = { ...emergencyBreak, due: Math.floor(state.week / weeksPerMonth) + 1, departWeek: state.week,

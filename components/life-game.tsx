@@ -37,7 +37,7 @@ import { LotteryDialog, LotteryResultDialog } from "./life-lottery";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
-import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, choiceBlocked, previewExpenses, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
+import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, previewExpenses, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
 import { annualLeave, leaveBalance } from "../lib/life-leave";
 import { eligibleEmergencyHoliday, emergencyHolidayCost, emergencyStressRelief, startEmergencyHoliday, tripTotal, tripWeeks } from "../lib/life-holidays";
 import { EncounterProfile, HouseholdBudgetPanel, SelfProfile, SocialPanel } from "./life-social";
@@ -391,17 +391,17 @@ export function LifeGame() {
                   key={option.label} disabled={pending} onClick={() => choose(index)}>{option.label}</button>)}</div>
               </div>
               : event.options.map((choice, index) => {
-              const blocked = choiceBlocked(life, choice);
               const { cost, detail } = choice;
+              const projected = cost ? life.cash - cost : undefined;
               const impact = impactText(choice);
-              return <div className="game-choices" key={choice.label}><button className="button outline" disabled={Boolean(pending || blocked)} onClick={() => choose(index)}>
+              return <div className="game-choices" key={choice.label}><button className="button outline" disabled={pending} onClick={() => choose(index)}>
                 <span>{choice.employerOccupation && <EmployerBadge occupation={choice.employerOccupation}/>}
-                  {eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{impact && <small className="game-choice-hint">{impact}</small>}{blocked && <small className="game-choice-hint">Limite de découvert atteinte</small>}</span>
+                  {eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{impact && <small className="game-choice-hint">{impact}</small>}{projected !== undefined && projected < 0 && <small className="game-choice-hint">Solde après achat · {money(projected)}</small>}</span>
                 {cost ? <strong>{money(cost)}</strong> : <span aria-hidden="true">↗</span>}
               </button></div>;
             })}
           {vacationWeeks && (event.id === "holiday-start" || event.id === "holiday-week") && <div className="life-fast-forward">
-            <button type="button" className="button outline" disabled={pending || choiceBlocked(life, event.options[0])} onClick={() => {
+            <button type="button" className="button outline" disabled={pending} onClick={() => {
               const next = advanceVacation(life);
               const after = adultState(next);
               const elapsed = after.week - adult.week;
@@ -637,7 +637,7 @@ export function LifeGame() {
     </WeekNotice>}
     {panel === "needs" && <GamePanel title="Santé, sommeil, énergie et stress" onClose={closePanel}>
       <LifeArt sheet="sport" index={4} size="tile"/>
-      <NeedsPanel yogaRemaining={Math.max(0, (adult.yogaUntil ?? 0) - adult.week)} focusCare={focusCare} needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} locked={!dailyActions} onTravel={() => openPanel("travel")}
+      <NeedsPanel yogaRemaining={Math.max(0, (adult.yogaUntil ?? 0) - adult.week)} focusCare={focusCare} needs={needs} week={adult.week} stress={adult.stress} locked={!dailyActions} onTravel={() => openPanel("travel")}
         onCare={action => save(careAction(life, adult, action))}/>
     </GamePanel>}
     {panel === "training" && <GamePanel title="Salle d’entraînement" onClose={closePanel}>
@@ -747,13 +747,13 @@ export function LifeGame() {
       }}/>
     </GamePanel>}
     {panel === "phones" && <GamePanel title="Téléphones et réparations" onClose={closePanel}>
-      {long.phone?.broken && <button className="button outline" disabled={!dailyActions || life.cash < repairPrice(phoneCatalog[long.phone.model], long.phone.broken === "screen")}
+      {long.phone?.broken && <button className="button outline" disabled={!dailyActions}
         onClick={() => save(repairPhone(life, adult))}>Réparer mon téléphone · {money(repairPrice(phoneCatalog[long.phone.model], long.phone.broken === "screen"))}</button>}
       <div className="game-vehicle-list">{phoneCatalog.map((model, id) => <article className="card" key={model[0]}>
         <LifeArt sheet="telephones" index={id}/>
         <h3>{model[0]}</h3><p>{model[1]} · {money(model[2])}</p>
         <p>Réparation · batterie {money(repairPrice(model, false))} · écran {money(repairPrice(model, true))}</p>
-        <button className="button outline" disabled={!dailyActions || life.cash < model[2] || long.phone?.model === id && !long.phone.broken}
+        <button className="button outline" disabled={!dailyActions || long.phone?.model === id && !long.phone.broken}
           onClick={() => save(buyPhone(life, adult, id))}>{long.phone ? "Remplacer mon téléphone" : "Acheter"}</button>
       </article>)}</div>
     </GamePanel>}
@@ -805,9 +805,9 @@ export function LifeGame() {
     </WeekNotice>}
     {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setDismissedHealthNotice(marker)}>
       <p className="hint">Santé {needs.food}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Stress {adult.stress}/100</p>
-      <RecoveryChoices needs={needs} week={adult.week} cash={life.cash} stress={adult.stress} zones={critical}
+      <RecoveryChoices needs={needs} week={adult.week} stress={adult.stress} zones={critical}
         onCare={action => save(careAction(life, adult, action))}/>
-      {critical.includes("stress") && <button type="button" className="button outline immediate-break" disabled={!eligibleEmergencyHoliday(life, adult)} onClick={() => {
+      {critical.includes("stress") && <button type="button" className="button outline immediate-break" disabled={!eligibleEmergencyHoliday(adult)} onClick={() => {
         const next = startEmergencyHoliday(life, adult);
         if (next !== life) save(next);
       }}>
@@ -873,7 +873,6 @@ export function LifeGame() {
     {gossipOption !== undefined && event?.conversation && <ConversationPanel
       conversation={event.conversation} person={event.person} country={life.countryCode} playerSeed={life.seed} week={adult.week}
       labels={event.conversation.staged ? event.options.map(item => item.label + (item.cost ? " · " + money(item.cost) : "")) : undefined}
-      disabled={event.conversation.staged ? event.options.map(item => choiceBlocked(life, item)) : undefined}
       onClose={() => setGossipOption(undefined)} onFinish={(index, asked) => {
         setGossipOption(undefined);
         if (event.conversation?.staged) commitChoice(index, asked ? "avis" : undefined);

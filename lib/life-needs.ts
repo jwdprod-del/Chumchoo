@@ -49,10 +49,7 @@ export function recoveryCost(action: RecoveryAction) {
   }
 }
 
-export function canRecover(needs: Needs, week: number, cash: number, stress: number, action: RecoveryAction) {
-  const cost = recoveryCost(action);
-  const affordable = !cost || cash - cost >= (action === "spa" || action === "yoga" ? 0 : -350);
-  if (!affordable) return false;
+export function canRecover(needs: Needs, week: number, stress: number, action: RecoveryAction) {
   const rested = needs.slept === week || needs.rested === week;
   switch (action) {
     case "eat":
@@ -77,7 +74,7 @@ export function recoverNeeds(needs: Needs, week: number, action: Care): Needs {
 
 export function careAction(life: Life, state: AdultLife, action: RecoveryAction) {
   const needs = needsFor(state);
-  if (state.ended || state.adventure || state.justice?.case?.stage === "custody" || !canRecover(needs, state.week, life.cash, state.stress, action)) return life;
+  if (state.ended || state.adventure || state.justice?.case?.stage === "custody" || !canRecover(needs, state.week, state.stress, action)) return life;
   const cost = recoveryCost(action);
   const week = state.week;
   const long = longState(state.long);

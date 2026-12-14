@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { choiceBlocked } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import type { GiftRecipient, WeeklyEvent } from "../lib/life-weekly-choice";
 import { GamePanel } from "./game-panel";
@@ -38,11 +37,11 @@ export function GiftChoices({ event, life, onChoose, onClose, disabled }: {
   const [section, setSection] = useState(sections[0]);
   const [picked, setPicked] = useState<number>();
   const choice = picked === undefined ? undefined : event.options[picked];
-  const blocked = choice && choiceBlocked(life, choice);
+  const projected = choice ? life.cash - (choice.cost ?? 0) : undefined;
   const footer = <div className="gift-checkout">
-    <div aria-live="polite">{choice ? <><strong>{choice.label}</strong><span>{blocked ? "Hors budget" : euros.format(choice.cost ?? 0)}</span></>
+    <div aria-live="polite">{choice ? <><strong>{choice.label}</strong><span>{euros.format(choice.cost ?? 0)}{projected !== undefined && projected < 0 && <small> · Solde après achat {euros.format(projected)}</small>}</span></>
       : <span>Choisis un cadeau pour l’offrir.</span>}</div>
-    <button className="button primary" type="button" disabled={disabled || picked === undefined || Boolean(blocked)}
+    <button className="button primary" type="button" disabled={disabled || picked === undefined}
       onClick={() => { if (picked !== undefined) onChoose(picked); }}>Offrir le cadeau</button>
   </div>;
 
@@ -57,12 +56,11 @@ export function GiftChoices({ event, life, onChoose, onClose, disabled }: {
     <div className="gift-grid" role="group" aria-label={"Cadeaux · " + section}>
       {catalogue.filter(item => item.section === section).map(item => {
         const option = event.options[item.option];
-        const unavailable = choiceBlocked(life, option);
         return <button type="button" className="button outline" key={item.option} aria-pressed={picked === item.option}
-          disabled={disabled || unavailable} onClick={() => setPicked(item.option)}>
+          disabled={disabled} onClick={() => setPicked(item.option)}>
           <GiftImage id={item.giftId}/>
           <strong>{option.label}</strong>
-          <span>{euros.format(option.cost ?? 0)}{unavailable && <small> · Hors budget</small>}</span>
+          <span>{euros.format(option.cost ?? 0)}</span>
         </button>;
       })}
     </div>

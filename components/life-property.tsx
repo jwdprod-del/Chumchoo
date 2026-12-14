@@ -43,8 +43,8 @@ export function PropertyMarket({ life, onTrade, onTenant, onClose }: {
         <h3>Revendre · {propertyName(home)}</h3>
         <p>Prix {money(sale.price)} · Frais {money(sale.fees)} · Prêt à solder {money(sale.balance)}</p>
         <p><strong>{sale.gain < 0 ? "Reste à payer" : "Montant net reçu"} · {money(Math.abs(sale.gain))}</strong></p>
-        {life.cash + sale.gain < 0 && <p className="hint">Il te manque {money(-(life.cash + sale.gain))} pour couvrir la vente.</p>}
-        <button type="button" className="button primary" disabled={life.cash + sale.gain < 0} onClick={() => {
+        {sale.gain < 0 && life.cash + sale.gain < 0 && <p className="hint">Il te manque {money(-(life.cash + sale.gain))} pour couvrir la vente.</p>}
+        <button type="button" className="button primary" disabled={sale.gain < 0 && life.cash + sale.gain < 0} onClick={() => {
           if (window.confirm("Confirmer la vente ? Tu repasseras en location jusqu’à ton prochain achat, hors résidence de retraite.")) onTrade({ kind: "sell" });
         }}>Revendre mon bien</button>
         <button type="button" className="button outline" disabled={full} onClick={() => onTrade({ kind: "let-home" })}>Proposer ce logement à la location</button>
@@ -71,7 +71,7 @@ export function PropertyMarket({ life, onTrade, onTenant, onClose }: {
                 {care !== "residence" && <button className="button outline" onClick={() => onTrade({ kind: "occupy", id: item.id })}>Habiter ce bien</button>}
               </div>
             </>}
-            <button type="button" className="button outline" disabled={life.cash + resale.gain < 0} onClick={() => {
+            <button type="button" className="button outline" disabled={resale.gain < 0 && life.cash + resale.gain < 0} onClick={() => {
               if (window.confirm("Confirmer la vente de ce bien locatif ?")) onTrade({ kind: "sell-investment", id: item.id });
             }}>Revendre ce bien</button>
           </article>;
@@ -90,9 +90,10 @@ export function PropertyMarket({ life, onTrade, onTenant, onClose }: {
               <p>{listing.rooms} · {listing.area} m²</p>
               <p className="property-price">{money(listing.price)}</p>
               <p className="hint">Frais d’achat {money(plan.fees)} · Charges {money(listing.upkeep)}/mois</p>
+              {life.cash - plan.cashPrice < 0 && <p className="hint">Solde après achat comptant · {money(life.cash - plan.cashPrice)}</p>}
               <p className="hint">Prêt sur {plan.months / 12} ans · {money(plan.payment)}/mois · {money(plan.loanUpfront)} à verser au départ</p>
               <div className="actions">
-                <button className="button outline" disabled={locked || !plan.cashEligible} onClick={() => onTrade({ kind: "cash", id: listing.id, investment })}
+                <button className="button outline" disabled={locked} onClick={() => onTrade({ kind: "cash", id: listing.id, investment })}
                   aria-label={"Acheter comptant · " + listing.title}>Comptant · {money(plan.cashPrice)}</button>
                 <button className="button outline" disabled={locked || !plan.loanEligible} onClick={() => onTrade({ kind: "loan", id: listing.id, investment })}
                   aria-label={"Acheter avec un prêt · " + listing.title}>Acheter avec un prêt</button>

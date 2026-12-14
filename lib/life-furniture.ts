@@ -185,7 +185,7 @@ export function tradeFurniture(life: Life, state: AdultLife, id: number, mode: "
   const loans = long.personalLoans ?? [];
   if (!item || state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
   if (mode === "sell" ? !owned.includes(id) || id === 1 || furnitureOnCredit(id, loans)
-    : owned.includes(id) && (mode !== "cash" || item.category !== "vêtements" || garmentStatus(long, id).condition >= 100) || mode === "cash" && life.cash < item.price) return life;
+    : owned.includes(id) && (mode !== "cash" || item.category !== "vêtements" || garmentStatus(long, id).condition >= 100)) return life;
   const loan = mode === "loan" && id < 29 ? furnitureCredit(id, loans) : undefined;
   if (mode === "loan" && !loan) return life;
   const amount = loan ? 0 : mode === "sell" ? item.resale : -item.price;
@@ -199,7 +199,7 @@ export function tradeFurniture(life: Life, state: AdultLife, id: number, mode: "
 
 export function payWardrobeRepair(life: Life, state: AdultLife): Life {
   const long = longState(state.long);
-  if (state.ended || state.adventure || state.justice?.case?.stage === "custody" || life.cash < garmentRepairPrice) return life;
+  if (state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
   const repaired = repairWardrobe(long);
   if (!repaired) return life;
   return { ...life, cash: life.cash - garmentRepairPrice, adult: { ...state, long: { ...long, ...repaired },

@@ -95,7 +95,7 @@ export function VehicleMarket({ life, state, onBuy, onExam, onSell, onTransit }:
         const acquired = long.licenses?.includes(kind);
         const prerequisite = kind === "c" && !long.licenses?.includes("b");
         return <button key={kind} type="button" className="button outline"
-          disabled={acquired || kind !== "caces" && Boolean(driving?.suspended) || Boolean(exam) || life.cash < plan.cost || life.age < plan.minimumAge || prerequisite} onClick={() => onExam(kind)}>
+          disabled={acquired || kind !== "caces" && Boolean(driving?.suspended) || Boolean(exam) || life.age < plan.minimumAge || prerequisite} onClick={() => onExam(kind)}>
           <span>{plan.title}<small className="game-choice-hint">{acquired ? "Obtenu" : prerequisite ? "Permis B requis"
             : plan.weeks + " semaines · à partir de " + plan.minimumAge + " ans"}</small></span>
           {!acquired && <strong>{money(plan.cost)}</strong>}
@@ -112,7 +112,7 @@ export function VehicleMarket({ life, state, onBuy, onExam, onSell, onTransit }:
           {resale && <>
             <p>Prix de revente · {money(resale.gross)}</p>
             {resale.balance > 0 && <p>Crédit à solder · {money(resale.balance)} · {resale.net < 0 ? "Reste à payer" : "Montant net reçu"} {money(Math.abs(resale.net))}</p>}
-            <button type="button" className="button outline" disabled={life.cash + resale.net < 0} onClick={() => {
+            <button type="button" className="button outline" disabled={resale.net < 0 && life.cash + resale.net < 0} onClick={() => {
               if (window.confirm("Confirmer la revente de ton véhicule ?")) onSell();
             }}>Revendre mon véhicule</button>
           </>}
@@ -140,9 +140,10 @@ export function VehicleMarket({ life, state, onBuy, onExam, onSell, onTransit }:
           <p>Entretien et usage {money(item.running)}/mois</p>
           <p className="hint">Apport {money(item.down)} · {money(item.credit.payment)}/mois pendant {item.credit.remaining} mois</p>
           {item.license && !item.hasLicense && <p className="hint">{licenses[item.license].title} requis</p>}
+          {life.cash - item.price < 0 && <p className="hint">Solde après achat comptant · {money(life.cash - item.price)}</p>}
           <div className="actions">
             <button type="button" className="button outline" aria-label={"Acheter comptant · " + item.title}
-              disabled={locked || !item.cashEligible} onClick={() => onBuy(item.id, false)}>Acheter comptant</button>
+              disabled={locked || !item.hasLicense} onClick={() => onBuy(item.id, false)}>Acheter comptant</button>
             <button type="button" className="button outline" aria-label={"Acheter à crédit · " + item.title}
               disabled={locked || !item.creditEligible} onClick={() => onBuy(item.id, true)}>Acheter à crédit</button>
           </div>

@@ -72,10 +72,10 @@ export function AdventureStatus({ adventure, active }: { adventure: Adventure; a
   </section>;
 }
 
-export function ConversationPanel({ conversation, person, country, playerSeed, week, labels, disabled, onClose, onFinish }: {
+export function ConversationPanel({ conversation, person, country, playerSeed, week, labels, onClose, onFinish }: {
   conversation: Conversation;
   person?: Person; country?: string; playerSeed: number; week: number;
-  labels?: string[]; disabled?: boolean[]; onClose: () => void; onFinish: (index: number, asked: boolean) => void;
+  labels?: string[]; onClose: () => void; onFinish: (index: number, asked: boolean) => void;
 }) {
   const [picked, setPicked] = useState<number>();
   const [asked, setAsked] = useState(false);
@@ -107,10 +107,9 @@ export function ConversationPanel({ conversation, person, country, playerSeed, w
         {available.map(item => {
           const impact = item.impact && impactText(item.impact);
           return <div className="game-choices" key={item.index}>
-            <button type="button" className="button outline" disabled={disabled?.[item.index]} onClick={() => setPicked(item.index)}>
+            <button type="button" className="button outline" onClick={() => setPicked(item.index)}>
               <span>{asked && item.index === opinion.preferred && "Suivre ton idée · "}{labels?.[item.index] ?? item.label}
                 {impact && <small className="game-choice-hint">{impact}</small>}
-                {disabled?.[item.index] && <small className="game-choice-hint">Limite de découvert atteinte</small>}
               </span>
             </button>
           </div>;

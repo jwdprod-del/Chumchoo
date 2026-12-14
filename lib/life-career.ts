@@ -155,7 +155,7 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
   if (career.training || career.qualifications.includes(role.id) || requiredLicense(role) || requiredPractice(role).length && role.weeks === 0) return life;
   const grant = plan.funding === "grant" ? trainingFunding(life, state, role) : 0;
   const cost = role.fee - grant;
-  if (plan.funding === "grant" && !grant || cost > 0 && life.cash < cost) return life;
+  if (plan.funding === "grant" && !grant) return life;
   const spend = [...state.spend, { label: "Formation · " + role.title, amount: -role.fee }];
   if (grant) spend.push({ label: "Aide à la formation", amount: grant });
   return { ...life, cash: life.cash - cost, adult: { ...state, spend, career: {

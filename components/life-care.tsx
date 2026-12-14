@@ -44,23 +44,23 @@ const recoveryChoices: { id: RecoveryAction; zones: Gauge[]; label: string; deta
   { id: "rest", zones: ["sleep", "stress"], label: "Faire une pause et dormir", detail: "+" + sleepRecovery + " sommeil · Énergie à 100 · −" + restStressRecovery + " stress · −" + daySleepHunger + " santé" },
 ];
 
-export function RecoveryChoices({ needs, week, cash, stress, zones, locked, onCare }: {
-  needs: Needs; week: number; cash: number; stress: number; zones: readonly Gauge[]; locked?: boolean;
+export function RecoveryChoices({ needs, week, stress, zones, locked, onCare }: {
+  needs: Needs; week: number; stress: number; zones: readonly Gauge[]; locked?: boolean;
   onCare: (action: RecoveryAction) => void;
 }) {
   return <div className="game-choices recovery-choices">
     {recoveryChoices.filter(choice => choice.zones.some(zone => zones.includes(zone))).map(({ id, label, detail }) => {
       const cost = recoveryCost(id);
       return <button key={id} type="button" className="button outline"
-        disabled={locked || !canRecover(needs, week, cash, stress, id)} onClick={() => onCare(id)}>
+        disabled={locked || !canRecover(needs, week, stress, id)} onClick={() => onCare(id)}>
         <span>{label} · {cost ? euros.format(cost) : "Gratuit"}<small className="game-choice-hint">{detail}</small></span>
       </button>;
     })}
   </div>;
 }
 
-export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCare, onTravel, yogaRemaining }: {
-  needs: Needs; week: number; cash: number; stress: number; locked: boolean; focusCare?: RecoveryAction;
+export function NeedsPanel({ needs, week, stress, locked, onCare, focusCare, onTravel, yogaRemaining }: {
+  needs: Needs; week: number; stress: number; locked: boolean; focusCare?: RecoveryAction;
   onCare: (action: RecoveryAction) => void; onTravel: () => void; yogaRemaining: number;
 }) {
   const values = { ...needs, stress };
@@ -68,7 +68,7 @@ export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCar
   return <>
     <dl className="game-budget">{gauges.map(([label, key]) => <div key={key}><dt>{label}</dt><dd>{values[key]}/100</dd></div>)}</dl>
     {yogaRemaining > 0 && <p>Yoga actif · stress à 0 pendant encore {yogaRemaining} semaine{yogaRemaining > 1 ? "s" : ""}.</p>}
-    <RecoveryChoices needs={needs} week={week} cash={cash} stress={stress} zones={focusedGauge ? [focusedGauge] : gauges.map(([, key]) => key)}
+    <RecoveryChoices needs={needs} week={week} stress={stress} zones={focusedGauge ? [focusedGauge] : gauges.map(([, key]) => key)}
       locked={locked} onCare={onCare}/>
     {!locked && focusCare === "spa" && <button className="button outline" onClick={onTravel}>Voir les vacances</button>}
     <p className="hint">Les actions de récupération sur cette page n’avancent pas le calendrier.</p>

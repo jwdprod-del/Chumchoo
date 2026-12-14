@@ -18,7 +18,7 @@ export function LeisurePanel({ life, state, onSave, onClose }: {life: Life; stat
       <p>{euros.format(item.cost)} · +{item.health} santé · −{item.exertion} énergie</p>
       <p>Abonnement · +{adultClubGain} point/mois en {disciplines[item.discipline].label.toLowerCase()}</p>
       <div className="actions">
-        <button className="button outline" disabled={state.hobbyWeek === state.week || life.cash < item.cost}
+        <button className="button outline" disabled={state.hobbyWeek === state.week}
           onClick={() => onSave(takeHobby(life, state, index, "once"))}>Faire une sortie</button>
         <button className="button outline" disabled={subscription === index} onClick={() => onSave(takeHobby(life, state, index, "subscription"))}>
           {subscription === index ? "Abonnement actif" : subscription === undefined ? "M’abonner" : "Changer d’abonnement"}
@@ -32,7 +32,7 @@ export function SportShop({ life, state, onSave, onClose }: {life: Life; state: 
   return <GamePanel title="Boutique sportive" onClose={onClose}>
     <p>Les points d’énergie sont des effets fictifs propres au jeu.</p>
     <div className="game-choices">{sportSupplies.map(([label, cost, energy], index) => <button key={label} className="button outline"
-      disabled={life.cash < cost || state.supplementWeek === state.week || needsFor(state).energy >= 100}
+      disabled={state.supplementWeek === state.week || needsFor(state).energy >= 100}
       onClick={() => onSave(useSportSupply(life, state, index))}><LifeArt sheet="sport" index={index} size="tile"/>
         <span>{label} · {euros.format(cost)} · +{energy} énergie</span></button>)}</div>
   </GamePanel>;

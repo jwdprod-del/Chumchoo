@@ -36,11 +36,10 @@ import { needsFor, needsWeek, restStressRecovery, criticalGauges, highStress, yo
 import { disciplines, practiceWeek, skillBonus, skillLevels, type Practice } from "./life-training";
 import { rentalMonth, taxMonth } from "./life-rentals";
 import { isQuirkyEvent } from "./life-quirks";
-import type { AdultContext, Correspondence, WeeklyChoice } from "./life-weekly-choice";
+import type { AdultContext, Correspondence } from "./life-weekly-choice";
 import { advanceSocial, endPartner, hasActiveRelationships, socialState, type SocialState } from "./life-social";
 
 export { weeksPerMonth } from "./life-calendar";
-const overdraftLimit = -350;
 
 export type Employment = { status: "working" | "looking"; weeksWithoutWork: number };
 export type { PetKind } from "./life-pets";
@@ -201,9 +200,6 @@ export function situation(life: Life) {
   });
 }
 
-export function choiceBlocked(life: Life, choice: WeeklyChoice) {
-  return Boolean(!choice.essential && choice.cost && life.cash - choice.cost < overdraftLimit);
-}
 
 const score = (value: number) => Math.min(100, Math.max(0, value));
 
@@ -216,7 +212,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);
   const choice = event.options[option];
-  if (!choice || choiceBlocked(life, choice)) return life;
+  if (!choice) return life;
   const naming = choice.namePrompt ? checkLifeName(enteredValue) : undefined;
   const numbers = choice.numberPrompt ? parseLotteryNumbers(enteredValue) : undefined;
   const letter = choice.letterPrompt ? checkLetter(enteredValue) : undefined;
@@ -479,7 +475,7 @@ export function advanceVacation(life: Life) {
     const before = adultState(next);
     if (before.ended || next.age >= lastAge) break;
     const scene = situation(next);
-    if ((scene.id !== "holiday-start" && scene.id !== "holiday-week") || choiceBlocked(next, scene.options[0])) break;
+    if (scene.id !== "holiday-start" && scene.id !== "holiday-week") break;
     const advanced = takeWeek(next, 0);
     const after = adultState(advanced);
     if (after.week === before.week) break;

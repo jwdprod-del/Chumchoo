@@ -30,9 +30,10 @@ export function TravelMarket({ cash, booked, travelling, onReserve, onClose }: {
         <div className="travel-photo" aria-hidden="true" style={{ backgroundPosition: `${plan.photo % 5 * 25}% ${Math.floor(plan.photo / 5) * 100}%` }}/>
         <h3>{plan.name}</h3>
         <p>{plan.packageName} · <strong>{euros.format(plan.price)}</strong></p>
+        {cash - plan.price < 0 && <p className="hint">Solde estimé après paiement · {euros.format(cash - plan.price)}</p>}
         <p className="hint">Au retour · Santé +{plan.recovery.food} · Sommeil +{plan.recovery.sleep} · Énergie +{plan.recovery.energy} · Bien-être +{plan.recovery.health}</p>
-        <button type="button" className="button outline" disabled={travelling || cash - plan.price < -350} onClick={() => onReserve(plan.id)}>
-          {cash - plan.price < -350 ? "Budget insuffisant" : "Réserver " + plan.name}
+        <button type="button" className="button outline" disabled={travelling} onClick={() => onReserve(plan.id)}>
+          Réserver {plan.name}
         </button>
       </article>)}
     </div>
@@ -69,7 +70,7 @@ export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardr
       {onVehicles && <button className="button outline" type="button" onClick={onVehicles}>Gérer mon véhicule</button>}
     </div>}
     {(inventory || clothing) && onRepair && wardrobe && repairWardrobe(wardrobe) && <div className="actions">
-      <button className="button outline" type="button" disabled={cash < garmentRepairPrice} onClick={onRepair}>
+      <button className="button outline" type="button" onClick={onRepair}>
         Réparer les vêtements · {euros.format(garmentRepairPrice)}
       </button>
     </div>}
@@ -105,12 +106,13 @@ export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardr
           <h3>{item.name}</h3>
           <p>{item.category === "vêtements" ? item.tier ?? "Vêtements" : "Confort +" + item.comfort}
             {" · "}{inventory ? "Revente" : "Prix"} {euros.format(inventory ? item.resale : item.price)}</p>
+          {!inventory && cash - item.price < 0 && <p className="hint">Solde après achat comptant · {euros.format(cash - item.price)}</p>}
           {alreadyOwned && condition && <p className="hint">État {condition.condition} % · Réparations {condition.repairs}/{garmentRepairLimit}</p>}
           {inventory ? onTrade && <button className="button outline" type="button" disabled={financed} onClick={() => onTrade(item.id, "sell")}>
             {financed ? "Revente après remboursement" : "Revendre"}
           </button> : <div className="actions">
-            <button className="button outline" type="button" disabled={!onTrade || alreadyOwned && !replaceable || cash < item.price} onClick={() => onTrade?.(item.id, "cash")}>
-              {alreadyOwned && !replaceable ? "Déjà chez toi" : cash < item.price ? "Solde insuffisant" : alreadyOwned ? "Remplacer mon vêtement" : "Payer comptant"}
+            <button className="button outline" type="button" disabled={!onTrade || alreadyOwned && !replaceable} onClick={() => onTrade?.(item.id, "cash")}>
+              {alreadyOwned && !replaceable ? "Déjà chez toi" : alreadyOwned ? "Remplacer mon vêtement" : "Payer comptant"}
             </button>
             {loan && <button className="button outline" type="button" onClick={() => {
               if (window.confirm("Financer " + item.name + " sur " + loan.remaining + " mois à " + euros.format(loan.payment) + " par mois maximum, sans apport ?")) onTrade?.(item.id, "loan");

@@ -117,7 +117,7 @@ const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emplo
   decide("Démarrer les démarches et revoir mes dépenses", "Tu ouvres une période de recherche et réduis la pression sur ton budget.", { stress: -8, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }),
   decide("Prendre quelques jours avant de candidater", "Tu prends le temps d’encaisser la nouvelle. La recherche reprendra ensuite.", { well: 3, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }));
 
-const debt = event("debt", "Le découvert s’accumule", "Ton solde est négatif. Au-delà de la limite simulée, les achats de plaisir sont refusés. Les factures essentielles restent dues.",
+const debt = event("debt", "Le découvert s’accumule", "Ton solde est négatif. Chaque achat creuse le découvert. Si le déficit persiste, des agios et des relances peuvent s’ajouter aux factures.",
   decide("Mettre les achats facultatifs en pause", "Tu évites de nouvelles dépenses cette semaine et reprends ton budget.", { skills: 4, stress: -7 }),
   pay("Demander à un proche de regarder les dépenses avec moi", 0, "Vous repérez quelques dépenses à différer et tu te sens moins seul.", { ties: 5, stress: -9 }),
   decide("Faire une mission ponctuelle", "Tu récupères un peu de trésorerie.", { income: 85, expense: "Mission de dépannage", well: -3 }));

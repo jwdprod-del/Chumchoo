@@ -134,14 +134,13 @@ function JobDetails({ life, selected, submit }: {
       <p>Tu peux garder ton emploi pendant la formation. Une qualification terminée reste acquise.</p>
       <p>Coût total {money(role.fee)}{grant > 0 && <> · aide possible {money(grant)} · reste à payer {money(remainder)}</>}</p>
       <div className="actions">
-        {grant > 0 && <button className="button outline" disabled={Boolean(career.training) || remainder > 0 && life.cash < remainder}
+        {grant > 0 && <button className="button outline" disabled={Boolean(career.training)}
           onClick={() => submit({ kind: "training", occupation: role.id, funding: "grant" }, "Formation financée dans le jeu. Tu peux reprendre ta semaine.")}>Suivre avec l’aide</button>}
-        <button className="button outline" disabled={Boolean(career.training) || life.cash < role.fee}
+        <button className="button outline" disabled={Boolean(career.training)}
           onClick={() => submit({ kind: "training", occupation: role.id, funding: "self" }, "Formation payée avec tes fonds. Tu peux reprendre ta semaine.")}>Payer sur mes fonds</button>
       </div>
       {grant === 0 && <p className="hint">Aucune aide disponible pour cette inscription. Le jeu tient compte de ton emploi, de tes ressources et des aides déjà utilisées.</p>}
       {career.training && <p className="hint">Tu as déjà une formation en cours.</p>}
-      {!career.training && life.cash < role.fee && (!grant || remainder > 0 && life.cash < remainder) && <p className="hint">Ton solde disponible ne couvre pas le coût de la formation.</p>}
     </section>}
   </>;
 }
