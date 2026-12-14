@@ -577,3 +577,19 @@ body:has(.game-shell) .game-extra { display: none; }
   background: linear-gradient(90deg, #f8d77e 0 42%, #fff0a8 42% 60%, #d89d55 60%);
   clip-path: polygon(0 0, 100% 0, 100% 62%, 85% 62%, 85% 78%, 70% 78%, 70% 89%, 58% 89%, 58% 100%, 42% 100%, 42% 89%, 30% 89%, 30% 78%, 15% 78%, 15% 62%, 0 62%);
 }
+
+.bank-ending-art { display: block; width: 100%; max-height: 47vh; object-fit: cover; border-radius: .75rem; }
+.skill-overview, .skill-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; }
+.skill-overview { margin-bottom: .7rem; }
+.skill-overview > div, .skill-option { display: grid; gap: .42rem; padding: .65rem; border-radius: .65rem; border: 1px solid #d5c7e9; background: #f6f0ff; }
+.skill-overview strong { font-size: 1.15rem; }
+.skill-overview small, .skill-option small { color: var(--muted); font-weight: 600; }
+.skill-overview strong small { font-size: .75em; margin-inline-start: .2em; }
+.skill-catalog { display: grid; margin-block: .8rem; gap: .55rem; }
+.skill-catalog > label { font-weight: 700; }
+.skill-catalog > input { min-width: 0; min-height: 2.5rem; border: 1px solid #a798bc; border-radius: .55rem; padding: .5rem; font: inherit; }
+.skill-option-title { display: flex; justify-content: space-between; align-items: baseline; gap: .3rem; }
+.skill-option-title small { white-space: nowrap; }
+.skill-option progress { width: 100%; accent-color: #6751a1; }
+.skill-option[data-active="true"] { border-color: #6751a1; }
+.skill-option .button { width: fit-content; font-size: .88rem; padding: .35rem .65rem; min-height: 2.15rem; }

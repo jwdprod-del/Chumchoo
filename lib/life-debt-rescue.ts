@@ -8,7 +8,7 @@ export const rescueRate = .24;
 const rescueMonths = 36;
 
 export function debtRescueDue(cash: number, state: AdultLife) {
-  return cash <= debtLimit && !state.debtRescueUsed && (!state.ended || state.ended === "debt");
+  return cash <= debtLimit && !state.debtRescueUsed && !state.ended && !state.adventure && state.justice?.case?.stage !== "custody";
 }
 
 export function debtRescueOffer(life: Life, state: AdultLife) {
@@ -28,8 +28,7 @@ export function debtRescueOffer(life: Life, state: AdultLife) {
 export function resolveDebtRescue(life: Life, state: AdultLife, accepted: boolean): Life {
   const offer = debtRescueOffer(life, state);
   if (!offer) return life;
-  if (!accepted) return { ...life, adult: { ...state, debtRescueUsed: true, ended: "debt",
-    ending: "Perte du logement après avoir refusé le crédit d’urgence" } };
+  if (!accepted) return life;
   const long = longState(state.long);
   const amount = offer.amount;
   const loan = { ...offer.terms, id: "debt-rescue", lender: rescueLender };

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { AdultLife } from "../lib/life-adult";
 import { lastAge, startingAge } from "../lib/life-game";
 import {
@@ -83,14 +84,23 @@ export function SkillGuide() {
 }
 
 export function TrainingPanel({ adult, skills, locked, onTrain }: { adult: AdultLife; skills: number; locked?: boolean; onTrain: (kind?: Discipline) => void }) {
+  const [query, setQuery] = useState("");
+  const [practicedOnly, setPracticedOnly] = useState(false);
   const practice = adult.practice;
   const focus = practice?.focus;
   const elapsed = focus ? practice?.progress?.[focus] ?? 0 : 0;
   const energyLow = (adult.needs?.energy ?? 100) < trainingMinimumEnergy;
   const gain = focus ? Math.min(trainingPoints, maximumDiscipline - (practice?.levels[focus] ?? 0)) : trainingPoints;
+  const search = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+  const shown = tracks.filter(([key, track]) => (!practicedOnly || key === focus || Boolean(practice?.levels[key] || practice?.progress?.[key]))
+    && search(track.label).includes(search(query)))
+    .sort(([a], [b]) => Number(b === focus) - Number(a === focus) || (practice?.levels[b] ?? 0) - (practice?.levels[a] ?? 0));
   return <>
+    <div className="skill-overview">
+      <div><small>Compétences générales</small><strong>{skills}/100</strong></div>
+      <div><small>Bonus de salaire</small><strong>{euros.format(skillBonus(skills))}<small>/mois</small></strong></div>
+    </div>
     <details className="card"><summary>Comment gagner des points de compétence ?</summary><SkillGuide/></details>
-    <p>Bonus de compétences sur le salaire · <strong>{euros.format(skillBonus(skills))}/mois</strong></p>
     {focus && <section className="card training-progress" aria-label="Entraînement en cours">
       <div className="training-sprite" data-paused={Boolean(locked || energyLow)} aria-hidden="true">
         <i className="training-head"/><i className="training-shirt"/><i className="training-arm left"/><i className="training-arm right"/><i className="training-leg left"/><i className="training-leg right"/>
@@ -102,14 +112,28 @@ export function TrainingPanel({ adult, skills, locked, onTrain }: { adult: Adult
         {(locked || energyLow) && <p>{locked ? "Entraînement suspendu dans cette situation." : "Entraînement suspendu jusqu’à récupération de ton énergie."}</p>}
       </div>
     </section>}
-    <div className="game-choices">{tracks.map(([key, track]) => {
-      const level = practice?.levels[key] ?? 0;
-      const active = focus === key;
-      const saved = practice?.progress?.[key] ?? 0;
-      return <button key={key} className="button outline" disabled={locked || active || level >= maximumDiscipline} onClick={() => onTrain(key)}>
-        <span>{track.label}<small className="game-choice-hint">{active ? "En cours · " : saved ? saved + " sem. de cycle conservées · " : ""}{level}/{maximumDiscipline} points</small></span>
-      </button>;
-    })}</div>
     {focus && <button className="text-button" disabled={locked} onClick={() => onTrain()}>Mettre l’entraînement en pause</button>}
+    <section className="skill-catalog" aria-label="Choisir une discipline">
+      <label htmlFor="skill-search">Chercher une discipline</label>
+      <input id="skill-search" type="search" placeholder="Ex. Cuisine, secourisme…" value={query} onChange={event => setQuery(event.target.value)}/>
+      <div className="actions">
+        <button type="button" className={practicedOnly ? "button outline" : "button primary"} aria-pressed={!practicedOnly} onClick={() => setPracticedOnly(false)}>Toutes</button>
+        <button type="button" className={practicedOnly ? "button primary" : "button outline"} aria-pressed={practicedOnly} onClick={() => setPracticedOnly(true)}>Mes acquis</button>
+      </div>
+      <div className="skill-grid">{shown.map(([key, track]) => {
+        const level = practice?.levels[key] ?? 0;
+        const active = focus === key;
+        const saved = practice?.progress?.[key] ?? 0;
+        return <article className="skill-option" key={key} data-active={active}>
+          <div className="skill-option-title"><strong>{track.label}</strong><small>{level}/{maximumDiscipline} pts</small></div>
+          <progress value={level} max={maximumDiscipline} aria-label={"Niveau · " + track.label}/>
+          <button type="button" className="button outline" disabled={locked || active || level >= maximumDiscipline} onClick={() => onTrain(key)}
+            aria-label={(saved ? "Reprendre " : "Entraîner ") + track.label}>
+            {active ? "En cours" : level >= maximumDiscipline ? "Niveau maximum" : saved ? "Reprendre · " + saved + " sem." : "S’entraîner"}
+          </button>
+        </article>;
+      })}</div>
+      {!shown.length && <p role="status">{query ? "Aucune discipline ne correspond." : "Tes disciplines pratiquées apparaîtront ici."}</p>}
+    </section>
   </>;
 }

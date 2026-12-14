@@ -1,6 +1,6 @@
 import { advanceWorkRecord, type WorkRecord } from "./life-work-performance";
 import { checkLetter } from "./life-contact-letters";
-import { debtRescueDue } from "./life-debt-rescue";
+import { bankAgios, bankNotice, clearCollection, type Banking } from "./life-bank-account";
 import { leaveWeek } from "./life-leave";
 import { insuranceMonth } from "./life-insurance";
 import { settleSavings } from "./life-savings";
@@ -22,7 +22,7 @@ import { advanceTraining, careerState, type Career } from "./life-career";
 import { ageAtWeek, birthDateFor, isBirthdayWeek, weeksPerMonth, weeksPerYear } from "./life-calendar";
 import { familyFor } from "./life-family";
 import { applyExpensePlans, baseExpenses, canChangeTransport, reviewableExpenses, type BudgetDraft, type ExpensePlans } from "./life-expenses";
-import { debtLimit, evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
+import { evolveLong, extendedCharges, lastAge, longState, retirementAge, type LongLife } from "./life-long";
 import { startAtAdultAge, startingAge, type Life } from "./life-game";
 import { adultEvents } from "./life-weekly-events";
 import { petCatalog, petFarewellCost, petTimeline, type PetKind } from "./life-pets";
@@ -50,6 +50,7 @@ export type AdultLife = {
   jobStartedWeek?: number;
   workRecord?: WorkRecord;
   debtRescueUsed?: boolean;
+  banking?: Banking;
   week: number;
   leaveUnits?: number;
   leaveThisMonth?: { paid: number; unpaid: number; deduction: number };
@@ -113,10 +114,11 @@ export type AdultLife = {
 
 export function adultState(life: Life): AdultLife {
   const saved = life.adult;
+  const banking = clearCollection(life.cash, saved?.banking);
   if (saved?.long?.furniture?.includes(1) && !saved.long.packInstalled) {
-    return { ...saved, long: { ...saved.long, furniture: furnitureAfterPurchase(saved.long.furniture, 1), packInstalled: true } };
+    return { ...saved, banking, long: { ...saved.long, furniture: furnitureAfterPurchase(saved.long.furniture, 1), packInstalled: true } };
   }
-  if (saved) return saved;
+  if (saved) return banking === saved.banking ? saved : { ...saved, banking };
   return {
     week: (Math.max(life.age, startingAge) - startingAge) * weeksPerYear,
     opening: life.cash, spend: [], wages: 0, benefits: 0,
@@ -207,7 +209,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const state = adultState(resumed);
   const life = { ...resumed, birthDate: resumed.birthDate ?? birthDateFor(resumed.seed, resumed.age, state.week), family: familyFor(resumed) };
   if (!life.opening && state.week === 0) life.opening = openingOf(life);
-  if (debtRescueDue(life.cash, state)) return savedLife;
+  if (bankNotice(life.cash, state)) return savedLife;
   if (state.ended || life.age >= lastAge) return life;
   const event = situation(life);
   const choice = event.options[option];
@@ -384,11 +386,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     ];
     cash += [...income, ...recurring].reduce((sum, entry) => sum + entry.amount, 0);
     if (cash < 0) {
-      const fee = Math.min(12, 4 + Math.floor(-cash / 100));
+      const fee = bankAgios(cash);
       cash -= fee;
-      recurring.push({ label: "Frais de découvert simulés", amount: -fee });
+      if (fee) recurring.push({ label: "Agios du mois · 2 % simulés", amount: -fee });
     }
-    const saving = settleSavings(adult.long, cash);
+    const saving = settleSavings(adult.long, cash, life.seed, when.month);
     cash += saving.entries.reduce((sum, entry) => sum + entry.amount, 0);
     recurring.push(...saving.entries);
     charges.notices.push(...saving.notices);
@@ -396,11 +398,6 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     adult.long.negativeMonths = cash < 0 ? expanded.negativeMonths + 1 : 0;
     adult.recentDeficits = recordDeficit(state, cash);
     adult.reserveMonths = cash >= savingsThreshold ? (state.reserveMonths ?? 0) + 1 : 0;
-    if (adult.debtRescueUsed && adult.long.negativeMonths >= 3 && cash <= debtLimit) {
-      adult.ended = "debt";
-      adult.ending = "Perte du logement après plusieurs mois de déficit";
-      note += " Le seuil de fin de partie est atteint.";
-    }
     if (leaveThisMonth.paid || leaveThisMonth.unpaid) {
       const withheld = leaveThisMonth.deduction.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
       charges.notices.push("Congés · " + leaveThisMonth.paid + " j. payés et " + leaveThisMonth.unpaid
@@ -422,6 +419,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
       + partnerWages - (state.partnerWages ?? 0) + rentalIncome + (effect?.taxableIncome ?? 0);
     adult.long = taxMonth(longState(adult.long), taxableIncome, state.week);
   }
+  adult.banking = clearCollection(cash, adult.banking);
   const age = ageAtWeek(life.birthDate, adult.week);
   if (!inAdventure && age === retirementAge && !retired) note += " Tu passes à la retraite. Tu commenceras à acquérir ta pension simulée la semaine prochaine.";
   const pivotal = Boolean(event.conversation || event.birthdayNotice || missedWork || event.id === budgetSurpriseId || effect?.justice && event.id !== "justice-custody" || completed || effect?.job || effect?.ended || effect?.followUps || isolated || event.autoChoice === undefined && (
@@ -442,7 +440,7 @@ export function canAdvanceQuietly(life: Life, offer = situation(life)) {
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, state.week);
   const unreadStatement = state.lastStatement && state.lastStatement.month !== state.acknowledgedMonth;
   const needs = needsFor(state);
-  return !state.ended && !debtRescueDue(life.cash, state) && life.age < lastAge && criticalGauges(needs, state.stress).length === 0 && life.well > 10 && !unreadStatement && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
+  return !state.ended && !bankNotice(life.cash, state) && life.age < lastAge && criticalGauges(needs, state.stress).length === 0 && life.well > 10 && !unreadStatement && !isBirthdayWeek(birth, state.week) && offer.autoChoice !== undefined;
 }
 
 export function advanceCustody(life: Life) {

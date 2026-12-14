@@ -48,5 +48,12 @@ occupations.push(
   { id: "webmaster", sector: "Informatique et numérique", title: "Webmaster", qualified: true, base: 2130, weeks: 0, fee: 0 },
   { id: "infographiste", sector: "Culture et création", title: "Infographiste", qualified: true, base: 2040, weeks: 0, fee: 0 },
 );
+occupations.push(
+  { id: "public-fire", sector: "Sécurité et service public", title: "Sapeur-pompier", qualified: true, base: 1910, weeks: 24, fee: 700 },
+  { id: "public-patrol", sector: "Sécurité et service public", title: "Policier en patrouille", qualified: true, base: 1950, weeks: 24, fee: 800 },
+  { id: "care-paramedic", sector: "Santé et accompagnement", title: "Auxiliaire ambulancier", qualified: true, base: 1530, weeks: 8, fee: 480 },
+  { id: "care-senior", sector: "Santé et accompagnement", title: "Auxiliaire de vie en maison de retraite", qualified: false, base: 1495, weeks: 8, fee: 300 },
+  { id: "care-med-assistant", sector: "Santé et accompagnement", title: "Assistant médical", qualified: true, base: 1720, weeks: 16, fee: 640 },
+);
 export const occupationById = new Map(occupations.map(role => [role.id, role]));
 export const employmentSectors = [...sectors.map(([, label]) => label), "Sécurité et service public"];

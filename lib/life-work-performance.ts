@@ -1,3 +1,5 @@
+import { jobTasks } from "./life-work-tasks";
+import { assignmentEvent, jobAssignments } from "./life-work-assignments";
 import type { AdultLife } from "./life-adult";
 import { weeksPerMonth, weeksPerYear } from "./life-calendar";
 import { occupationById } from "./life-career-catalog";
@@ -106,27 +108,6 @@ const scenes: WorkScene[] = [
     ] },
 ];
 
-type WorkTask = { sector: string; tasks: string[] };
-const tasksBySector: WorkTask[] = [
-  { sector: "Restauration et alimentation", tasks: ["la préparation du service", "le suivi des stocks", "la mise à jour des commandes"] },
-  { sector: "Bâtiment et rénovation", tasks: ["le rapport de chantier", "la liste des réserves", "le planning des interventions"] },
-  { sector: "Santé et accompagnement", tasks: ["le planning de l’accueil", "la préparation des salles", "l’organisation des rendez-vous"] },
-  { sector: "Informatique et numérique", tasks: ["le suivi des anomalies", "la mise à jour du site", "la documentation du projet"] },
-  { sector: "Commerce et services", tasks: ["la préparation des commandes", "le suivi des retours", "la mise en place de l’inventaire"] },
-  { sector: "Mobilité et logistique", tasks: ["le plan de tournée", "le suivi des colis", "le planning du quai"] },
-  { sector: "Industrie et production", tasks: ["le relevé de production", "l’inventaire des pièces", "le suivi des contrôles"] },
-  { sector: "Agriculture et environnement", tasks: ["le calendrier des interventions", "la préparation du matériel", "le suivi des parcelles"] },
-  { sector: "Culture et création", tasks: ["le programme de l’événement", "le dossier de présentation", "le planning des répétitions"] },
-  { sector: "Administration et gestion", tasks: ["le tableau de suivi", "la préparation des dossiers", "le classement des demandes"] },
-  { sector: "Tourisme et hôtellerie", tasks: ["le planning des arrivées", "le suivi des réservations", "la préparation de l’accueil"] },
-  { sector: "Artisanat et réparation", tasks: ["le carnet des commandes", "le suivi de l’atelier", "le planning des retraits"] },
-  { sector: "Sport et loisirs", tasks: ["le planning des activités", "le suivi des inscriptions", "la préparation du matériel"] },
-  { sector: "Laboratoire et recherche", tasks: ["le tableau de suivi des essais", "la documentation du projet", "le calendrier des analyses"] },
-  { sector: "Automobile et mécanique", tasks: ["le planning de l’atelier", "la liste des pièces commandées", "le suivi des interventions"] },
-  { sector: "Éducation et formation", tasks: ["le planning des ateliers", "la préparation des supports", "le suivi des inscriptions"] },
-  { sector: "Sécurité et service public", tasks: ["le planning des équipes", "la préparation du matériel", "le compte rendu de service"] },
-];
-
 const promotionMerit = 76;
 const warningFaults = 3;
 
@@ -167,9 +148,13 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
   }
   if (week - started < 2 || week - (record.lastScene ?? started) < 4) return;
   if (draw(48981) >= (week - (record.lastScene ?? started) >= 8 ? .75 : .3)) return;
-  const sector = occupationById.get(life.jobId ?? "")?.sector;
-  const tasks = tasksBySector.find(item => item.sector === sector)?.tasks ?? ["le dossier en cours", "le planning de l’équipe", "le suivi des demandes"];
+  const role = occupationById.get(life.jobId ?? "");
+  const assignments = jobAssignments(role?.id);
   const recall = new Set(life.journal.filter(entry => entry.eventId?.startsWith("work-scene-")).slice(0, 5).map(entry => entry.eventId?.split(":")[0]));
+  const dedicated = assignments.filter(item => !recall.has("work-scene-" + item.id));
+  if (dedicated.length && draw(48984) < .76) return assignmentEvent(dedicated[Math.floor(draw(48985) * dedicated.length)]);
+  const tasks = assignments.length ? assignments.map(item => item.task)
+    : jobTasks(role?.id);
   const available = scenes.filter(scene => !recall.has("work-scene-" + scene.id)
     && (scene.id !== "sick" || needsFor(state).food < 55 || draw(48988) < .20));
   const route = currentCommute(life, state.long);
@@ -178,7 +163,7 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
     ? schedule : available[Math.floor(draw(48982) * available.length)];
   if (!scene) return;
   const task = Math.floor(draw(48983) * tasks.length);
-  return event("work-scene-" + scene.id + ":" + task, scene.title, scene.story.replace("{task}", tasks[task]),
+  return event("work-scene-" + scene.id + ":" + task, scene.title, (role ? role.title + " · " : "") + scene.story.replace("{task}", tasks[task]),
     ...scene.choices.map(({ label, note, ...effects }) => decide(label, note, effects)));
 }
 

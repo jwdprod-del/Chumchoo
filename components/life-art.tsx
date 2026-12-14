@@ -7,6 +7,7 @@ const atlases = {
   sport: [4, 2],
   employeurs: [4, 4],
   recruteurs: [5, 5],
+  banque: [4, 3],
 } as const;
 
 export function LifeArt({ sheet, index, size = "card" }: {

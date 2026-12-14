@@ -65,16 +65,30 @@ function SavingsOffer({ kind, life, state, onSave }: {
   kind: SavingsKind; life: Life; state: AdultLife; onSave: (life: Life) => void;
 }) {
   const account = state.long?.savings?.[kind] ?? emptySavings;
-  const { label, rate } = savingsProducts[kind];
-  const annualRate = rate.toLocaleString("fr-FR", { style: "percent", maximumFractionDigits: 2 });
+  const { label, rate, risk } = savingsProducts[kind];
+  const annualRate = rate?.toLocaleString("fr-FR", { style: "percent", maximumFractionDigits: 2 });
   const [message, setMessage] = useState("");
   return <section className="card" aria-label={label}>
-    <h3>{label} · {annualRate} par an</h3>
+    <h3>{label} · {annualRate ? annualRate + " simulés/an" : "Cours variable"}</h3>
+    <p className="hint">{risk}</p>
     <dl className="game-budget">
       <div><dt>Solde de l’épargne</dt><dd>{euros.format(account.balance / 100)}</dd></div>
-      <div><dt>Intérêts gagnés</dt><dd>{euros.format(account.interest / 100)}</dd></div>
+      <div><dt>{rate === null ? "Gain ou perte dans le jeu" : "Intérêts gagnés"}</dt><dd>{euros.format(account.interest / 100)}</dd></div>
       <div><dt>Versement automatique</dt><dd>{euros.format(account.monthly / 100)} / mois</dd></div>
     </dl>
+    {life.cash >= .01 && <form className="player-form" onSubmit={event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const deposit = Math.round(Number(new FormData(form).get("deposit")) * 100);
+      const next = adjustSavings(life, state, kind, { deposit });
+      if (next === life) return;
+      onSave(next);
+      form.reset();
+      setMessage(euros.format(deposit / 100) + " transférés vers ce placement.");
+    }}>
+      <label>Dépôt immédiat en euros<input name="deposit" type="number" step=".01" min=".01" max={Math.floor(life.cash * 100) / 100} required/></label>
+      <button className="button outline">Placer cette somme</button>
+    </form>}
     <form className="player-form" onSubmit={event => {
       event.preventDefault();
       const monthly = Math.round(Number(new FormData(event.currentTarget).get("monthly")) * 100);
@@ -101,19 +115,19 @@ function SavingsOffer({ kind, life, state, onSave }: {
       if (next === life) return;
       onSave(next);
       form.reset();
-      setMessage(euros.format(withdrawal / 100) + " transférés vers ton budget.");
+      setMessage(euros.format((kind === "pel" ? account.balance : withdrawal) / 100) + " transférés vers ton budget.");
     }}>
       <label>Retrait en euros<input type="number" name="withdrawal" min=".01" max={account.balance / 100} step=".01" required/></label>
-      <button className="button outline">Retirer vers mon budget</button>
+      <button className="button outline">{kind === "pel" ? "Clôturer et transférer le solde" : "Retirer vers mon budget"}</button>
     </form>}
     {message && <p role="status">{message}</p>}
   </section>;
 }
 
-export function InsuranceAndSavings({ life, state, onSave, onClose }: {
-  life: Life; state: AdultLife; onSave: (life: Life) => void; onClose: () => void;
+export function InsuranceAndSavings({ life, state, onSave, onClose, initial = "insurance" }: {
+  life: Life; state: AdultLife; onSave: (life: Life) => void; onClose: () => void; initial?: "insurance" | "savings";
 }) {
-  const [show, setShow] = useState<"insurance" | "savings">("insurance");
+  const [show, setShow] = useState<"insurance" | "savings">(initial);
   const claims = state.long?.insuranceClaims ?? [];
   return <GamePanel title="Assurances et épargne" onClose={onClose}>
     <div className="actions">

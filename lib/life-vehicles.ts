@@ -81,12 +81,12 @@ export function ownsVehicle(transport?: Transport) {
   return Boolean(transport && transportPlans[transport.kind].price);
 }
 
-export function sellVehicle(life: Life, state: AdultLife): Life {
+export function sellVehicle(life: Life, state: AdultLife, collection = false): Life {
   const long = longState(state.long);
   const transport = long.transport;
   if (!transport || state.ended || state.justice?.case?.stage === "custody") return life;
   const resale = vehicleResale(transport, state.week);
-  if (!resale || life.cash + resale.net < 0) return life;
+  if (!resale || (collection ? resale.net <= 0 : life.cash + resale.net < 0)) return life;
   const { title } = vehiclePhoto(transport);
   const spend = [...state.spend, { label: "Revente · " + title, amount: resale.gross }];
   if (resale.balance) spend.push({ label: "Solde du crédit véhicule", amount: -resale.balance });

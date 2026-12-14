@@ -1,7 +1,9 @@
 "use client";
 import { EmployerBadge, RecruiterBadge } from "./life-employer";
 import { LifeArt } from "./life-art";
-import { debtRescueOffer, rescueRate, rescueLender, resolveDebtRescue } from "../lib/life-debt-rescue";
+import { resolveDebtRescue } from "../lib/life-debt-rescue";
+import { bankNotice, chooseBank, resolveBankNotice } from "../lib/life-bank-account";
+import { BankMessage, BankPortrait, ChooseBank } from "./life-bank-account";
 import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
@@ -93,7 +95,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "career" | "property" | "review" | "statement";
+type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement";
 
 export function LifeGame() {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
@@ -201,20 +203,21 @@ export function LifeGame() {
   const justiceFile = adult.justice?.case;
   const trip = adult.trip;
   const vacationWeeks = trip?.returns === undefined ? trip && tripWeeks(trip) : trip.returns - adult.week;
-  const rescue = debtRescueOffer(life, adult);
-  const lottery = !rescue && event?.id === "lottery-result" && dueLottery(life, adult);
+  const bankingAlert = bankNotice(life.cash, adult);
+  const lottery = !bankingAlert && event?.id === "lottery-result" && dueLottery(life, adult);
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && gossipOption === undefined && letterOption === undefined && lotteryOption === undefined && !nameDialog;
   const mealAccess = dailyActions && long.care !== "residence";
   const critical = criticalGauges(needs, adult.stress);
   const marker = adult.week + ":" + critical.join(",");
   const resultEvent = event?.id === "license-result" || event?.id === "career-reply" ? event : undefined;
-  const showRescue = noticesReady ? rescue : undefined;
-  const showResult = noticesReady && !rescue && resultEvent && (resultEvent.id === "career-reply"
+  const showBank = noticesReady && bankingAlert;
+  const openAccount = noticesReady && adult.week === 0 && !adult.banking && !adult.ended;
+  const showResult = noticesReady && !bankingAlert && !openAccount && resultEvent && (resultEvent.id === "career-reply"
     ? dismissedCareerResultWeek !== adult.week : resultWeek === adult.week);
-  const healthNotice = noticesReady && !rescue && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
-  const contactBirthday = noticesReady && !rescue && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
-  const birthdayNotice = noticesReady && !rescue && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
+  const healthNotice = noticesReady && !bankingAlert && !openAccount && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
+  const contactBirthday = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
+  const birthdayNotice = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
   const birthdayItems = birthdayNotice ? adult.birthdayReceived?.week === adult.week
     ? adult.birthdayReceived.gifts : birthdayGifts(life, adult) ?? [] : [];
   const closeBirthdayNotice = () => {
@@ -530,6 +533,8 @@ export function LifeGame() {
     {panel === "birthdays" && <LifeBirthdays life={life} state={adult} onClose={closePanel}/>}
     {panel === "budget" && <GamePanel title="Budget du foyer" onClose={closePanel}>
       {detained && <p>Le compte est gelé pendant la détention. Les dépenses et revenus reprennent après la sortie.</p>}
+      <BankPortrait life={life} state={adult}/>
+      {dailyActions && !adult.banking && <button className="button outline" onClick={() => openPanel("account")}>Choisir ma banque</button>}
       <dl className="game-budget">
         <div><dt>{life.cash < 0 ? "Déficit cumulé" : "Réserve"}</dt><dd>{money(life.cash)}</dd></div>
         {long.savings && <div><dt>Épargne disponible</dt><dd>{money(savingsKinds.reduce((total, kind) => total + (long.savings?.[kind] ?? emptySavings).balance, 0) / 100)}</dd></div>}
@@ -567,11 +572,17 @@ export function LifeGame() {
         {mealAccess && <button className="button outline" onClick={() => openPanel("meals")}>Courses et repas</button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("insurance")}>Assurances et épargne</button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("banks")}>Demander un crédit à la banque</button>}
+        {dailyActions && bankingAlert && <>
+          <button className="button outline" onClick={() => openPanel("savings")}>Retirer de mon épargne</button>
+          <button className="button outline" onClick={() => openPanel("inventory")}>Revendre des objets</button>
+          <button className="button outline" onClick={() => openPanel("vehicles")}>Gérer mon véhicule</button>
+          <button className="button outline" onClick={() => openPanel("property")}>Gérer mes biens immobiliers</button>
+        </>}
         {statement && <button className="button outline" onClick={() => openPanel("statement")}>Revoir le dernier bilan</button>}
       </div>
       <LiveExpenseSummary life={life}/>
     </GamePanel>}
-    {panel === "insurance" && <InsuranceAndSavings life={life} state={adult} onSave={save} onClose={closePanel}/>}
+    {(panel === "insurance" || panel === "savings") && <InsuranceAndSavings key={panel} initial={panel === "savings" ? "savings" : "insurance"} life={life} state={adult} onSave={save} onClose={closePanel}/>}
     {panel === "hobbies" && <LeisurePanel life={life} state={adult} onSave={save} onClose={closePanel}/>}
     {panel === "sports" && <SportShop life={life} state={adult} onSave={save} onClose={closePanel}/>}
     {panel === "adventures" && <GamePanel title="Espace aventures" onClose={closePanel}>
@@ -749,22 +760,21 @@ export function LifeGame() {
           save(next);
         }
       } : undefined}/>}
-    {showRescue && <WeekNotice title="Crédit d’urgence" mandatory>
-      <p>Ton solde est de <strong>{money(life.cash)}</strong>. {rescueLender} te propose un crédit exceptionnel qui efface ton découvert. Cette offre est disponible une seule fois par partie.</p>
-      <dl className="game-budget">
-        <div><dt>Montant emprunté</dt><dd>{money(showRescue.amount)}</dd></div>
-        <div><dt>Taux annuel simulé</dt><dd>{Math.round(rescueRate * 100)} %</dd></div>
-        <div><dt>Durée</dt><dd>{showRescue.terms.remaining} mois</dd></div>
-        <div><dt>Mensualité habituelle</dt><dd>{money(showRescue.terms.payment)}</dd></div>
-        <div><dt>Total à rembourser</dt><dd>{money(showRescue.total)}</dd></div>
-      </dl>
-      <div className="week-notice-actions">
-        <button type="button" className="button primary" onClick={() => {
-          audio.play("confirm");
-          save(resolveDebtRescue(life, adult, true));
-        }}>Accepter le crédit</button>
-        <button type="button" className="button outline" onClick={() => save(resolveDebtRescue(life, adult, false))}>Refuser et terminer la partie</button>
-      </div>
+    {(openAccount || panel === "account") && <ChooseBank life={life} state={adult} onChoose={id => {
+      save(chooseBank(life, adult, id));
+      if (panel === "account") closePanel();
+    }}/>}
+    {showBank && <BankMessage key={showBank} life={life} state={adult} notice={showBank}
+      onRespond={action => {
+        const next = resolveBankNotice(life, adult, action);
+        if (next !== life) save(next);
+        if (action === "review") openPanel(showBank === "investment" ? "savings" : "budget");
+      }} onRescue={() => save(resolveDebtRescue(life, adult, true))}/>}
+    {noticesReady && adult.ended === "debt" && !adult.banking?.endingSeen && <WeekNotice title="Fin de partie · Sans logement" mandatory>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="bank-ending-art" src="/images/pixel/fin-sans-logement.webp" alt="Un personnage avec sa valise devant la porte fermée de son logement"/>
+      <p>{ending}</p><p>Solde final · {money(life.cash)}</p>
+      <button className="button outline" onClick={() => save({ ...life, adult: { ...adult, banking: { bank: "tilleuls", ...adult.banking, endingSeen: true } } })}>Voir le bilan de ma partie</button>
     </WeekNotice>}
     {healthNotice && <WeekNotice title="Attention, tu dois récupérer" onClose={() => setDismissedHealthNotice(marker)}>
       <p className="hint">Santé {needs.food}/100 · Sommeil {needs.sleep}/100 · Énergie {needs.energy}/100 · Stress {adult.stress}/100</p>
