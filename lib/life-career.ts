@@ -1,5 +1,5 @@
 import { annualLeave } from "./life-leave";
-import { commuteDistance, commuteOptions, commuteSummary, currentCommute, workplaceLocation } from "./life-commute";
+import { commuteDistance, commuteOptions, commuteSummary, currentCommute, selectCommute, workplaceLocation } from "./life-commute";
 import { disciplines, skillBonus, skillLevels, type Discipline, type SkillLevels } from "./life-training";
 import type { AdultContext, WeeklyEvent } from "./life-weekly-choice";
 import type { AdultLife } from "./life-adult";
@@ -108,7 +108,7 @@ export function canApply(life: Life, career: Career, role: Occupation, state = l
 export function vacancies(life: Life, state: AdultLife, eligibleOnly = false) {
   const career = careerState(state.career);
   const levels = skillLevels(life, state);
-  return occupations.filter(role => role.id !== life.jobId && (!eligibleOnly || canApply(life, career, role, state)))
+  return occupations.filter(role => (role.id !== life.jobId || state.work.status === "looking") && (!eligibleOnly || canApply(life, career, role, state)))
     .map(role => ({ role, offer: offerFor(role, life.seed, state.week), fit: fitFor(role, levels) }))
     .sort((a, b) => b.fit.score - a.fit.score);
 }
@@ -142,7 +142,7 @@ export function planCareer(life: Life, state: AdultLife, plan: Plan): Life {
   const role = occupationById.get(plan.occupation);
   if (!role || life.age >= retirementAge || state.ended || inCustody(state)) return life;
   if (plan.kind === "application") {
-    if (career.application || !canApply(life, career, role, state) || life.jobId === role.id) return life;
+    if (career.application || !canApply(life, career, role, state) || life.jobId === role.id && state.work.status === "working") return life;
     const offer = offerFor(role, life.seed, state.week);
     const qualified = career.qualifications.includes(role.id);
     const matchBonus = Math.min(.18, fitFor(role, skillLevels(life, state)).score / 400);
@@ -187,19 +187,24 @@ export function careerReply(context: AdultContext): WeeklyEvent | undefined {
   const alternatives = commuteOptions(commuteDistance(context.life, long, workplace), long)
     .filter(option => !option.reason).sort((a, b) => a.minutes - b.minutes);
   const fastest = alternatives[0];
-  const travel = route.reason ? " Ton trajet actuel est incompatible. " + (fastest ? "Essaie " + fastest.label + " (" + fastest.minutes + " min)." : "Choisis un autre mode de transport dans les outils.")
+  const replacement = route.reason && fastest ? fastest : undefined;
+  const tripChoice = replacement ? selectCommute({ ...context.life, workplace }, context.state, replacement.mode).adult?.long : undefined;
+  const travel = replacement ? " En acceptant, tu passes au trajet " + replacement.label + " (" + replacement.minutes + " min aller"
+    + (replacement.extraCost ? ", " + replacement.extraCost + " € par mois" : "") + ")."
+    : route.reason ? " Prévois un trajet compatible avant ta prise de poste."
     : fastest && fastest.minutes < route.minutes ? " " + fastest.label + " peut économiser " + (route.minutes - fastest.minutes) + " min par trajet." : "";
   const practiced = role && fitLabels(fitFor(role, skillLevels(context.life, context.state)).matches);
   const strengths = (practiced ? "Compétences utiles au poste · " + practiced + ". " : "")
     + "Tes compétences générales sont à " + context.life.skills + "/100. ";
   return {
     id: "career-reply", title: accepted ? "Candidature acceptée" : "Candidature refusée",
-    story: accepted ? strengths + offer.title + " · " + proposed + " € nets simulés par mois contre " + oldSalary + " € à ton dernier poste (" + (delta >= 0 ? "+" : "") + delta + " €). " + annualLeave(offer.occupation) + " jours de congés payés par an. Trajet · " + commuteSummary(context.life, long, workplace) + "." + travel
+    story: accepted ? strengths + offer.title + " · " + proposed + " € nets simulés par mois contre " + oldSalary + " € à ton dernier poste (" + (delta >= 0 ? "+" : "") + delta + " €). " + annualLeave(offer.occupation) + " jours de congés payés par an." + (replacement ? "" : " Trajet · " + commuteSummary(context.life, long, workplace) + ".") + travel
       : strengths + "L’employeur a retenu un autre dossier pour « " + offer.title + " ». " +
         (context.life.skills < 55 ? "Développer ton expérience et tes compétences peut renforcer la prochaine candidature." : "Ton niveau permettait de postuler. Le recruteur a privilégié un profil plus proche du poste."),
     options: accepted ? [
-      { label: "Accepter le nouveau métier", note: "Tu acceptes le poste. Le nouveau salaire commence la semaine prochaine.",
-        resolve: () => ({ career: clear, job: offer.title, jobId: offer.occupation, workplace, pay: offer.salary, work: { status: "working", weeksWithoutWork: 0 } }) },
+      { label: tripChoice && replacement ? "Accepter le poste · trajet " + replacement.label : "Accepter le poste", note: "Tu acceptes le poste. Le nouveau salaire commence la semaine prochaine.",
+        resolve: () => ({ career: clear, job: offer.title, jobId: offer.occupation, workplace, pay: offer.salary, work: { status: "working", weeksWithoutWork: 0 },
+          long: tripChoice ? { transport: tripChoice.transport, commuteMode: tripChoice.commuteMode } : undefined }) },
       { label: "Refuser l’offre", note: "Tu conserves ta situation actuelle.", resolve: () => ({ career: clear }) },
     ] : [
       { label: "Continuer mes recherches", note: "Le tableau des métiers reste disponible pour une nouvelle candidature.", resolve: () => ({ career: clear }) },

@@ -46,6 +46,7 @@ export type { Trip } from "./life-holidays";
 export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[] };
 export type AdultLife = {
+  jobStartedWeek?: number;
   debtRescueUsed?: boolean;
   week: number;
   leaveUnits?: number;
@@ -228,6 +229,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   ])), ...(birthday?.entries ?? [])];
   let cash = life.cash + immediate + (birthday?.cash ?? 0);
   const previous = state.work;
+  const hired = effect?.work?.status === "working" && Boolean(effect.job);
   const retired = life.age >= retirementAge;
   const commute = currentCommute(life, state.long);
   const missedWork = event.id === commuteEventId;
@@ -261,7 +263,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     deduction: (state.leaveThisMonth?.deduction ?? 0) + normalWeeklyPay * leave.unpaid / 5,
   };
   const pension = (state.pension ?? 0) + (!frozen && retired ? Math.round(life.pay * 0.7) / weeksPerMonth : 0);
-  const benefits = state.benefits + (!frozen && !retired && !employed && previous.weeksWithoutWork >= 1 && previous.weeksWithoutWork <= 24
+  const benefits = state.benefits + (!frozen && !retired && !hired && previous.status === "looking" && previous.weeksWithoutWork >= 1 && previous.weeksWithoutWork <= 24
     ? Math.round(life.pay * 0.55) / weeksPerMonth : 0);
   const present = effect?.pet ?? state.pet;
   const timeline = present && petTimeline(present, life.seed, state.week);
@@ -300,7 +302,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
+    ...state, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek, commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
     correspondence: effect?.correspondence ? [effect.correspondence, ...(state.correspondence ?? [])] : state.correspondence,
     blockedCorrespondent: effect?.blockedCorrespondent ?? state.blockedCorrespondent,
     adventure: effect?.adventure ?? state.adventure,
@@ -370,7 +372,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     const income = [
       { label: "Paye du mois", amount: wages },
       { label: "Pension de retraite simulée", amount: pension },
-      { label: "Allocation chômage simulée", amount: benefits },
+      { label: work.status === "working" && benefits > 0 ? "Allocation chômage acquise avant la reprise" : "Allocation chômage simulée", amount: benefits },
       ...(partnerWages ? [{ label: retired ? "Pension du conjoint" : "Salaire du conjoint", amount: partnerWages }] : []),
     ];
     cash += [...income, ...recurring].reduce((sum, entry) => sum + entry.amount, 0);

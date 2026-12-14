@@ -34,6 +34,7 @@ export const keys = {
   quiz: "chumchoo-quiz-v1",
   life: "chumchoo-life-game-v1",
   lifeTour: "chumchoo-life-tour-v1",
+  skillGuide: "chumchoo-skill-guide-v1",
   homeTour: "chumchoo-home-tour-v1",
 };
 

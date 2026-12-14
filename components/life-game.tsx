@@ -45,7 +45,7 @@ import { LifeArrival, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
-import { LifeTimeline, NeedsPanel, RecoveryChoices, TrainingPanel } from "./life-care";
+import { LifeTimeline, NeedsPanel, RecoveryChoices, SkillGuide, TrainingPanel } from "./life-care";
 import { careAction, criticalGauges, needsFor, type RecoveryAction } from "../lib/life-needs";
 import { impactText } from "../lib/life-weekly-choice";
 import { skillBonus, trainingFocus } from "../lib/life-training";
@@ -112,6 +112,8 @@ export function LifeGame() {
   const [lotteryOption, setLotteryOption] = useState<number>();
   const [nameDialog, setNameDialog] = useState<NameDialog>();
   const [coupleCelebration, setCoupleCelebration] = useState<string>();
+  const { value: skillGuideSeen, ready: skillGuideReady, save: saveSkillGuide } = useLocal(keys.skillGuide, false);
+  const [dismissedCareerResultWeek, setDismissedCareerResultWeek] = useState<number>();
   const [resultWeek, setResultWeek] = useState<number>();
   const [dismissedHealthNotice, setDismissedHealthNotice] = useState<string>();
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
@@ -167,6 +169,7 @@ export function LifeGame() {
     closeAllPanels();
     setDismissedHealthNotice(undefined);
     setResultWeek(undefined);
+    setDismissedCareerResultWeek(undefined);
     setBirthdayNoticeWeek(undefined);
     setContactBirthdayWeek(undefined);
     save(startLife(crypto.getRandomValues(new Uint32Array(1))[0], life ?? undefined, origin));
@@ -206,7 +209,8 @@ export function LifeGame() {
   const marker = adult.week + ":" + critical.join(",");
   const resultEvent = event?.id === "license-result" || event?.id === "career-reply" ? event : undefined;
   const showRescue = noticesReady ? rescue : undefined;
-  const showResult = noticesReady && !rescue && resultEvent && resultWeek === adult.week;
+  const showResult = noticesReady && !rescue && resultEvent && (resultEvent.id === "career-reply"
+    ? dismissedCareerResultWeek !== adult.week : resultWeek === adult.week);
   const healthNotice = noticesReady && !rescue && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
   const contactBirthday = noticesReady && !rescue && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
   const birthdayNotice = noticesReady && !rescue && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
@@ -240,6 +244,9 @@ export function LifeGame() {
       setCoupleCelebration(nextPartner.person.name);
       audio.play("heart");
     } else if (advanced) audio.play("confirm");
+    if (advanced && event?.id === "career-reply" && adult.career?.application?.accepted && index === 0) {
+      setBudgetMessage("Poste confirmé · " + updated.job + " · " + money(updated.pay + skillBonus(updated.skills)) + "/mois simulés.");
+    }
     save(updated);
   };
   const choose = (index: number) => {
@@ -286,6 +293,7 @@ export function LifeGame() {
     focusTurn.current = true;
     setDismissedHealthNotice(undefined);
     setResultWeek(undefined);
+    setDismissedCareerResultWeek(undefined);
     setBirthdayNoticeWeek(undefined);
     setContactBirthdayWeek(undefined);
     setBudgetMessage("");
@@ -355,7 +363,7 @@ export function LifeGame() {
           {event.id === "wardrobe" && <button className="button outline game-market-link" onClick={() => openPanel("clothing")}>Choisir mes vêtements en boutique</button>}
           {event.id === "install" && <button className="button outline game-market-link" onClick={() => openPanel("furniture")}>Ouvrir la boutique d’équipement</button>}
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => openPanel("property")}>Voir les annonces immobilières</button>}
-            {resultEvent ? <button className="button primary" onClick={() => setResultWeek(adult.week)}>{event.id === "license-result" ? "Visualiser les résultats" : "Voir la réponse à ma candidature"}</button> : event.conversation?.staged
+            {resultEvent ? <button className="button primary" onClick={() => { setResultWeek(adult.week); setDismissedCareerResultWeek(undefined); }}>{event.id === "license-result" ? "Visualiser les résultats" : "Voir la réponse à ma candidature"}</button> : event.conversation?.staged
               ? <div className="game-choices"><button type="button" className="button outline" onClick={() => setGossipOption(0)}>Accepter de discuter</button></div>
               : event.giftOptions ? <GiftChoices key={adult.week} event={event} life={life} onChoose={choose} disabled={pending}/>
               : event.options.map((choice, index) => {
@@ -579,7 +587,7 @@ export function LifeGame() {
     {panel === "banks" && <BankMarket life={life} state={adult} onClose={closePanel} onSave={changed => {
       if (changed !== life) { save(changed); closePanel(); }
     }}/>}
-    {showResult && <WeekNotice title={resultEvent.title} onClose={() => setResultWeek(undefined)}>
+    {showResult && <WeekNotice title={resultEvent.title} onClose={() => { setResultWeek(undefined); setDismissedCareerResultWeek(adult.week); }}>
       <p>{resultEvent.story}</p>
       <div className="week-notice-actions">{resultEvent.options.map((option, index) =>
         <button key={option.label} className="button outline" onClick={() => { setResultWeek(undefined); commitChoice(index); }}>
@@ -595,6 +603,10 @@ export function LifeGame() {
       <LifeArt sheet="outils" index={4}/>
       <TrainingPanel adult={adult} skills={life.skills} locked={!dailyActions} onTrain={kind => save(trainingFocus(life, adult, kind))}/>
     </GamePanel>}
+    {panel === "training" && skillGuideReady && !skillGuideSeen && <WeekNotice title="Comment fonctionnent les compétences ?" onClose={() => saveSkillGuide(true)}>
+      <SkillGuide/>
+      <button type="button" className="button primary" onClick={() => saveSkillGuide(true)}>Compris</button>
+    </WeekNotice>}
     {panel === "tools" && <GamePanel title="Outils et projets" onClose={closePanel}>
       <div className="life-tools-grid">
         {dailyActions && !retired && adult.work.status === "working" && <button className="button outline" onClick={() => openPanel("commute")}><LifeArt sheet="outils" index={0} size="tile"/><span>Trajet domicile-travail</span></button>}

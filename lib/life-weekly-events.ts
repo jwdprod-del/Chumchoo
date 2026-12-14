@@ -1,3 +1,5 @@
+import { weeksPerYear } from "./life-calendar";
+import { hash } from "./life-social";
 import { plannedOutingEvent } from "./life-planned-outing";
 import { expenseIncident } from "./life-expense-incidents";
 import { echoOpening } from "./life-echoes";
@@ -107,6 +109,8 @@ const installation = event("install", "Équiper ton premier logement", "Tu viens
   pay("Tout acheter neuf", furnitureCatalog[1].price, "Tu t’installes rapidement. Tes premières dépenses pèsent sur ton solde.", { well: 7, resolve: ({ state }) => ({ long: { furniture: furnitureAfterPurchase(state.long?.furniture ?? [], 1), packInstalled: true } }) }),
   decide("Emprunter le nécessaire", "Tes proches te prêtent de quoi passer le premier mois.", { ties: 4 }));
 
+const drawLayoffTiming = (seed: number, start: number) => hash(seed ^ Math.imul(start + 1, 28759)) / 4294967296;
+
 const jobLoss = event("job-loss", "Ton poste est supprimé", "Tu perds ton emploi. Les jours déjà travaillés compteront sur le bilan du mois. Ensuite, le simulateur peut verser une aide temporaire.",
   decide("Démarrer les démarches et revoir mes dépenses", "Tu ouvres une période de recherche et réduis la pression sur ton budget.", { stress: -8, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }),
   decide("Prendre quelques jours avant de candidater", "Tu prends le temps d’encaisser la nouvelle. La recherche reprendra ensuite.", { well: 3, resolve: () => ({ work: { status: "looking", weeksWithoutWork: 0 } }) }));
@@ -202,6 +206,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     const departure = holidayEvent(context);
     if (departure) return departure;
   }
+  const reply = careerReply(context);
+  if (reply) return reply;
   const commute = commuteEvent(context);
   if (commute) return commute;
   const mission = investigationEvent(context);
@@ -247,8 +253,6 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (exam) return exam;
   const proposal = repeatRiskyInvitation(context);
   if (proposal) return proposal;
-  const reply = careerReply(context);
-  if (reply) return reply;
   if (work.status === "looking" && life.age < retirementAge && work.weeksWithoutWork <= 1
     && !state.career?.application && !recent.slice(0, 1).includes("job-search")) return searchJobs(context);
   if (mission) return mission;
@@ -295,7 +299,10 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
       decide("Conserver mon temps libre", "Tu remercies le contact pour la proposition.", { well: 3 }));
   }
   if (!retired && work.status === "looking" && !recent.slice(0, 1).includes("job-search") && draw(15) < 0.62) return searchJobs(context);
-  if (!retired && work.status === "working" && !recent.includes("job-loss") && draw(53) < 0.019) return jobLoss;
+  const previousLayoff = life.journal.find(entry => entry.eventId === "job-loss")?.week ?? 0;
+  const jobStart = Math.max(state.jobStartedWeek ?? 0, previousLayoff);
+  const layoffAfter = (5 + Math.floor(drawLayoffTiming(life.seed, jobStart) * 6)) * weeksPerYear;
+  if (!retired && work.status === "working" && week - jobStart >= layoffAfter && draw(53) < .04) return jobLoss;
   if (pet && week % (isFantasyPet(pet.kind) ? 17 : 5) === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);
   if (state.health === "support" && !recent.slice(0, 2).includes("health")) return mentalHealth(state);
   if (state.stress >= (state.health === "recovery" ? 85 : 65) && !recent.includes("health") && !recent.includes("follow-up") && draw(58) < 0.37) {

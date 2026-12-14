@@ -5,6 +5,7 @@ import {
   restStressRecovery, sleepRecovery, type Gauge, type Needs, type RecoveryAction,
 } from "../lib/life-needs";
 import { disciplines, maximumDiscipline, skillBonus, trainingMinimumEnergy, trainingPoints, trainingWeeks, type Discipline } from "../lib/life-training";
+import { adultClubGain } from "../lib/life-leisure";
 import { euros } from "./use-local";
 
 const gauges = [["Santé", "food", "eat"], ["Sommeil", "sleep", "sleep"], ["Énergie", "energy", "pause"], ["Stress", "stress", "spa"]] as const;
@@ -73,6 +74,14 @@ export function NeedsPanel({ needs, week, cash, stress, locked, onCare, focusCar
   </>;
 }
 
+export function SkillGuide() {
+  return <ul>
+    <li><strong>Entraînement.</strong> Choisis une discipline. Un cycle de {trainingWeeks} semaines de pratique donne {trainingPoints} points dans cette discipline. Il avance quand ton énergie atteint au moins {trainingMinimumEnergy}/100. Une pause conserve ta progression.</li>
+    <li><strong>Loisirs et décisions.</strong> Un abonnement de loisir donne {adultClubGain} point par mois dans la compétence associée. Certaines décisions affichent aussi un gain de compétences générales.</li>
+    <li><strong>À quoi servent les points ?</strong> Les disciplines ouvrent des postes et améliorent la pertinence de ton profil. Tous les 10 points de compétences générales ajoutent 15 € par mois au salaire simulé.</li>
+  </ul>;
+}
+
 export function TrainingPanel({ adult, skills, locked, onTrain }: { adult: AdultLife; skills: number; locked?: boolean; onTrain: (kind?: Discipline) => void }) {
   const practice = adult.practice;
   const focus = practice?.focus;
@@ -80,7 +89,7 @@ export function TrainingPanel({ adult, skills, locked, onTrain }: { adult: Adult
   const energyLow = (adult.needs?.energy ?? 100) < trainingMinimumEnergy;
   const gain = focus ? Math.min(trainingPoints, maximumDiscipline - (practice?.levels[focus] ?? 0)) : trainingPoints;
   return <>
-    <p>Un entraînement à la fois. Un cycle de {trainingWeeks} semaines de pratique rapporte {trainingPoints} points, puis tu choisis ton prochain cycle. Tu peux reprendre un cycle interrompu.</p>
+    <details className="card"><summary>Comment gagner des points de compétence ?</summary><SkillGuide/></details>
     <p>Bonus de compétences sur le salaire · <strong>{euros.format(skillBonus(skills))}/mois</strong></p>
     {focus && <section className="card training-progress" aria-label="Entraînement en cours">
       <div className="training-sprite" data-paused={Boolean(locked || energyLow)} aria-hidden="true">
