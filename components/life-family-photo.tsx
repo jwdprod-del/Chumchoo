@@ -6,3 +6,9 @@ export function LifeFamilyPhoto({ album, cell }: { album: "jeunes" | "animaux" |
   return <span aria-hidden="true" className={"life-family-photo life-family-photo-" + album}
     style={{ backgroundPosition: `${column * 100 / (columns - 1)}% ${row * 100 / (rows - 1)}%` }}/>;
 }
+
+export function ParentPortrait({ cell }: { cell: number }) {
+  const step = 100 / 3;
+  return <span className="origin-parent-photo" aria-hidden="true"
+    style={{ backgroundPosition: `${cell % 4 * step}% ${Math.floor(cell / 4) * step}%` }}/>;
+}

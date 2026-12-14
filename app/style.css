@@ -597,3 +597,33 @@ body:has(.game-shell) .game-extra { display: none; }
 .outing-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .6rem; margin-bottom: .7rem; }
 .outing-filters label { display: grid; gap: .3rem; font-weight: 650; }
 .outing-filters input, .outing-filters select { min-width: 0; min-height: 2.5rem; border: 1px solid #a798bc; border-radius: .55rem; padding: .5rem; font: inherit; }
+
+.game-panel-with-footer[open] { grid-template-rows: auto minmax(0, 1fr) auto; }
+.game-panel-footer { border-top: 1px solid #dcd0e9; background: #fcf8ff; padding: .65rem 1rem max(.65rem, env(safe-area-inset-bottom)); }
+.gift-recipient {
+  display: flex; align-items: center; gap: .75rem; min-width: 0; overflow-wrap: anywhere;
+  padding: .8rem 1rem; margin-block: 0 .65rem; border: 1px solid #dbc9f1; border-radius: .9rem;
+  background: linear-gradient(120deg, #eee4ff, #fff2df);
+}
+.gift-recipient strong { display: block; font-size: 1.15rem; }
+.gift-recipient small { display: block; color: #514266; }
+.gift-recipient-avatar {
+  display: grid; place-items: center; flex: 0 0 3.75rem; width: 3.75rem; height: 3.75rem;
+  background: #f9f4ff; border: 2px solid #fff; border-radius: .85rem;
+}
+.gift-recipient-avatar > * { width: 100%; height: 100%; border-radius: .7rem; }
+.gift-alternatives { align-items: center; flex-wrap: wrap; margin-block: .4rem .8rem; }
+.gift-shelves { display: flex; gap: .35rem; flex-wrap: wrap; margin-block: .6rem .85rem; }
+.gift-shelves .button { min-height: 2.45rem; padding: .28rem .7rem; border-radius: 2rem; font-size: .88rem; }
+.gift-shelves .button[aria-pressed="true"] { border-color: #6751a1; background: #e8ddff; color: #39266a; }
+.gift-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .65rem; }
+.gift-grid .button { gap: .25rem; min-width: 0; border-radius: .75rem; }
+.gift-grid strong { font-size: .9rem; }
+.gift-grid .button > span { color: #4a2f6d; font-weight: 750; }
+.gift-grid small { color: #5f4e72; font-weight: 500; }
+.gift-checkout { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
+.gift-checkout > div { min-width: 0; display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.gift-checkout .button { flex: 0 0 auto; }
+@media (max-width: 365px) {
+  .gift-checkout { align-items: stretch; flex-direction: column; }
+}

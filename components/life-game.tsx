@@ -8,7 +8,7 @@ import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
 import { canPlanOuting, planOuting, planSharedOuting } from "../lib/life-planned-outing";
-import { GiftChoices, GiftImage } from "./life-gifts";
+import { GiftChoices, GiftImage, GiftRecipientCard } from "./life-gifts";
 import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
@@ -98,7 +98,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement";
+type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement";
 
 export function LifeGame() {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
@@ -384,7 +384,12 @@ export function LifeGame() {
           {event.id === "home-purchase" && <button className="button outline game-market-link" onClick={() => openPanel("property")}>Voir les annonces immobilières</button>}
             {resultEvent ? <button className="button primary" onClick={() => { setResultWeek(adult.week); setDismissedCareerResultWeek(undefined); }}>{event.id === "license-result" ? "Visualiser les résultats" : "Voir la réponse à ma candidature"}</button> : event.conversation?.staged
               ? <div className="game-choices"><button type="button" className="button outline" onClick={() => setGossipOption(0)}>Accepter de discuter</button></div>
-              : event.giftOptions ? <GiftChoices key={adult.week} event={event} life={life} onChoose={choose} disabled={pending}/>
+              : event.giftRecipient ? <div className="game-choices">
+                <GiftRecipientCard recipient={event.giftRecipient} country={life.countryCode}/>
+                <button className="button primary" type="button" onClick={() => openPanel("gifts")}>Ouvrir la boutique de cadeaux</button>
+                <div className="actions gift-alternatives">{event.options.slice(0, 2).map((option, index) => <button type="button" className="text-button"
+                  key={option.label} disabled={pending} onClick={() => choose(index)}>{option.label}</button>)}</div>
+              </div>
               : event.options.map((choice, index) => {
               const blocked = choiceBlocked(life, choice);
               const { cost, detail } = choice;
@@ -543,6 +548,10 @@ export function LifeGame() {
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>
     </GamePanel>}
+    {panel === "gifts" && event?.giftOptions && <GiftChoices key={adult.week} event={event} life={life} onChoose={index => {
+      closePanel();
+      choose(index);
+    }} onClose={closePanel} disabled={pending}/>}
     {panel === "outings" && <OutingCatalog state={adult} preferred={outingGuest} onClose={closePanel} onPlan={(guest, outing) => {
       const next = planOuting(life, adult, guest, outing);
       if (next !== life) { save(next); closeAllPanels(); setBudgetMessage("Activité proposée. Ta décision de sortie apparaîtra au fil des semaines."); }
@@ -809,9 +818,11 @@ export function LifeGame() {
       <div className="week-notice-actions"><button type="button" className="button outline" onClick={() => setDismissedHealthNotice(marker)}>Continuer quand même</button></div>
     </WeekNotice>}
     {contactBirthday && <WeekNotice title={contactBirthday.title} onClose={() => setContactBirthdayWeek(adult.week)}>
-      <ul className="birthday-relationships">{contactBirthday.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
-      <p>Un cadeau peut marquer le coup. Tu peux aussi envoyer un message si tu préfères garder ton budget.</p>
-      <button className="button primary" onClick={() => setContactBirthdayWeek(adult.week)}>Voir les choix</button>
+      <GiftRecipientCard recipient={contactBirthday.recipient} country={life.countryCode}/>
+      <div className="actions gift-alternatives">
+        <button className="button primary" onClick={() => { setContactBirthdayWeek(adult.week); openPanel("gifts"); }}>Choisir un cadeau</button>
+        <button className="button outline" onClick={() => setContactBirthdayWeek(adult.week)}>Revenir à la semaine</button>
+      </div>
     </WeekNotice>}
     {birthdayNotice && <WeekNotice title={"Anniversaire de " + life.name} onClose={closeBirthdayNotice}>
       <p>Joyeux anniversaire, {life.name} ! Tu fêtes tes {life.age} ans.</p>

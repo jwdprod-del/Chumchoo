@@ -3,9 +3,8 @@ import { parentAge, parentBirthday } from "../lib/life-relatives";
 import { childhoodPlacement, familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
 import { ageAtWeek, birthdayLabel } from "../lib/life-calendar";
 import type { Life } from "../lib/life-game";
-import { LifeFamilyPhoto } from "./life-family-photo";
+import { LifeFamilyPhoto, ParentPortrait } from "./life-family-photo";
 
-const atlasStep = 100 / 3;
 
 export function LifeFamily({ life, week }: { life: Life; week: number }) {
   const family = familyFor(life);
@@ -23,9 +22,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
           + (!parent.deceased || parent.deathWeek !== undefined ? " · " + parentAge(parent, life.seed, week) + " ans" : "");
         return <li key={parent.portrait}>
           <NpcCard name={parent.name} subtitle={subtitle}
-            portrait={<span className="origin-parent-photo" aria-hidden="true" style={{
-              backgroundPosition: String(parent.portrait % 4 * atlasStep) + "% " + String(Math.floor(parent.portrait / 4) * atlasStep) + "%",
-            }}/>}>
+            portrait={<ParentPortrait cell={parent.portrait}/>}>
             <p>Anniversaire · {birthdayLabel(parentBirthday(parent, life.seed))}</p>
             <p>{parent.occupation}</p>
             {parent.incarcerated && !parent.deceased && <p>En prison · date de sortie inconnue</p>}

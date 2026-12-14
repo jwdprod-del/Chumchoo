@@ -59,7 +59,12 @@ export type WeeklyChoice = ChoiceImpact & {
   letterPrompt?: string;
   resolve?: (context: AdultContext, input: string) => Effects;
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; recruiter?: ReturnType<typeof recruiterFor>; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string; giftId: number }[] };
+export type GiftRecipient = {
+  name: string;
+  reason: string;
+  portrait: { type: "contact"; person: Person } | { type: "parent" | "sibling"; cell: number };
+};
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; recruiter?: ReturnType<typeof recruiterFor>; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; recipient: GiftRecipient }; autoChoice?: number; giftRecipient?: GiftRecipient; giftOptions?: { option: number; section: string; giftId: number }[] };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };
