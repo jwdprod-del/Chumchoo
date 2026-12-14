@@ -13,7 +13,7 @@ export function LifeFamily({ life, week, onOuting }: { life: Life; week: number;
   const { situation, parents, siblings } = family.background;
   return <section className="game-family-panel" aria-labelledby="origin-family-title">
     <h3 id="origin-family-title">Famille d’origine</h3>
-    {onOuting && (siblings.length > 0 || parents.some(parent => !parent.deceased && !parent.incarcerated)) && <button type="button" className="button outline game-market-link" onClick={() => onOuting()}>Proposer une activité en famille</button>}
+    {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting()}>Proposer une activité en famille</button>}
     <p className="hint">{familySituations[situation]}{childhoodPlacement(startingParents) && " · Placement pendant l’enfance"}</p>
     <ul className="origin-parents">
       {parents.map(parent => {
@@ -30,7 +30,7 @@ export function LifeFamily({ life, week, onOuting }: { life: Life; week: number;
             {parent.incarcerated && !parent.deceased && <p>En prison · date de sortie inconnue</p>}
             {!parent.deceased && parent.releasedWeek !== undefined && <p>Sortie de prison · à nouveau joignable</p>}
             <p>{familyLabels[parent.means]}</p>
-            {onOuting && !parent.deceased && !parent.incarcerated && <button type="button" className="button outline" onClick={() => onOuting(familyOutingId("parent", parent.portrait))}>Proposer une activité à {parent.name}</button>}
+            {onOuting && !parent.deceased && parent.deathWeek === undefined && !parent.incarcerated && <button type="button" className="button outline" onClick={() => onOuting(familyOutingId("parent", parent.portrait))}>Proposer une activité à {parent.name}</button>}
           </NpcCard>
         </li>;
       })}

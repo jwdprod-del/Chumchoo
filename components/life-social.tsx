@@ -113,7 +113,7 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, co
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
-      {onOuting && (partner && partner.status !== "separated" || courtship && courtship.steps < courtshipLength) && <button type="button" className="button outline game-market-link" onClick={() => onOuting({ group: "partner" })}>Proposer une activité à deux</button>}
+      {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting({ group: "partner" })}>Proposer une activité à deux</button>}
       {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} onOuting={onOuting} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
         : courtship ? <NpcCard className="social-slot" name={courtship.person.name}
           portrait={<ContactPortrait person={courtship.person} country={country}/>}
@@ -124,7 +124,7 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, co
         </NpcCard> : <EmptySlot label="Sans partenaire"/>}
     </section>
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
-      {onOuting && friends.some(friend => friend.person.seed !== partner?.person.seed && friend.person.seed !== courtship?.person.seed) && <button type="button" className="button outline game-market-link" onClick={() => onOuting({ group: "friends" })}>Proposer une activité entre amis</button>}
+      {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting({ group: "friends" })}>Proposer une activité entre amis</button>}
       <div className="social-slots">
         {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
           title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} onOuting={onOuting} country={country}/>)

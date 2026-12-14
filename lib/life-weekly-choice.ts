@@ -1,4 +1,4 @@
-import type { OutingContact, OutingTarget } from "./life-planned-outing";
+import type { OutingContact } from "./life-planned-outing";
 import type { WorkImpact, WorkRecord } from "./life-work-performance";
 import type { Conversation } from "./life-conversations";
 import type { Adventure } from "./life-adventure";
@@ -67,7 +67,7 @@ export type GiftRecipient = {
   reason: string;
   portrait: { type: "contact"; person: Person } | { type: "parent" | "sibling"; cell: number };
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; recruiter?: ReturnType<typeof recruiterFor>; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; recipient: GiftRecipient }; autoChoice?: number; outingTarget?: OutingTarget; giftRecipient?: GiftRecipient; giftOptions?: { option: number; section: string; giftId: number }[] };
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; recruiter?: ReturnType<typeof recruiterFor>; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; recipient: GiftRecipient }; autoChoice?: number; giftRecipient?: GiftRecipient; giftOptions?: { option: number; section: string; giftId: number }[] };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };

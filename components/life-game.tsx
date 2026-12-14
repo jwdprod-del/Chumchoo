@@ -387,7 +387,6 @@ export function LifeGame() {
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}
             onMeet={dailyActions && !isFamilyContact(life, event.person) && !approachBond(socialState(adult.social), event.person.seed)
               && !adult.social?.pendingApproach ? () => meetPerson(event.person!) : undefined}/>}
-          {outingAvailable && event.outingTarget && <button type="button" className="button primary game-market-link" onClick={() => showOutings(event.outingTarget!)}>Organiser une activité ensemble</button>}
           {event.id === commuteEventId && <button className="button primary" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <div className="actions">
             {!retired && adult.work.status === "working" && <button className="button outline game-market-link" onClick={() => openPanel("commute")}>Comparer les trajets</button>}
@@ -479,6 +478,7 @@ export function LifeGame() {
         <label><input type="checkbox" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/> Effets sonores</label>
       </fieldset>
       <SelfProfile person={life} country={life.countryCode}/>
+      {outingAvailable && <button type="button" className="button outline" aria-haspopup="dialog" onClick={() => showOutings({ group: "all" })}>Proposer une activité</button>}
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
       {!!adult.mystery?.completed?.length && <section className="card">
         <h3>Artefacts du contact mystère</h3>
@@ -544,7 +544,6 @@ export function LifeGame() {
             save(next);
             closeAllPanels();
           } : undefined}/>
-      {outingAvailable && <section className="card"><h3>Activités en solo</h3><button type="button" className="button outline" onClick={() => showOutings({ group: "solo" })}>Organiser une activité en solo</button></section>}
       <section className="profile-restart" aria-label="Recommencer ou rejouer">
         <h3>Recommencer ou rejouer</h3>
         <button type="button" className="button primary" disabled={pending} onClick={newGame}>
