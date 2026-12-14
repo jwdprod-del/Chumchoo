@@ -514,10 +514,6 @@ body:has(.game-shell) .game-extra { display: none; }
 }
 .received-gift-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem; }
 .received-gift-card .button { white-space: normal; }
-.gift-catalog { margin-block: .8rem; }
-.gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .5rem; }
-.gift-grid .button { display: grid; align-content: start; text-align: left; padding: .4rem; overflow-wrap: anywhere; }
-.gift-grid [aria-pressed="true"] { border-color: #426d51; background: #ddedcf; }
 
 .training-progress { display: flex; align-items: center; gap: .9rem; }
 .training-progress > div:last-child { flex: 1; min-width: 0; }
@@ -621,11 +617,12 @@ body:has(.game-shell) .game-extra { display: none; }
 .gift-shelves { display: flex; gap: .35rem; flex-wrap: wrap; margin-block: .6rem .85rem; }
 .gift-shelves .button { min-height: 2.45rem; padding: .28rem .7rem; border-radius: 2rem; font-size: .88rem; }
 .gift-shelves .button[aria-pressed="true"] { border-color: #6751a1; background: #e8ddff; color: #39266a; }
-.gift-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .65rem; }
-.gift-grid .button { gap: .25rem; min-width: 0; border-radius: .75rem; }
-.gift-grid strong { font-size: .9rem; }
-.gift-grid .button > span { color: #4a2f6d; font-weight: 750; }
-.gift-grid small { color: #5f4e72; font-weight: 500; }
+.gift-shop-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.gift-shop-row.button { width: 100%; justify-content: flex-start; gap: .7rem; padding: .45rem .6rem; text-align: start; }
+.gift-shop-row .gift-image { flex: 0 0 3.75rem; width: 3.75rem; height: 3.75rem; }
+.gift-shop-row[aria-pressed="true"] { border-color: #426d51; background: #ddedcf; }
+.gift-shop-details { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.gift-shop-details > span { color: #4a2f6d; font-size: .9rem; }
 .gift-checkout { display: flex; align-items: center; justify-content: space-between; gap: .55rem; }
 .gift-checkout > div { min-width: 0; display: grid; gap: .2rem; overflow-wrap: anywhere; }
 .gift-checkout .button { flex: 0 0 auto; }

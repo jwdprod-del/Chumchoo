@@ -53,16 +53,20 @@ export function GiftChoices({ event, life, onChoose, onClose, disabled }: {
       {sections.map(name => <button className="button outline" type="button" key={name}
         aria-pressed={section === name} onClick={() => setSection(name)}>{name}</button>)}
     </div>
-    <div className="gift-grid" role="group" aria-label={"Cadeaux · " + section}>
+    <ul className="gift-shop-list" role="list" aria-label={"Cadeaux · " + section}>
       {catalogue.filter(item => item.section === section).map(item => {
         const option = event.options[item.option];
-        return <button type="button" className="button outline" key={item.option} aria-pressed={picked === item.option}
-          disabled={disabled} onClick={() => setPicked(item.option)}>
-          <GiftImage id={item.giftId}/>
-          <strong>{option.label}</strong>
-          <span>{euros.format(option.cost ?? 0)}</span>
-        </button>;
+        return <li key={item.option}>
+          <button type="button" className="button outline gift-shop-row" aria-pressed={picked === item.option}
+            disabled={disabled} onClick={() => setPicked(item.option)}>
+            <GiftImage id={item.giftId}/>
+            <span className="gift-shop-details">
+              <strong>{option.label}</strong>
+              <span>{euros.format(option.cost ?? 0)}</span>
+            </span>
+          </button>
+        </li>;
       })}
-    </div>
+    </ul>
   </GamePanel>;
 }
