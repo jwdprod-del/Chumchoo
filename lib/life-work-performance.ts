@@ -2,7 +2,7 @@ import { createPerson, hash } from "./life-social";
 import { jobTasks } from "./life-work-tasks";
 import { assignmentEvent, jobAssignments } from "./life-work-assignments";
 import type { AdultLife } from "./life-adult";
-import { weeksPerMonth, weeksPerYear } from "./life-calendar";
+import { durationLabel, weeksPerMonth, weeksPerYear } from "./life-calendar";
 import { occupationById } from "./life-career-catalog";
 import { currentCommute } from "./life-commute";
 import { vacationInProgress } from "./life-holidays";
@@ -131,6 +131,16 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
         "Les manquements répétés commencent à peser sur l’équipe. Ton responsable te demande de respecter les horaires et de signaler les erreurs. Quatre mois sans nouveau manquement effacent l’avertissement.",
         decide("Faire le point et préparer la suite", "L’avertissement est enregistré dans ton suivi professionnel.",
           { resolve: () => ({ workRecord: { ...record, warnedAt: week } }) }));
+    }
+    const seniority = Math.floor((week - started) / weeksPerYear);
+    const previousAward = state.lastSeniorityAward ?? 0;
+    if (seniority > previousAward && seniority >= 1 && week - started - seniority * weeksPerYear < weeksPerMonth) {
+      const amount = Math.min(500, 120 + (seniority - 1) * 40);
+      return event("work-seniority", "Une prime pour ton ancienneté",
+        durationLabel(seniority * weeksPerYear) + " dans ce poste : ton employeur te verse une prime de " + amount + " €.",
+        decide("Recevoir ma prime · " + amount + " €", "La prime figure au bilan du mois.", {
+          income: amount, expense: "Prime d’ancienneté", resolve: () => ({ taxableIncome: amount, lastSeniorityAward: seniority }),
+        }));
     }
     if (record.merit >= promotionMerit && record.faults === 0 && record.warnedAt === undefined
       && week - started >= 12 && (record.lastReview === undefined || week - record.lastReview >= weeksPerYear)

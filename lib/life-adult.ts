@@ -51,6 +51,7 @@ export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[]; partner?: { income: number; contribution: number; extra: number } };
 export type AdultLife = {
   jobStartedWeek?: number;
+  lastSeniorityAward?: number;
   workRecord?: WorkRecord;
   debtRescueUsed?: boolean;
   debtHandledWeek?: number;
@@ -325,7 +326,9 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, workRecord, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek, commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
+    ...state, workRecord, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek,
+    lastSeniorityAward: hired ? undefined : effect?.lastSeniorityAward ?? state.lastSeniorityAward,
+    commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
     correspondence: effect?.correspondence ? [effect.correspondence, ...(state.correspondence ?? [])] : state.correspondence,
     blockedCorrespondent: effect?.blockedCorrespondent ?? state.blockedCorrespondent,
     adventure: effect?.adventure ?? state.adventure,
@@ -353,7 +356,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
     lastLifeIncident: event.incident ? state.week : state.lastLifeIncident,
     lastMajorIncident: event.incident === "major" ? state.week : state.lastMajorIncident,
-    jobChanges: effect?.job && effect.job !== life.job ? (state.jobChanges ?? 0) + 1 : state.jobChanges,
+    jobChanges: hired ? (state.jobChanges ?? 0) + 1 : state.jobChanges,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,
   };
   if (adult.long && effect?.long?.furniture) {

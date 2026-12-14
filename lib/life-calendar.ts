@@ -61,3 +61,12 @@ export function calendarMonthLabel(month: number) {
   const label = calendarMonth.format(Date.UTC(firstYear, month - 1, 1));
   return label[0].toUpperCase() + label.slice(1);
 }
+
+export function durationLabel(weeks: number) {
+  const count = Math.max(0, Math.floor(weeks));
+  const years = Math.floor(count / weeksPerYear);
+  const months = Math.floor(count % weeksPerYear / weeksPerMonth);
+  if (years) return years + " an" + (years > 1 ? "s" : "") + (months ? " et " + months + " mois" : "");
+  if (months) return months + " mois";
+  return count + " semaine" + (count > 1 ? "s" : "");
+}

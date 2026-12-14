@@ -1,5 +1,6 @@
 "use client";
 
+import { birthdayLabel, birthDateAtWeek, durationLabel } from "../lib/life-calendar";
 import { EmployerBadge } from "./life-employer";
 import { LifeArt } from "./life-art";
 import { workRecord } from "../lib/life-work-performance";
@@ -56,13 +57,14 @@ export function CareerCenter({ life, onSave, onClose }: {
       <LifeArt sheet="outils" index={1}/>
       {adult.work.status === "working" && <dl className="game-budget">
         <div><dt>Poste actuel</dt><dd>{life.job}</dd></div>
+        <div><dt>Début du poste</dt><dd>{birthdayLabel(birthDateAtWeek(adult.jobStartedWeek ?? 0))} · {durationLabel(adult.week - (adult.jobStartedWeek ?? 0))}</dd></div>
         <div><dt>Trajet actuel</dt><dd><CommuteOverview life={life} state={adult}/></dd></div>
         <div><dt>Points au travail</dt><dd>{performance.merit}/100 · {performance.promotions} promotion(s)</dd></div>
         <div><dt>Suivi professionnel</dt><dd>{performance.faults} manquement(s) récent(s) · {performance.late} retard(s) · {performance.sick} absence(s) maladie</dd></div>
         {performance.warnedAt !== undefined && <div><dt>Avertissement actif</dt><dd>Quatre mois sans nouveau manquement pour l’effacer.</dd></div>}
       </dl>}
       {adult.work.status === "working" && <p className="hint">Les bonnes décisions et l’assiduité améliorent ta note et peuvent débloquer une promotion à partir de 76 points. Trois manquements récents déclenchent un avertissement. Un arrêt maladie signalé ne compte pas comme un manquement.</p>}
-      {training && career.training && <p><strong>Formation en cours</strong> · {training.title} · {Math.max(0, career.training.completeWeek - adult.week)} sem. restantes</p>}
+      {training && career.training && <p><strong>Formation en cours</strong> · {training.title} · {durationLabel(career.training.completeWeek - adult.week)} avant la fin</p>}
       {career.application && <p><strong>Candidature en cours</strong> · {career.application.offer.title} · {commuteSummary(life, adult.long, career.application.offer.workplace)}</p>}
       {career.qualifications.length > 0 && <p><strong>Qualifications obtenues</strong> · {career.qualifications.map(id => occupationById.get(id)?.title ?? id).join(", ")}</p>}
       {recommended.length > 0 && <section>
@@ -130,7 +132,7 @@ function JobDetails({ life, selected, submit }: {
     {practice.map(({ discipline, level }) => <p key={discipline} className="hint">{disciplines[discipline].label} · {adult.practice?.levels[discipline] ?? 0}/{level} points requis</p>)}
     {!eligible && !practice.length && <p className="hint">{permit ? "Ce poste demande « " + licenses[permit].title + " », disponible dans les outils du jeu." : "Ce poste demande la qualification correspondante."}</p>}
     {!qualified && !permit && role.weeks > 0 && <section>
-      <h3>Formation · {role.weeks} semaines</h3>
+      <h3>Formation · {durationLabel(role.weeks)}</h3>
       <p>Tu peux garder ton emploi pendant la formation. Une qualification terminée reste acquise.</p>
       <p>Coût total {money(role.fee)}{grant > 0 && <> · aide possible {money(grant)} · reste à payer {money(remainder)}</>}</p>
       <div className="actions">

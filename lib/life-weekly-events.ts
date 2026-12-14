@@ -300,7 +300,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const previousLayoff = life.journal.find(entry => entry.eventId === "job-loss")?.week ?? 0;
   const jobStart = Math.max(state.jobStartedWeek ?? 0, previousLayoff);
   const layoffAfter = (5 + Math.floor(drawLayoffTiming(life.seed, jobStart) * 6)) * weeksPerYear;
-  if (!retired && work.status === "working" && week - jobStart >= layoffAfter && draw(53) < .04) return jobLoss;
+  if (!retired && (state.jobChanges ?? 0) > 0 && work.status === "working" && week - jobStart >= layoffAfter && draw(53) < .04) return jobLoss;
   if (pet && week % (isFantasyPet(pet.kind) ? 17 : 5) === 3 && !recent.slice(0, 2).includes("pet-routine")) return animalCare(pet, context);
   if (state.health === "support" && !recent.slice(0, 2).includes("health")) return mentalHealth(state);
   if (state.stress >= (state.health === "recovery" ? 85 : 65) && !recent.includes("health") && !recent.includes("follow-up") && draw(58) < 0.37) {

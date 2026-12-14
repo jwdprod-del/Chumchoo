@@ -6,7 +6,7 @@ import { genderLabels } from "../lib/life-identity";
 import { courtshipLength } from "../lib/life-courtship";
 import { approachLabels, availableApproaches } from "../lib/life-approaches";
 import { socialTemperament } from "../lib/life-meetings";
-import { ageAtWeek, birthdayLabel } from "../lib/life-calendar";
+import { ageAtWeek, birthdayLabel, durationLabel } from "../lib/life-calendar";
 import { friendBirthday, personBirthday } from "../lib/life-relatives";
 import { adultPortrait, affinity, personGender, portraitSprite, coupleLabels, friendLimit, hobbiesFor, partnerSalary, persona, sharesHousehold, socialIdentity, socialState, type ApproachKind, type Partner, type Person, type SocialState } from "../lib/life-social";
 import { householdBudget, householdBudgetLabels, householdShare, filesTogether, type HouseholdBudget } from "../lib/life-household-budget";
@@ -76,7 +76,7 @@ function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach
   onOuting?: (target: OutingTarget) => void;
 }) {
   const { person, strength, since } = bond;
-  const duration = Math.max(1, week - since);
+  const duration = week - since;
   const birth = friendBirthday(bond);
   const age = ageAtWeek(birth, week);
   const actions = onApproach ? availableApproaches(social, bond, week, Boolean(partner)) : [];
@@ -85,7 +85,7 @@ function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach
     subtitle={title + " · " + strength + "/100" + ((bond.tension ?? 0) >= 2 ? " · Tensions" : "")}>
     <div className="social-slot-body">
       <meter min={0} max={100} value={strength} aria-label={"Solidité du lien avec " + person.name}>{strength}/100</meter>
-      <p className="hint">Depuis {duration} semaine{duration > 1 ? "s" : ""}</p>
+      <p className="hint">{duration > 0 ? "Depuis " + durationLabel(duration) : "Depuis cette semaine"}</p>
       <ProfileFacts profile={person} playerSeed={playerSeed} age={age} country={country}/>
       <p className="hint">Anniversaire · {birthdayLabel(birth)}</p>
       {partner?.separationReason && <p className="hint">{partner.separationReason}</p>}

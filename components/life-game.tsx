@@ -22,7 +22,6 @@ import { LifeBirthdays } from "./life-birthdays";
 import { MealPlanner } from "./life-meals";
 import { saveFoodPlan } from "../lib/life-meals";
 import { foodBudget } from "../lib/life-expenses";
-import { calendarMonthLabel } from "../lib/life-calendar";
 import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
 import { investigationClues } from "../lib/life-investigations";
 import { landscapeForOrigin, type Landscape } from "../lib/life-landscape";
@@ -76,7 +75,7 @@ import { ProfileTransport } from "./life-transport";
 import { inCustody, reentryPenalty, sentenceLength, stopRiskyPath } from "../lib/life-justice";
 import { hasLuck } from "../lib/life-luck";
 import { debtLimit, longState, retirementAge } from "../lib/life-long";
-import { birthDateFor, birthdayLabel, isBirthdayWeek } from "../lib/life-calendar";
+import { birthDateAtWeek, birthDateFor, birthdayLabel, calendarMonthLabel, durationLabel, isBirthdayWeek } from "../lib/life-calendar";
 import { LifeFamily } from "./life-family";
 import { commuteEventId, selectCommute } from "../lib/life-commute";
 import { CommuteOverview, CommutePanel } from "./life-commute";
@@ -275,7 +274,7 @@ export function LifeGame() {
       setCoupleCelebration(nextPartner.person.name);
       audio.play("heart");
     } else if (advanced) audio.play("confirm");
-    if (advanced && event?.id === "career-reply" && adult.career?.application?.accepted && index === 0) {
+    if (advanced && event?.id === "career-reply" && updated.adult?.jobStartedWeek === updated.adult?.week) {
       setBudgetMessage("Poste confirmé · " + updated.job + " · " + money(updated.pay + skillBonus(updated.skills)) + "/mois simulés.");
     }
     save(updated);
@@ -534,11 +533,18 @@ export function LifeGame() {
           title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
           onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
         }); }}/>
-      {!retired && adult.work.status === "working" && <section className="card">
-        <h3>Emploi et trajet</h3>
-        <p>{life.job}</p><p><CommuteOverview life={life} state={adult}/></p>
-        {dailyActions && <button type="button" className="button outline" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
-      </section>}
+      <section className="card">
+        <h3>Parcours professionnel</h3>
+        {retired || adult.work.status === "looking"
+          ? <p>{retired ? "À la retraite" : "En recherche d’emploi"} · Dernier poste : {life.job}</p>
+          : <>
+            <p><strong>{life.job}</strong></p>
+            <p>En poste depuis le {birthdayLabel(birthDateAtWeek(adult.jobStartedWeek ?? 0))} · {durationLabel(adult.week - (adult.jobStartedWeek ?? 0))}</p>
+            <p><CommuteOverview life={life} state={adult}/></p>
+            {dailyActions && <button type="button" className="button outline" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
+          </>}
+        {dailyActions && !retired && <button type="button" className="button outline" onClick={() => openPanel("career")}>Métiers et formations</button>}
+      </section>
       <ProfileTransport transport={long.transport} week={adult.week} onMarket={dailyActions ? () => openPanel("vehicles") : undefined}/>
       {long.phone && <section className="card"><h3>Mon téléphone</h3><LifeArt sheet="telephones" index={long.phone.model} size="tile"/><p>{phoneCatalog[long.phone.model]?.[0]}{long.phone.broken ? " · en panne" : ""}</p>
         {dailyActions && <button className="text-button" onClick={() => openPanel("phones")}>Boutique et réparations</button>}</section>}
@@ -603,7 +609,7 @@ export function LifeGame() {
         {!detained && !retired && reentryPenalty(adult) > 0 && <div><dt>Emploi</dt><dd>Réinsertion en cours</dd></div>}
         {retired && <div><dt>Pension simulée</dt><dd>{money(Math.round(life.pay * 0.7))} / mois</dd></div>}
         {!detained && !retired && adult.work.status === "working" && <div><dt>Salaire net simulé</dt><dd>{money(life.pay + skillBonus(life.skills))} / mois</dd></div>}
-        {adult.career?.training && <div><dt>Formation en cours</dt><dd>{occupationById.get(adult.career.training.occupation)?.title} · {adult.career.training.completeWeek - adult.week} sem.</dd></div>}
+        {adult.career?.training && <div><dt>Formation en cours</dt><dd>{occupationById.get(adult.career.training.occupation)?.title} · {durationLabel(adult.career.training.completeWeek - adult.week)}</dd></div>}
         {adult.career?.application && <div><dt>Candidature</dt><dd>Réponse en attente</dd></div>}
         {!retired && adult.work.status === "working" && <div><dt>Congés payés</dt><dd>{Math.floor(leaveBalance(adult))} j. disponibles · {annualLeave(life.jobId)} j./an dans cet emploi</dd></div>}
         {adult.leaveThisMonth && (adult.leaveThisMonth.paid > 0 || adult.leaveThisMonth.unpaid > 0) && <div><dt>Congés pris ce mois</dt>
@@ -619,7 +625,7 @@ export function LifeGame() {
         {Boolean(long.investments?.length) && <div><dt>Loyers attendus</dt><dd>{money(long.investments?.reduce((sum, item) => sum + (item.tenant?.rent ?? 0), 0) ?? 0)} / mois</dd></div>}
         {Boolean(long.taxes?.bills.length) && <div><dt>Impôts simulés en attente</dt><dd>{money(long.taxes?.bills.reduce((sum, bill) => sum + bill.amount, 0) ?? 0)}</dd></div>}
         {trip && <div><dt>{trip.returns === undefined ? "Vacances prévues · mois " + trip.due : "Vacances en cours"}</dt>
-          <dd>{trip.name} · {trip.returns === undefined ? tripWeeks(trip) + " sem. · " + money(tripTotal(trip)) : vacationWeeks + " sem. restantes"}</dd></div>}
+          <dd>{trip.name} · {trip.returns === undefined ? durationLabel(tripWeeks(trip)) + " · " + money(tripTotal(trip)) : durationLabel(vacationWeeks ?? 0) + " avant le retour"}</dd></div>}
       </dl>
       <FamilyBudget life={life} state={adult} onRequest={dailyActions ? () => {
         const next = requestFamilyAllowance(life, adult);
@@ -651,7 +657,7 @@ export function LifeGame() {
       <div className="game-vehicle-list">{adventureCatalog.map(quest => <article className="card" key={quest.id}>
         <LifeArt sheet="aventures" index={quest.id}/>
         <h3>{quest.title}</h3>
-        <p>{quest.arrival}</p><p>Objectif · rejoindre {quest.goal} · {quest.weeks} semaines.</p>
+        <p>{quest.arrival}</p><p>Objectif · rejoindre {quest.goal} · {durationLabel(quest.weeks)}.</p>
         <div className="actions">{(["guided", "expedition"] as const).map(route => <button key={route} className="button outline" onClick={() => {
           const next = startAdventure(life, adult, quest.id, route);
           if (next !== life) { save(next); closeAllPanels(); }
@@ -766,7 +772,7 @@ export function LifeGame() {
       {!last && <p>Les conséquences de tes décisions apparaîtront ici.</p>}
       {life.replay && <LifeComparison replay={life.replay}/>}
       {last && <section className="card game-feedback" aria-label="Conséquence du dernier choix">
-        <p><strong>{last.week === undefined ? last.age + " ans" : "Mois " + calendar(last.week).month + " · Semaine " + calendar(last.week).weekInMonth} · {last.event}</strong></p><p>{eventText(last.note, life)}</p>
+        <p><strong>{last.week === undefined ? last.age + " ans" : calendarMonthLabel(calendar(last.week).month) + " · Semaine " + calendar(last.week).weekInMonth} · {last.event}</strong></p><p>{eventText(last.note, life)}</p>
         <p className="hint">Variation du solde · {last.change > 0 ? "+" : ""}{money(last.change)}</p>
       </section>}
       {life.journal.length > 1 && <details className="card"><summary>Journal de {life.name} · {Math.min(life.journal.length, journalLimit)} décisions récentes</summary>

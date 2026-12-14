@@ -6,6 +6,7 @@ import type { Conversation } from "../lib/life-conversations";
 import { gossipKarma, type Gossip } from "../lib/life-gossip";
 import type { Person } from "../lib/life-social";
 import { impactText, type Correspondence } from "../lib/life-weekly-choice";
+import { calendarMonthLabel } from "../lib/life-calendar";
 import { calendar } from "../lib/life-adult";
 import { GamePanel } from "./game-panel";
 import { EncounterProfile } from "./life-social";
@@ -50,7 +51,7 @@ export function CorrespondenceArchive({ records }: { records: Correspondence[] }
         const { month, weekInMonth } = calendar(record.week);
         return <li key={record.id + "-" + record.week}>
           <strong>{record.title}</strong>
-          <small> · Mois {month}, sem. {weekInMonth}</small>
+          <small> · {calendarMonthLabel(month)}, sem. {weekInMonth}</small>
           <p>{record.note}</p>
           {record.reply && <blockquote className="life-letter-copy">{record.reply}</blockquote>}
         </li>;
