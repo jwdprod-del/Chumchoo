@@ -3,7 +3,7 @@ import { startCredit, settleInstallment } from "./life-credit";
 import type { Life } from "./life-game";
 import { inCustody } from "./life-justice";
 import { longState, retirementAge } from "./life-long";
-import { partnerSalary, sharesHousehold } from "./life-social";
+import { householdShare } from "./life-household-budget";
 import { skillBonus } from "./life-training";
 
 export const banks = [
@@ -18,8 +18,7 @@ export function assessBank(life: Life, state: AdultLife, id: string, amount: num
   const budget = previewExpenses(life);
   const spend = -budget.charges.reduce((sum, line) => sum + line.amount, 0)
     - budget.posted.reduce((sum, line) => sum + (line.label === "Menus et courses du mois" ? line.amount : 0), 0);
-  const partner = state.social?.partner;
-  const partnerIncome = partner && sharesHousehold(partner) ? partnerSalary(partner.person) : 0;
+  const partnerIncome = householdShare(life, state).contribution;
   const income = life.age >= retirementAge ? Math.round(life.pay * .7)
     : state.work.status === "working" ? life.pay + skillBonus(life.skills) : 0;
   const available = income + partnerIncome - spend;

@@ -3,7 +3,7 @@ import type { AdultLife } from "./life-adult";
 import { annuityFactor, startCredit } from "./life-credit";
 import type { Life } from "./life-game";
 import { longState, transportPlans, type Transport } from "./life-long";
-import { householdIncome } from "./life-property";
+import { availableHouseholdIncome } from "./life-household-budget";
 import { decide, event, type AdultContext } from "./life-weekly-choice";
 
 export const licenses = {
@@ -113,7 +113,7 @@ export function vehicleListings(life: Life, state: AdultLife) {
     const credit = startCredit(price - down, price < 1200 ? 12 : price < 8000 ? 36 : 60, .058 / 12);
     const hasLicense = !license || Boolean(long.licenses?.includes(license));
     return { title, kind, price, running, license, photo, condition, id, down, credit, hasLicense, cashEligible: hasLicense && life.cash >= price,
-      creditEligible: hasLicense && life.cash >= down && credit.payment + outgoings <= householdIncome(life, state) * .36 };
+      creditEligible: hasLicense && life.cash >= down && credit.payment + outgoings <= availableHouseholdIncome(life, state) * .36 };
   });
 }
 

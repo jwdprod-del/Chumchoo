@@ -9,7 +9,7 @@ import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 
 type Tenant = { name: string; rent: number; certainty: number };
 export type Investment = { id: string; home: Home; tenant?: Tenant; arrears?: number; applicantRound?: number };
-export type Taxes = { income: number; year?: number; bills: { amount: number; recoveryAt?: number }[] };
+export type Taxes = { income: number; year?: number; accrued?: number; combined?: number; bills: { amount: number; householdAmount?: number; recoveryAt?: number }[] };
 
 export function rentalApplicants(life: Life, state: AdultLife, property: Investment) {
   const basis = hash(life.seed ^ Math.imul(Math.floor(state.week / 4) + 1, 29917)
@@ -54,16 +54,21 @@ export function rentalMonth(life: Life, long: LongLife, week: number) {
   return { entries, notices, income, next: { ...long, investments } };
 }
 
-export function taxMonth(long: LongLife, income: number, week: number): LongLife {
+export function taxMonth(long: LongLife, income: number, week: number, tax = { owed: Math.max(0, income) * .10, combined: Math.max(0, income) * .10 }): LongLife {
   const taxes = long.taxes ?? { income: 0, bills: [] };
   const year = Math.floor(week / weeksPerYear);
   const fromPrevious = taxes.year !== undefined && taxes.year < year;
-  const previousBill = fromPrevious ? Math.round(taxes.income * .10) : 0;
-  const earned = (fromPrevious ? 0 : taxes.income) + Math.max(0, income);
+  const previous = taxes.accrued ?? taxes.income * .10;
+  const previousCombined = taxes.combined ?? previous;
+  const accrued = (fromPrevious ? 0 : previous) + tax.owed;
+  const combined = (fromPrevious ? 0 : previousCombined) + tax.combined;
   const fiscalYear = (week + 1) % weeksPerYear === 0;
-  const amount = fiscalYear ? Math.round(earned * .10) : 0;
-  const bills = [...taxes.bills, ...[previousBill, amount].filter(amount => amount > 0).map(amount => ({ amount }))];
-  return { ...long, taxes: { year: fiscalYear ? year + 1 : year, income: fiscalYear ? 0 : earned, bills } };
+  const bills = [...taxes.bills];
+  if (fromPrevious && Math.round(previous) > 0) bills.push({ amount: Math.round(previous), householdAmount: Math.round(previousCombined) });
+  if (fiscalYear && Math.round(accrued) > 0) bills.push({ amount: Math.round(accrued), householdAmount: Math.round(combined) });
+  return { ...long, taxes: { year: fiscalYear ? year + 1 : year,
+    income: fiscalYear ? 0 : (fromPrevious ? 0 : taxes.income) + Math.max(0, income),
+    accrued: fiscalYear ? 0 : accrued, combined: fiscalYear ? 0 : combined, bills } };
 }
 
 export function rentalTaxEvent(context: AdultContext) {
@@ -80,7 +85,8 @@ export function rentalTaxEvent(context: AdultContext) {
     const due = overdue ? Math.round(tax.amount * 1.2) : tax.amount;
     return event(overdue ? "tax-recovery" : "tax-notice", overdue ? "Redressement fiscal" : "Ton avis d’impôt annuel",
       overdue ? "Ton impôt impayé a déclenché un contrôle. Impôt et majoration simulés · " + due + " €. Une saisie peut être appliquée."
-        : "Le jeu applique un taux forfaitaire de 10 % aux revenus pris en compte pour l’année. Montant à régler · " + due + " €.",
+        : "Ton impôt simulé tient compte de ta situation familiale et des enfants à charge. Montant à régler · " + due + " €."
+          + (tax.householdAmount && tax.householdAmount > tax.amount ? " Impôt total du foyer · " + tax.householdAmount + " €." : ""),
       pay(overdue ? "Régler le redressement" : "Payer mon impôt", due, "Le montant est débité et le dossier est soldé.",
         { essential: true, expense: overdue ? "Redressement fiscal" : "Impôt annuel simulé", resolve: () => ({ long: clear }) }),
       overdue ? decide("Laisser la procédure suivre son cours", "La saisie est appliquée dans la simulation.", { resolve: () => {

@@ -7,7 +7,7 @@ import { BankMessage, BankPortrait, ChooseBank } from "./life-bank-account";
 import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
-import { planOuting, planSharedOuting } from "../lib/life-planned-outing";
+import { canPlanOuting, planOuting, planSharedOuting } from "../lib/life-planned-outing";
 import { GiftChoices, GiftImage } from "./life-gifts";
 import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
@@ -40,7 +40,7 @@ import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life 
 import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, choiceBlocked, previewExpenses, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
 import { annualLeave, leaveBalance } from "../lib/life-leave";
 import { eligibleEmergencyHoliday, emergencyHolidayCost, emergencyStressRelief, startEmergencyHoliday, tripTotal, tripWeeks } from "../lib/life-holidays";
-import { EncounterProfile, SelfProfile, SocialPanel } from "./life-social";
+import { EncounterProfile, HouseholdBudgetPanel, SelfProfile, SocialPanel } from "./life-social";
 import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
@@ -58,6 +58,10 @@ import { CloseOneLoans, FamilyBudget, VehicleMarket } from "./life-money-tools";
 import { borrowFromCloseOne, requestFamilyAllowance } from "../lib/life-support";
 import { changeVehicle, ownsVehicle, selectTransit, sellVehicle, startLicense } from "../lib/life-vehicles";
 import { queueApproach } from "../lib/life-approaches";
+import { OutingCatalog } from "./life-outing-catalog";
+import { approachBond, isFamilyContact, rememberContact } from "../lib/life-social-contacts";
+import { personGender, socialState, type Person } from "../lib/life-social";
+import { changeHouseholdBudget } from "../lib/life-household-budget";
 import { PetPlacementMenu } from "./life-pet-placement";
 import { placePet } from "../lib/life-pet-placement";
 import { PropertyMarket } from "./life-property";
@@ -77,7 +81,6 @@ import { occupationById } from "../lib/life-career-catalog";
 import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
-import { personGender } from "../lib/life-social";
 import { LifePortrait, LifeScene } from "./life-portrait";
 import { euros, keys, useLocal } from "./use-local";
 
@@ -95,7 +98,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement";
+type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement";
 
 export function LifeGame() {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
@@ -122,6 +125,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
+  const [outingGuest, setOutingGuest] = useState<number>();
   const [panels, setPanels] = useState<GameWindow[]>([]);
   const panel = panels.at(-1);
   const replayStatement = panels.includes("statement");
@@ -207,6 +211,14 @@ export function LifeGame() {
   const lottery = !bankingAlert && event?.id === "lottery-result" && dueLottery(life, adult);
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && gossipOption === undefined && letterOption === undefined && lotteryOption === undefined && !nameDialog;
+  const outingAvailable = Boolean(dailyActions && canPlanOuting(adult));
+  const showOutings = (seed?: number) => { setOutingGuest(seed); openPanel("outings"); };
+  const meetPerson = (person: Person) => {
+    const social = rememberContact(adult.social, person, adult.week, event?.id.includes("work") ? "work" : "outing");
+    const introduced = { ...life, adult: { ...adult, social } };
+    const next = queueApproach(introduced, introduced.adult, person.seed, "talk");
+    if (next !== introduced) { save(next); closeAllPanels(); }
+  };
   const mealAccess = dailyActions && long.care !== "residence";
   const critical = criticalGauges(needs, adult.stress);
   const marker = adult.week + ":" + critical.join(",");
@@ -357,7 +369,10 @@ export function LifeGame() {
             <summary>Carnet d’enquête</summary>
             <ul>{investigationClues(adult.investigation).map(clue => <li key={clue}>{clue}</li>)}</ul>
           </details>}
-          {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}/>}
+          {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}
+            onMeet={dailyActions && !isFamilyContact(life, event.person) && !approachBond(socialState(adult.social), event.person.seed)
+              && !adult.social?.pendingApproach ? () => meetPerson(event.person!) : undefined}/>}
+          {outingAvailable && <button type="button" className="button outline game-market-link" onClick={() => showOutings()}>Organiser une activité</button>}
           {event.id === commuteEventId && <button className="button primary" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <div className="actions">
             {!retired && adult.work.status === "working" && <button className="button outline game-market-link" onClick={() => openPanel("commute")}>Comparer les trajets</button>}
@@ -495,16 +510,14 @@ export function LifeGame() {
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>
       <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
-        onOuting={dailyActions && !adult.outing && !adult.recent.slice(0, 2).includes("planned-outing") ? (seed, outing) => {
-          const next = planOuting(life, adult, seed, outing);
-          if (next !== life) { save(next); closeAllPanels(); }
-        } : undefined}
+        onOuting={outingAvailable ? showOutings : undefined}
         onApproach={dailyActions ? (seed, kind) => {
             const next = queueApproach(life, adult, seed, kind);
             if (next === life) return;
             save(next);
             closeAllPanels();
           } : undefined}/>
+      {outingAvailable && <button type="button" className="button outline" onClick={() => showOutings()}>Organiser une activité</button>}
       <section className="profile-restart" aria-label="Recommencer ou rejouer">
         <h3>Recommencer ou rejouer</h3>
         <button type="button" className="button primary" disabled={pending} onClick={newGame}>
@@ -530,6 +543,10 @@ export function LifeGame() {
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>
     </GamePanel>}
+    {panel === "outings" && <OutingCatalog state={adult} preferred={outingGuest} onClose={closePanel} onPlan={(guest, outing) => {
+      const next = planOuting(life, adult, guest, outing);
+      if (next !== life) { save(next); closeAllPanels(); setBudgetMessage("Activité proposée. Ta décision de sortie apparaîtra au fil des semaines."); }
+    }}/>}
     {panel === "birthdays" && <LifeBirthdays life={life} state={adult} onClose={closePanel}/>}
     {panel === "budget" && <GamePanel title="Budget du foyer" onClose={closePanel}>
       {detained && <p>Le compte est gelé pendant la détention. Les dépenses et revenus reprennent après la sortie.</p>}
@@ -548,7 +565,7 @@ export function LifeGame() {
         {!retired && adult.work.status === "working" && <div><dt>Congés payés</dt><dd>{Math.floor(leaveBalance(adult))} j. disponibles · {annualLeave(life.jobId)} j./an dans cet emploi</dd></div>}
         {adult.leaveThisMonth && (adult.leaveThisMonth.paid > 0 || adult.leaveThisMonth.unpaid > 0) && <div><dt>Congés pris ce mois</dt>
           <dd>{adult.leaveThisMonth.paid} j. payés · {adult.leaveThisMonth.unpaid} j. sans solde</dd></div>}
-        <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
+        <div><dt>Revenus acquis ce mois</dt><dd>{money(adult.wages + adult.benefits + (adult.partnerContribution ?? adult.partnerWages ?? 0) + (adult.pension ?? 0))}</dd></div>
         {long.care === "residence" ? <div><dt>Résidence</dt><dd>{money(1750)} / mois</dd></div>
           : long.home ? <div><dt>Logement</dt><dd>Propriétaire</dd></div>
           : <div><dt>{long.rental ?? (life.startsAtMotel ? starterMotel.title : "Loyer")}</dt><dd>{money(life.rent)} / mois</dd></div>}
@@ -580,6 +597,7 @@ export function LifeGame() {
         </>}
         {statement && <button className="button outline" onClick={() => openPanel("statement")}>Revoir le dernier bilan</button>}
       </div>
+      <HouseholdBudgetPanel life={life} state={adult} onChange={dailyActions ? mode => save(changeHouseholdBudget(life, adult, mode)) : undefined}/>
       <LiveExpenseSummary life={life}/>
     </GamePanel>}
     {(panel === "insurance" || panel === "savings") && <InsuranceAndSavings key={panel} initial={panel === "savings" ? "savings" : "insurance"} life={life} state={adult} onSave={save} onClose={closePanel}/>}

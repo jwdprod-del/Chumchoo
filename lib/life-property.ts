@@ -1,3 +1,4 @@
+import { availableHouseholdIncome } from "./life-household-budget";
 import { skillBonus } from "./life-training";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
@@ -52,7 +53,7 @@ export function financeListing(life: Life, state: AdultLife, listing: Listing) {
   const fees = roundHundred(listing.price * .07);
   const down = roundHundred(listing.price * .10);
   const principal = listing.price - down;
-  const income = householdIncome(life, state);
+  const income = availableHouseholdIncome(life, state);
   const rentalDebt = (state.long?.investments ?? []).reduce((total, item) => total + (item.home.remaining ? item.home.payment : 0), 0);
   const otherPayments = rentalDebt + (state.long?.home?.remaining ? state.long.home.payment : 0) + (state.long?.transport?.remaining ? state.long.transport.payment ?? 125 : 0)
     + (state.long?.personalLoans ?? []).reduce((sum, item) => sum + item.payment, 0);

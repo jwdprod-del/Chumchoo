@@ -1,3 +1,5 @@
+import type { KnownContact } from "./life-social-contacts";
+import type { HouseholdBudget } from "./life-household-budget";
 import { genderForName, nameStyles, namesForStyle, type Gender } from "./life-identity";
 import type { Courtship } from "./life-courtship";
 const signs = [
@@ -19,7 +21,7 @@ const genders: Gender[] = ["woman", "man", "transWoman", "transMan", "nonbinary"
 
 const temperaments = ["Calme", "Enthousiaste", "Réfléchi", "Réservé", "Aventurier", "Chaleureux", "Énergique"];
 
-export type Person = { seed: number; name: string; meetingAge?: number; metWeek?: number; gender?: Gender };
+export type Person = { seed: number; name: string; meetingAge?: number; metWeek?: number; gender?: Gender; bankPortrait?: number };
 export function hash(value: number) {
   value = Math.imul(value ^ (value >>> 16), 0x21f0aaad);
   value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
@@ -120,10 +122,10 @@ export function partnerSalary(person: Person) { return 1160 + (hash(person.seed 
 
 export type CoupleStatus = "dating" | "together" | "pacs" | "married" | "separated";
 export const friendLimit = 30;
-export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number; romanceDeclined?: boolean; source?: "work" | "neighbor" | "outing" };
+export type Bond = { person: Person; strength: number; since: number; lastTime: number; tension?: number; romanceDeclined?: boolean; source?: "work" | "neighbor" | "outing" | "bank" | "enforcement" };
 export type Acquaintance = { person: Person; source: "work" | "neighbor"; lastOffer: number };
-export type Partner = Bond & { status: CoupleStatus; separationReason?: string; engaged?: boolean };
-export type ApproachKind = "date" | "couple" | "casual" | "marriage";
+export type Partner = Bond & { status: CoupleStatus; budget?: HouseholdBudget; moveDiscussedAt?: number; separationReason?: string; engaged?: boolean };
+export type ApproachKind = "date" | "couple" | "casual" | "marriage" | "talk" | "move-in";
 export type Approach = { person: Person; kind: ApproachKind };
 export type Boundary = { pressure: number; kind: ApproachKind; closed?: boolean };
 export type UnexpectedChild = { person: Person; birth: number; reveal: number };
@@ -131,6 +133,7 @@ export type SocialState = {
   partner?: Partner;
   courtship?: Courtship;
   friends: Bond[];
+  contacts?: KnownContact[];
   acquaintances?: Acquaintance[];
   outingsSeen?: number[];
   pendingFlirt?: Person;

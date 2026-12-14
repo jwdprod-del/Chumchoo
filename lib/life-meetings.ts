@@ -2,7 +2,7 @@ import { retirementAge } from "./life-long";
 import { compatibleAttraction, createPerson, hash, type Bond, type SocialState } from "./life-social";
 import type { AdultContext } from "./life-weekly-choice";
 
-type Source = NonNullable<Bond["source"]>;
+type Source = "work" | "neighbor" | "outing";
 
 export function socialTemperament(seed: number) {
   const sociable = hash(seed ^ 84113) % 100 < 53;

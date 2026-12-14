@@ -1,3 +1,5 @@
+import { approachBond, knownContacts, rememberContact } from "./life-social-contacts";
+import { moveTogether } from "./life-cohabitation";
 import { startCourtship } from "./life-courtship";
 import type { AdultLife } from "./life-adult";
 import type { Life } from "./life-game";
@@ -9,6 +11,8 @@ import { decide, event, type AdultContext } from "./life-weekly-choice";
 
 export const approachLabels: Record<ApproachKind, string> = {
   date: "Proposer un rendez-vous",
+  talk: "Prendre le temps de discuter",
+  "move-in": "Proposer d’habiter ensemble",
   couple: "Proposer de se mettre en couple",
   casual: "Proposer de coucher ensemble",
   marriage: "Faire une demande en mariage",
@@ -17,11 +21,20 @@ export const approachLabels: Record<ApproachKind, string> = {
 export function availableApproaches(social: SocialState, bond: Bond, week: number, isPartner: boolean): ApproachKind[] {
   const boundary = social.boundaries?.[bond.person.seed];
   if (boundary?.closed || social.pendingApproach || social.pendingFlirt || social.affair) return [];
-  if (boundary) return [boundary.kind];
   const established = week - bond.since >= 16;
   if (isPartner) {
-    return bond.strength >= 86 && established && social.partner?.status !== "married"
-      && social.partner?.status !== "separated" && !social.partner?.engaged ? ["marriage"] : [];
+    if (social.partner?.status === "separated") return [];
+    const moves = social.partner?.status === "dating" && bond.strength >= 48 && week - bond.since >= 4
+      && (social.partner.moveDiscussedAt === undefined || week - social.partner.moveDiscussedAt >= 8) ? ["move-in" as const] : [];
+    return [...moves, ...(boundary ? [boundary.kind] : bond.strength >= 86 && established
+      && social.partner?.status !== "married" && !social.partner?.engaged ? ["marriage" as const] : [])];
+  }
+  const known = knownContacts(social).find(item => item.person.seed === bond.person.seed);
+  const friend = social.friends.some(item => item.person.seed === bond.person.seed);
+  const chat = !friend && !boundary ? ["talk" as const] : [];
+  if (boundary) return friend ? [boundary.kind] : [];
+  if (!friend) {
+    return known && known.conversations >= 3 && !social.courtship && !social.partner ? [...chat, "date"] : chat;
   }
   if (bond.strength < 72 || !established) return [];
   if (social.partner) return social.partner.status === "separated" ? [] : ["date", "casual"];
@@ -31,8 +44,8 @@ export function availableApproaches(social: SocialState, bond: Bond, week: numbe
 export function queueApproach(life: Life, state: AdultLife, seed: number, kind: ApproachKind): Life {
   const social = socialState(state.social);
   const isPartner = social.partner?.person.seed === seed;
-  const bond = isPartner ? social.partner : social.friends.find(friend => friend.person.seed === seed);
-  if (!bond || state.ended || state.justice?.case?.stage === "custody" || !availableApproaches(social, bond, state.week, isPartner).includes(kind)) return life;
+  const bond = approachBond(social, seed);
+  if (!bond || state.ended || state.adventure || state.justice?.case?.stage === "custody" || !availableApproaches(social, bond, state.week, isPartner).includes(kind)) return life;
   return { ...life, adult: { ...state, social: { ...social, pendingApproach: { person: bond.person, kind } } } };
 }
 
@@ -89,10 +102,23 @@ export function approachEvent(context: AdultContext) {
   const { person } = proposal;
   const kind = proposal.kind === "couple" && !social.boundaries?.[person.seed] ? "date" : proposal.kind;
   const withinCouple = social.partner?.person.seed === person.seed;
-  const bond = withinCouple ? social.partner : social.friends.find(friend => friend.person.seed === person.seed);
+  const bond = approachBond(social, person.seed);
   const clean = { ...social, pendingApproach: undefined };
   if (!bond || !availableApproaches(clean, bond, week, withinCouple).includes(kind)) return event("approach-expired", "La situation a changé",
     "Cette proposition n’est plus d’actualité.", decide("Tourner la page", "Tu reprends ton quotidien.", { resolve: () => ({ social: clean }) }));
+  if (kind === "move-in" && clean.partner) {
+    if (clean.partner.strength >= 55 && draw(84771) < .80) return moveTogether(context, clean, clean.partner, true);
+    return { ...event("move-together", "Pas encore envie d’emménager",
+      person.name + " tient à la relation et préfère garder son logement pour le moment.",
+      decide("Respecter son rythme", "Vous continuez à vous voir, chacun chez soi.", { resolve: () => ({ social: { ...clean, partner: clean.partner && { ...clean.partner, moveDiscussedAt: week } } }) })), person };
+  }
+  if (kind === "talk") return { ...event("approach-talk", "Faire connaissance avec " + person.name,
+    "Vous avez un moment pour discuter en dehors du cadre de votre première rencontre.",
+    decide("Parler de ce qui nous plaît en dehors du quotidien", "La conversation devient plus naturelle. Vous apprenez à vous connaître.",
+      { well: 3, resolve: () => ({ social: rememberContact(clean, person, week, bond.source, true) }) }),
+    decide("Écouter et poser une question", "Tu prends le temps de découvrir cette personne.",
+      { resolve: () => ({ social: rememberContact(clean, person, week, bond.source, true) }) }),
+    decide("Laisser la conversation pour une autre fois", "Tu gardes ton temps pour autre chose.", { resolve: () => ({ social: clean }) })), person };
   const cancel = decide("En rester là", "Tu respectes le rythme de votre relation.", { resolve: () => ({ social: clean }) });
   const boundary = social.boundaries?.[person.seed];
   if (boundary) {
@@ -148,9 +174,11 @@ export function approachEvent(context: AdultContext) {
 export function friendRomance(context: AdultContext) {
   const { state, life, draw } = context;
   const social = socialState(state.social);
-  if (social.partner || social.courtship || state.recent.includes("friend-romance") || draw(84331) >= .055) return;
-  const friend = social.friends.find(bond => availableApproaches(social, bond, state.week, false).includes("date")
-    && compatibleAttraction(life, bond.person, life.countryCode) && bond.strength >= 87 && !bond.romanceDeclined && !social.boundaries?.[bond.person.seed] && affinity(life.seed, bond.person.seed).score > 58
+  const contacts = knownContacts(social);
+  const chance = contacts.some(contact => contact.conversations >= 3) ? .12 : .055;
+  if (social.partner || social.courtship || state.recent.includes("friend-romance") || draw(84331) >= chance) return;
+  const friend = [...social.friends, ...contacts].find(bond => availableApproaches(social, bond, state.week, false).includes("date")
+    && compatibleAttraction(life, bond.person, life.countryCode) && (bond.strength >= 87 || "conversations" in bond && Number(bond.conversations) >= 3) && !bond.romanceDeclined && !social.boundaries?.[bond.person.seed] && affinity(life.seed, bond.person.seed).score > 58
     && hash(life.seed ^ bond.person.seed ^ 84319) % 100 < 45);
   if (!friend) return;
   const person = friend.person;

@@ -15,6 +15,11 @@ export function startCourtship(social: SocialState, person: Person, week: number
   return { ...social, courtship: { person, source, steps: 0, rapport: 0, due: week + 2 } };
 }
 
+export function completeDate(courtship: Courtship, week: number, points: number): Courtship {
+  const steps = courtship.steps + 1;
+  return { ...courtship, steps, rapport: courtship.rapport + points, due: week + (steps >= courtshipLength ? 1 : 2) };
+}
+
 const scenes = [
   ["Un premier rendez-vous", " vous retrouve autour d’un café. La conversation démarre timidement, puis la personne te raconte ce qu’elle aime faire le week-end.",
     "M’intéresser à ce qu’elle me raconte", "Parler un peu de moi et laisser la conversation venir"],
@@ -43,8 +48,8 @@ export function courtshipEvent({ life, state }: AdultContext) {
       "Après vos cinq rendez-vous, " + person.name + " préfère en rester là pour le moment.",
       decide("Respecter sa décision", "Vos rendez-vous prennent fin.", { resolve: () => ({ social: { ...decided, boundaries: { ...decided.boundaries, [person.seed]: { pressure: 0, kind: "date" } } } }) })), person };
     return { ...event("courtship-commit", "Et si on se mettait en couple ?",
-      "Vos cinq rendez-vous ont permis de faire connaissance. " + person.name + " te propose de commencer une relation.",
-      decide("Accepter de se mettre en couple", "Vous commencez une relation tous les deux.", {
+      "Vos cinq rendez-vous ont permis de faire connaissance. " + person.name + " semble avoir envie de continuer. Tu peux aussi proposer de vous mettre ensemble.",
+      decide("Proposer de se mettre ensemble", "Vous commencez une relation tous les deux.", {
         ties: 5, resolve: () => ({ social: { ...close, friends: close.friends.filter(friend => friend.person.seed !== person.seed),
           partner: { ...beginBond(person, state.week), source: courtship.source, status: "dating", strength: 56 + rapport } } }),
       }),
@@ -52,7 +57,7 @@ export function courtshipEvent({ life, state }: AdultContext) {
   }
   const [title, description, positive, cautious] = scenes[steps];
   const next = (points: number) => ({ social: { ...social, courtship: {
-    ...courtship, rapport: rapport + points, steps: steps + 1, due: state.week + (steps === courtshipLength - 1 ? 1 : 2),
+    ...completeDate(courtship, state.week, points),
   } } });
   return { ...event("courtship-date", title + " · " + (steps + 1) + "/" + courtshipLength, person.name + description,
     decide(positive, "Vous vous rapprochez un peu plus.", { resolve: () => next(2) }),

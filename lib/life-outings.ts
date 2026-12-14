@@ -1,3 +1,4 @@
+import type { ChoiceImpact } from "./life-weekly-choice";
 import { hobbiesFor, type Person } from "./life-social";
 
 const categories = [
@@ -27,9 +28,10 @@ export function pickOuting(player: Person, other: Person, seen: number[], roll: 
   return { activity: pool[Math.floor((roll * 2917 % 1) * pool.length)], reset: !remaining.length };
 }
 
-export const plannedOutings = [
+type PlannedOuting = ChoiceImpact & { id: string; title: string; cost: number; scene: string };
+const featuredOutings: PlannedOuting[] = [
   { id: "club", title: "Soirée en boîte", cost: 36, exertion: 8, sleep: -5, scene: "La piste se remplit et la soirée se prolonge. Vous décidez ensemble quand rentrer." },
-  { id: "sauna", title: "Après-midi au sauna", cost: 28, stress: -13, scene: "Vous coupez les notifications et prenez un moment au calme." },
+  { id: "sauna", title: "Après-midi au sauna", cost: 28, stress: -13, energyPoints: 8, scene: "Vous coupez les notifications et prenez un moment au calme." },
   { id: "parapente", title: "Baptême de parapente", cost: 115, exertion: 8, scene: "Un moniteur vous accompagne. Vous regardez la vallée défiler sous vos pieds." },
   { id: "golf", title: "Initiation au golf", cost: 48, exertion: 7, scene: "Le premier coup finit derrière vous. Au bout d’une heure, le parcours commence à ressembler à quelque chose." },
   { id: "bowling", title: "Soirée bowling", cost: 19, exertion: 3, scene: "Un strike improbable et quelques boules dans la gouttière deviennent les meilleurs souvenirs de la soirée." },
@@ -37,5 +39,24 @@ export const plannedOutings = [
   { id: "cinema", title: "Séance de cinéma", cost: 14, scene: "Vous refaites la fin du film pendant le trajet du retour." },
   { id: "escape", title: "Escape game", cost: 29, exertion: 3, scene: "Vous ouvrez le dernier cadenas alors qu’il reste vingt secondes au compteur." },
   { id: "balade", title: "Balade au parc", cost: 0, exertion: 3, stress: -5, scene: "Vous marchez tranquillement en discutant et terminez sur un banc au soleil." },
-  { id: "diner", title: "Dîner ensemble", cost: 32, scene: "Vous goûtez le plat du jour et laissez la conversation durer jusqu’à la fermeture." },
+  { id: "diner", title: "Dîner au restaurant", cost: 32, healthPoints: 10, well: 3, scene: "Vous goûtez le plat du jour et laissez la conversation durer jusqu’à la fermeture." },
 ];
+
+const outingEffects: Record<string, ChoiceImpact> = {
+  "Plein air": { healthPoints: 5, stress: -4 }, Cuisine: { healthPoints: 8, skills: 1 },
+  Musique: { well: 7, stress: -3 }, Sport: { healthPoints: 8, skills: 1 },
+  Jeux: { well: 5, skills: 2 }, Création: { skills: 2, stress: -4 },
+  Culture: { skills: 2, well: 4 }, Voyage: { well: 7, stress: -6, exertion: 4 },
+  Photo: { skills: 2, stress: -3 }, Solidarité: { karma: 3, well: 4 },
+};
+
+export const plannedOutings: PlannedOuting[] = [
+  ...featuredOutings.map(item => ({ well: 5, ...item })),
+  ...outings.map(item => ({ id: "local-" + item.id, title: item.name, cost: item.cost,
+    scene: "La sortie a bien eu lieu. Ses effets sont enregistrés pour cette semaine.",
+    exertion: item.exertion || undefined, ...outingEffects[item.hobby] })),
+];
+
+export function outingImpact({ id: _id, title: _title, cost: _cost, scene: _scene, ...impact }: PlannedOuting): ChoiceImpact {
+  return impact;
+}

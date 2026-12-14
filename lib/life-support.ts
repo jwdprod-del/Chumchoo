@@ -59,9 +59,9 @@ export function childCareShare(long: LongLife, child: Child) {
 export function familySupport(life: Life, state: AdultLife, week: number) {
   const long = longState(state.long);
   const minors = long.children.filter(child => childAge(child, week) < 18);
-  const count = minors.reduce((sum, child) => sum + childCareShare(long, child), 0);
+  const count = Math.min(5, minors.reduce((sum, child) => sum + childCareShare(long, child), 0));
   const income = householdIncome(life, state);
-  const allowance = long.allowance?.status === "approved" && income <= 2100 + 420 * minors.length ? Math.round(count * 95) : 0;
+  const allowance = long.allowance?.status === "approved" && income <= 2100 + 420 * Math.min(5, minors.length) ? Math.round(count * 95) : 0;
   return {
     allowance,
     pensions: (long.custody ?? []).map(rule => ({
@@ -101,7 +101,7 @@ export function familySupportEvent(context: AdultContext) {
   if (!minors.length) return;
   const allowance = long.allowance;
   if (allowance?.status === "pending" && week >= allowance.week + 3) {
-    const approved = householdIncome(life, state) <= 2100 + 420 * minors.length && draw(53419) >= .12;
+    const approved = householdIncome(life, state) <= 2100 + 420 * Math.min(5, minors.length) && draw(53419) >= .12;
     return event("family-aid-result", approved ? "Ton aide familiale est acceptée" : "Ta demande d’aide est refusée",
       approved ? "L’aide est calculée chaque mois selon la garde et les revenus de ton foyer."
         : "Le dossier ne remplit pas les conditions de la simulation. Tu pourras refaire une demande après quatre mois.",

@@ -38,6 +38,7 @@ type Effects = {
 export type ChoiceImpact = {
   care?: Care;
   exertion?: number;
+  energyPoints?: number;
   sleep?: number;
   healthPoints?: number;
   well?: number;
@@ -82,7 +83,7 @@ export function impactText(impact: ChoiceImpact & Pick<WeeklyChoice, "work">) {
   add((impact.care === "eat" ? mealRecovery : impact.care === "rest" ? -daySleepHunger : 0) + (impact.healthPoints ?? 0), "santé");
   add((impact.care === "rest" ? sleepRecovery : 0) + (impact.sleep ?? 0), "sommeil");
   if (impact.care === "rest") parts.push("Énergie à 100 avant les activités");
-  add(-(impact.exertion ?? 0), "énergie");
+  add((impact.energyPoints ?? 0) - (impact.exertion ?? 0), "énergie");
   add(impact.well, "bien-être");
   add((impact.stress ?? 0) - (impact.care === "rest" ? restStressRecovery : 0), "stress");
   add(impact.skills, "compétences");

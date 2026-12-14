@@ -1,3 +1,4 @@
+import { rememberContact, servicePerson } from "./life-social-contacts";
 import type { AdultLife } from "./life-adult";
 import { banks } from "./life-bank";
 import { weeksPerMonth } from "./life-calendar";
@@ -38,9 +39,16 @@ export function bankPortrait(life: Life, state: AdultLife, enforcement = false) 
 export const adviserNames = ["Camille", "Romain", "Maya", "Émile", "Marc", "Léonie", "Nassim", "Alice"];
 export const enforcementNames = ["Mme Vautrin", "M. Bresson", "Mme Delambre", "M. Caron"];
 
+export function bankContact(life: Life, state: AdultLife, enforcement = false) {
+  const portrait = bankPortrait(life, state, enforcement);
+  const name = enforcement ? enforcementNames[portrait - 8] : adviserNames[portrait];
+  return servicePerson(life.seed, portrait, name, state.week);
+}
+
 export function chooseBank(life: Life, state: AdultLife, bank: Banking["bank"]): Life {
   if (!banks.some(option => option.id === bank) || state.ended || state.adventure || state.justice?.case?.stage === "custody") return life;
-  return { ...life, adult: { ...state, banking: { ...state.banking, bank } } };
+  const next = { ...state, banking: { ...state.banking, bank } };
+  return { ...life, adult: { ...next, social: rememberContact(state.social, bankContact(life, next), state.week, "bank") } };
 }
 
 export function bankNotice(cash: number, state: AdultLife): BankNotice | undefined {
@@ -139,5 +147,7 @@ export function resolveBankNotice(life: Life, state: AdultLife, action: "dismiss
     account.letters = (account.letters ?? 0) + 1;
     account.due = state.week + (action === "review" ? 6 : 4);
   }
-  return { ...life, adult: { ...state, banking: account } };
+  const enforcement = notice === "letter" || notice === "seizure";
+  return { ...life, adult: { ...state, banking: account, social: rememberContact(state.social, bankContact(life, state, enforcement),
+    state.week, enforcement ? "enforcement" : "bank", action === "review") } };
 }

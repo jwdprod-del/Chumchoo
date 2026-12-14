@@ -1,3 +1,4 @@
+import { moveTogether } from "./life-cohabitation";
 import { stagedConversation } from "./life-conversations";
 import { startCourtship } from "./life-courtship";
 import { casualMeeting, friendRomance } from "./life-approaches";
@@ -101,15 +102,13 @@ function coupleEvent(context: AdultContext, social: SocialState, partner: Partne
   const crisis = context.draw(7393) < (score >= 75 ? .36 : score < 40 ? 1 : .72) ? coupleCrisis(context, social, partner) : undefined;
   if (crisis) return crisis;
 
-  if (status === "dating" && partner.strength >= 44 && week - partner.since >= 4 && !recent.includes("move-together")) {
-    return withPerson(person, event("move-together", "Habiter ensemble ?", name + " te propose de prendre un logement en commun. Dans Chumchoo, les deux salaires alimenteront le budget du foyer et les charges augmenteront.",
-      pay("Emménager ensemble en concubinage", 155, "Vous partagez désormais le budget du foyer. Il prendra effet la semaine prochaine.", { expense: "Installation du couple", resolve: () => update(10, "together") }),
-      decide("Rester en couple, chacun chez soi", "Vous prenez votre temps et gardez deux budgets distincts.", { resolve: () => update(7) }),
-      split));
+  if (status === "dating" && partner.strength >= 44 && week - partner.since >= 4
+    && (partner.moveDiscussedAt === undefined || week - partner.moveDiscussedAt >= 8) && !recent.includes("move-together")) {
+    return moveTogether(context, social, partner);
   }
 
   if ((status === "together" || status === "pacs") && partner.strength >= 54 && week - partner.since >= 8 && !recent.includes("commitment")) {
-    return stagedConversation(event("commitment", "Quel avenir à deux ?", name + " te propose de discuter du statut de votre couple. Vous partagez déjà les revenus et les charges du foyer.",
+    return stagedConversation(event("commitment", "Quel avenir à deux ?", name + " te propose de discuter du statut de votre couple. Vous pouvez garder l’organisation actuelle de votre budget ou la modifier ensuite.",
       ...(status === "together" ? [pay("Se pacser", 45, "Vous choisissez le Pacs dans la simulation.", { expense: "Organisation du Pacs", resolve: () => update(9, "pacs") })] : []),
       pay("Se marier avec une petite réception", 410, "Vous vous mariez. La réception apparaît dans le bilan.", { expense: "Réception de mariage", resolve: () => update(12, "married") }),
       decide(status === "pacs" ? "Rester pacsés" : "Rester en concubinage", "Vous conservez l’organisation qui vous convient aujourd’hui.", { resolve: () => update(6) }),

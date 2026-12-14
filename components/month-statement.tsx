@@ -28,6 +28,10 @@ export function MonthStatement({ statement, open, onClose, onReview }: {
       <p>Solde au début du mois · {euros.format(statement.opening)}</p>
     </header>
     {open && <FitPages key={statement.month} label="Pages du bilan mensuel">
+      {statement.partner && <dl className="month-entries">
+        <div><dt>Salaire ou pension du partenaire · pour information</dt><dd>{euros.format(statement.partner.income)}</dd></div>
+        <div><dt>Effet de la vie à deux sur ton budget</dt><dd>{signed(statement.partner.contribution - statement.partner.extra)}</dd></div>
+      </dl>}
       {[...income, ...expenses].map((entry, index) => <dl key={index} className="month-entries">
         <div data-credit={entry.amount > 0}><dt>{entry.label}</dt><dd>{signed(entry.amount)}</dd></div>
       </dl>)}

@@ -1,3 +1,4 @@
+import { createPerson, hash } from "./life-social";
 import { jobTasks } from "./life-work-tasks";
 import { assignmentEvent, jobAssignments } from "./life-work-assignments";
 import type { AdultLife } from "./life-adult";
@@ -163,8 +164,14 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
     ? schedule : available[Math.floor(draw(48982) * available.length)];
   if (!scene) return;
   const task = Math.floor(draw(48983) * tasks.length);
-  return event("work-scene-" + scene.id + ":" + task, scene.title, (role ? role.title + " · " : "") + scene.story.replace("{task}", tasks[task]),
+  const weekly = event("work-scene-" + scene.id + ":" + task, scene.title,
+    (role ? role.title + " · " : "") + scene.story.replace("{task}", tasks[task]),
     ...scene.choices.map(({ label, note, ...effects }) => decide(label, note, effects)));
+  if (!["feedback", "credit", "mistake", "newcomer", "cover", "handover"].includes(scene.id)) return weekly;
+  const seed = hash(life.seed ^ Math.imul((life.workplace ?? 0) + 1, 77041)
+    ^ Math.imul((state.jobStartedWeek ?? 0) + 1, 77153) ^ Math.imul(task + 1, 77167));
+  const person = createPerson(seed, [life.name], life.areaNames, life.countryCode);
+  return { ...weekly, person: { ...person, meetingAge: Math.max(18, Math.min(69, life.age - 4 + seed % 15)), metWeek: week } };
 }
 
 export function advanceWorkRecord(state: AdultLife, eventId: string, impact: WorkImpact | undefined, worked: boolean, unattended: boolean) {
