@@ -109,6 +109,7 @@ export type AdultLife = {
   lastBudgetSurprise?: number;
   acknowledgedMonth?: number;
   correspondence?: Correspondence[];
+  acknowledgedMessage?: string;
   blockedCorrespondent?: string;
   adventure?: Adventure;
   randomAdventureSeen?: boolean;

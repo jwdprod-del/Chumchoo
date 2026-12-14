@@ -12,7 +12,7 @@ import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
 import { canPlanOuting, planOuting, planSharedOuting, type OutingTarget } from "../lib/life-planned-outing";
-import { GiftChoices, GiftImage, GiftRecipientCard } from "./life-gifts";
+import { GiftChoices, GiftRecipientCard } from "./life-gifts";
 import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
@@ -26,7 +26,7 @@ import { calendarMonthLabel } from "../lib/life-calendar";
 import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
 import { investigationClues } from "../lib/life-investigations";
 import type { Landscape } from "../lib/life-landscape";
-import { TravelMarket, FurnitureMarket } from "./life-markets";
+import { TravelMarket, FurnitureMarket, ReceivedGiftThumbnail } from "./life-markets";
 import { birthdayGifts, giftLabel, receiveBirthdayGifts, sellReceivedGift } from "../lib/life-birthday-gifts";
 import { lifeBackstory } from "../lib/life-backstory";
 import { WeekNotice } from "./life-week-notice";
@@ -232,8 +232,14 @@ export function LifeGame() {
   const showResult = noticesReady && !bankingAlert && !openAccount && resultEvent && (resultEvent.id === "career-reply"
     ? dismissedCareerResultWeek !== adult.week : resultWeek === adult.week);
   const healthNotice = noticesReady && !bankingAlert && !openAccount && !showResult && dailyActions && critical.length > 0 && dismissedHealthNotice !== marker;
-  const contactBirthday = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
-  const birthdayNotice = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
+  const messageKey = event?.incomingMessage && adult.week + ":" + event.id;
+  const incomingMessage = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice
+    && adult.acknowledgedMessage !== messageKey ? event?.incomingMessage : undefined;
+  const acknowledgeMessage = () => {
+    if (messageKey) save({ ...life, adult: { ...adult, acknowledgedMessage: messageKey } });
+  };
+  const contactBirthday = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice && !incomingMessage && contactBirthdayWeek !== adult.week ? event?.birthdayNotice : undefined;
+  const birthdayNotice = noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice && !incomingMessage && !contactBirthday && birthday && birthdayNoticeWeek !== adult.week;
   const birthdayItems = birthdayNotice ? adult.birthdayReceived?.week === adult.week
     ? adult.birthdayReceived.gifts : birthdayGifts(life, adult) ?? [] : [];
   const closeBirthdayNotice = () => {
@@ -802,6 +808,7 @@ export function LifeGame() {
         if (next !== life) save(next);
       } : undefined}
       inventory={panel === "inventory"} onShop={dailyActions && panel === "inventory" ? () => openPanel("furniture") : undefined}
+      onClothingShop={dailyActions && panel === "inventory" ? () => openPanel("clothing") : undefined}
       onClose={closePanel} onTrade={dailyActions ? (id, mode) => {
         const next = tradeFurniture(life, adult, id, mode);
         if (next !== life) {
@@ -839,6 +846,11 @@ export function LifeGame() {
       </button>}
       <div className="week-notice-actions"><button type="button" className="button outline" onClick={() => setDismissedHealthNotice(marker)}>Continuer quand même</button></div>
     </WeekNotice>}
+    {incomingMessage && <WeekNotice key={messageKey} title={incomingMessage.channel === "SMS" ? "Nouveau SMS" : "Nouvel e-mail"}
+      onOpen={audio.ready ? () => audio.play("message") : undefined} onClose={acknowledgeMessage}>
+      <p><strong>{incomingMessage.sender}</strong> · {incomingMessage.subject}</p>
+      <button className="button primary" onClick={acknowledgeMessage}>Lire le message</button>
+    </WeekNotice>}
     {contactBirthday && <WeekNotice title={contactBirthday.title} onClose={() => setContactBirthdayWeek(adult.week)}>
       <GiftRecipientCard recipient={contactBirthday.recipient} country={life.countryCode}/>
       <div className="actions gift-alternatives">
@@ -850,7 +862,7 @@ export function LifeGame() {
       <p>Joyeux anniversaire, {life.name} ! Tu fêtes tes {life.age} ans.</p>
       {birthdayItems.length ? <ul className="birthday-relationships">{birthdayItems.map((gift, index) =>
         <li key={index} className="gift-preview">
-          {gift.kind === "gift" && <GiftImage id={gift.id}/>}
+          {(gift.kind === "gift" || gift.kind === "equipment") && <ReceivedGiftThumbnail kind={gift.kind} id={gift.id}/>}
           <span><strong>{giftLabel(gift)}</strong><br/>De la part de {gift.from}</span>
         </li>)}</ul> : <p>Aucun cadeau cette année.</p>}
       <button className="button primary" onClick={closeBirthdayNotice}>{birthdayItems.length && adult.birthdayReceived?.week !== adult.week

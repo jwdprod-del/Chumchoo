@@ -34,7 +34,8 @@ export function contactLetter({ life, state, draw, month }: AdultContext) {
   if (!contacts.length) return;
   const sender = contacts[Math.floor(draw(7869) * contacts.length)];
   const letter = draw(7871) < .43 || state.recent.slice(0, 3).some(id => id.startsWith("discussion-"));
-  const place = "Une lettre de ";
+  const bySms = letter && draw(7873) < .55;
+  const title = bySms ? "SMS de " + sender.name : "Une lettre de " + sender.name;
   const reason = sender.kind === "friend" ? " Vous avez laissé passer quelques semaines depuis votre dernière discussion."
     : sender.kind === "sibling" ? " Il y a du nouveau dans la famille et tu lui manques."
       : " Entre deux nouvelles de la famille, cette personne te demande comment se passe ton quotidien.";
@@ -66,14 +67,20 @@ export function contactLetter({ life, state, draw, month }: AdultContext) {
       : intent === "warm" ? "Tes mots touchent " + sender.name + ". Vous vous rapprochez."
       : sender.name + " reçoit de tes nouvelles. Vous gardez le contact.";
     return { ...response(points), note, ties: Math.sign(points) * 2,
-      correspondence: { id: "close-contact", title: "Lettre à " + sender.name, week: state.week, note, reply: input },
+      correspondence: { id: "close-contact", title, week: state.week, note, reply: input },
       ...(supported ? { income: amount, label: "Aide ponctuelle d’un parent" } : {}),
     };
   }
-  return event("close-contact", place + sender.name,
-    entry + reason + (help ? " Cette personne peut aussi te donner un coup de pouce si tu lui expliques tes difficultés." : ""),
-    decide("Écrire une réponse", "Tu donnes de tes nouvelles par écrit.", {
-      letterPrompt: sender.name, resolve: (_context, input) => writtenReply(input),
-    }),
-    decide("Laisser la lettre sans réponse", "La lettre reste sans réponse et vous échangez un peu moins.", { resolve: () => response(-3) }));
+  const ignored = bySms ? "Le SMS reste sans réponse." : "La lettre reste sans réponse.";
+  return {
+    ...event("close-contact", title,
+      entry + reason + (help ? " Cette personne peut aussi te donner un coup de pouce si tu lui expliques tes difficultés." : ""),
+      decide("Écrire une réponse", "Tu donnes de tes nouvelles par écrit.", {
+        letterPrompt: sender.name, resolve: (_context, input) => writtenReply(input),
+      }),
+      decide("Ne pas répondre", ignored + " Vous échangez un peu moins.", { resolve: () => ({
+        ...response(-3), correspondence: { id: "close-contact", title, week: state.week, note: entry + " " + ignored },
+      }) })),
+    incomingMessage: bySms ? { channel: "SMS", sender: sender.name, subject: "Prendre de tes nouvelles" } as const : undefined,
+  };
 }

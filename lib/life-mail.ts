@@ -94,7 +94,7 @@ export function mailEvent({ life, state, draw }: AdultContext): WeeklyEvent | un
     if (sender === "Ta grand-mère" && life.age >= 55) return [];
     if (sender === "Une personne du boulot" && (state.work.status === "looking" || life.age >= 65)) return [];
     return cases.map((story, variant) => ({
-      channel, subject, sender: sender === "{ex}" ? ex?.name : sender, kind, story, id: "mail-" + topic + "-" + variant,
+      channel, subject, sender: sender === "{ex}" ? ex?.name ?? sender : sender, kind, story, id: "mail-" + topic + "-" + variant,
     }));
   });
   const unread = available.filter(item => !state.correspondence?.some(entry => entry.id === item.id));
@@ -121,5 +121,8 @@ export function mailEvent({ life, state, draw }: AdultContext): WeeklyEvent | un
     spam: [reply("Signaler comme indésirable", "Le message est marqué comme spam."), reply("Supprimer", "Tu supprimes le message.")],
     safety: [reply(mail.channel === "E-mail" ? "Garder une copie et bloquer" : "Garder une copie et signaler", mail.channel === "E-mail" ? "Tu conserves le message et bloques l’adresse." : "Tu conserves la lettre et signales les courriers répétés.", 2, 0, undefined, 0, true), reply("En parler à un proche", "Tu racontes ce qui se passe à une personne de confiance.", 3), reply("Ne pas répondre", "Tu gardes le silence.")],
   }[mail.kind];
-  return event(mail.id, title, mail.sender + " · " + mail.story, ...options);
+  return {
+    ...event(mail.id, title, mail.sender + " · " + mail.story, ...options),
+    incomingMessage: mail.channel === "E-mail" ? { channel: "E-mail", sender: mail.sender, subject: mail.subject } as const : undefined,
+  };
 }

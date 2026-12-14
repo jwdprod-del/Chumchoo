@@ -2,7 +2,7 @@
 
 import { LifeArt } from "./life-art";
 import { useState } from "react";
-import { giftDetails, type ReceivedGift } from "../lib/life-birthday-gifts";
+import { giftDetails, isWardrobeGift, type ReceivedGift } from "../lib/life-birthday-gifts";
 import { GiftImage } from "./life-gifts";
 import { garmentStatus, garmentRepairLimit, garmentRepairPrice, repairWardrobe, clothingCatalog, furnitureCatalog, furnitureCredit, furnitureOnCredit, homeComfort } from "../lib/life-furniture";
 import type { LongLife } from "../lib/life-long";
@@ -51,49 +51,66 @@ function EquipmentImage({ id }: { id: number }) {
   }}/> : <LifeArt sheet="inventaire" index={id - 28}/>;
 }
 
-export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardrobe, received = [], onTrade, onRepair, onSellGift, onShop, onVehicles, onClose }: {
+export function ReceivedGiftThumbnail({ kind, id }: Pick<ReceivedGift, "kind" | "id">) {
+  return <div className="gift-thumbnail">
+    {kind === "gift" ? <GiftImage id={id}/> : <EquipmentImage id={id}/>}
+  </div>;
+}
+
+export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardrobe, received = [], onTrade, onRepair, onSellGift, onShop, onClothingShop, onVehicles, onClose }: {
   wardrobe?: LongLife; onRepair?: () => void; clothing?: boolean; received?: ReceivedGift[]; onVehicles?: () => void; onSellGift?: (key: string) => void;
-  cash: number; owned: number[]; loans?: PersonalLoan[]; inventory: boolean; onTrade?: (id: number, mode: "cash" | "loan" | "sell") => void; onShop?: () => void; onClose: () => void;
+  cash: number; owned: number[]; loans?: PersonalLoan[]; inventory: boolean; onTrade?: (id: number, mode: "cash" | "loan" | "sell") => void; onShop?: () => void; onClothingShop?: () => void; onClose: () => void;
 }) {
   const [category, setCategory] = useState("");
-  const catalog = clothing ? clothingCatalog : furnitureCatalog;
+  const [inventorySection, setInventorySection] = useState<"objects" | "wardrobe">("objects");
+  const inWardrobe = inventory && inventorySection === "wardrobe";
+  const displayedGifts = received.filter(gift => !inWardrobe || isWardrobeGift(gift));
+  const catalog = clothing || inWardrobe ? clothingCatalog : furnitureCatalog;
   const categories = [...new Set(catalog.flatMap(item => clothing ? item.tier ?? [] : item.category))];
-  const items = catalog.filter(item => inventory ? owned.includes(item.id) && item.id !== 1
+  const items = catalog.filter(item => inventory ? owned.includes(item.id) && item.id !== 1 && (inWardrobe || item.category !== "vêtements")
     : !category || (clothing ? item.tier : item.category) === category);
   return <GamePanel title={inventory ? "Mes objets et équipements" : clothing ? "Boutique de vêtements" : "Magasin de la maison"} onClose={onClose}>
-    {clothing ? <p>Les vêtements achetés remettent ta tenue en état. Tu peux les revendre depuis les objets de ton logement.</p> : <>
+    {inventory && <div className="gift-shelves" role="group" aria-label="Rubriques du logement">
+      <button className="button outline" type="button" aria-pressed={!inWardrobe} onClick={() => setInventorySection("objects")}>Objets et accessoires</button>
+      <button className="button outline" type="button" aria-pressed={inWardrobe} onClick={() => setInventorySection("wardrobe")}>Penderie</button>
+    </div>}
+    {inWardrobe ? <h3>Penderie</h3> : clothing ? <p>Les vêtements achetés remettent ta tenue en état. Tu peux les revendre depuis la penderie de ton logement.</p> : <>
       <p><strong>Confort du logement · {homeComfort(owned)}/100</strong></p>
       <p className="hint">Le meilleur équipement de chaque catégorie contribue au confort et améliore le bien-être au fil des semaines.</p>
     </>}
-    {(onShop || onVehicles) && <div className="actions">
-      {onShop && <button className="button outline" type="button" onClick={onShop}>Ouvrir le magasin</button>}
-      {onVehicles && <button className="button outline" type="button" onClick={onVehicles}>Gérer mon véhicule</button>}
-    </div>}
-    {(inventory || clothing) && onRepair && wardrobe && repairWardrobe(wardrobe) && <div className="actions">
-      <button className="button outline" type="button" onClick={onRepair}>
-        Réparer les vêtements · {euros.format(garmentRepairPrice)}
-      </button>
-    </div>}
+    <div className="actions">
+      {inWardrobe
+        ? onClothingShop && <button className="button outline" type="button" onClick={onClothingShop}>Boutique de vêtements</button>
+        : <>
+          {onShop && <button className="button outline" type="button" onClick={onShop}>Ouvrir le magasin</button>}
+          {onVehicles && <button className="button outline" type="button" onClick={onVehicles}>Gérer mon véhicule</button>}
+        </>}
+      {(inWardrobe || clothing) && onRepair && wardrobe && repairWardrobe(wardrobe) &&
+        <button className="button outline" type="button" onClick={onRepair}>Réparer les vêtements · {euros.format(garmentRepairPrice)}</button>}
+    </div>
     {!inventory && <label className="market-filter">{clothing ? "Gamme de vêtements" : "Type d’équipement"}
       <select value={category} onChange={event => setCategory(event.target.value)}>
         <option value="">{clothing ? "Toutes les gammes" : "Tous les équipements"}</option>
         {categories.map(value => <option key={value} value={value}>{value}</option>)}
       </select>
     </label>}
-    {inventory && received.length > 0 && <section>
+    {inventory && displayedGifts.length > 0 && <section>
       <h3>Cadeaux reçus</h3>
-      <div className="game-vehicle-list">{received.map(gift => {
+      <div className="game-vehicle-list">{displayedGifts.map(gift => {
         const details = giftDetails(gift);
         if (!details) return null;
-        return <article className="card" key={gift.key}>
-          {gift.kind === "gift" ? <GiftImage id={gift.id}/> : <EquipmentImage id={gift.id}/>}
-          <h4>{details.name}</h4>
-          <p>De la part de {gift.from} · Revente {euros.format(details.resale)}</p>
-          {onSellGift && <button className="button outline" type="button" onClick={() => onSellGift(gift.key)}>Revendre ce cadeau</button>}
+        return <article className="card received-gift-card" key={gift.key}>
+          <ReceivedGiftThumbnail kind={gift.kind} id={gift.id}/>
+          <div>
+            <h4>{details.name}</h4>
+            <p>De la part de {gift.from} · Revente {euros.format(details.resale)}</p>
+            {onSellGift && <button className="button outline" type="button" onClick={() => onSellGift(gift.key)}>Revendre ce cadeau</button>}
+          </div>
         </article>;
       })}</div>
     </section>}
-    {inventory && !items.length && !received.length && <p>Tu n’as encore aucun objet dans ton logement.</p>}
+    {inWardrobe && !items.length && wardrobe && <p>Tenue de départ · État {wardrobe.clothes} % · Réparations {wardrobe.starterOutfitRepairs ?? 0}/{garmentRepairLimit}</p>}
+    {inventory && !inWardrobe && !items.length && !displayedGifts.length && <p>Tu n’as encore aucun objet dans ton logement.</p>}
     <div className="game-vehicle-list">
       {items.map(item => {
         const condition = wardrobe && item.category === "vêtements" ? garmentStatus(wardrobe, item.id) : undefined;

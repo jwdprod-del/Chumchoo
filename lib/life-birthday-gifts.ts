@@ -24,6 +24,11 @@ export function giftDetails(gift: ReceivedGift) {
   return item && { name: item.name, resale: Math.floor(item.cost * .6) };
 }
 
+export function isWardrobeGift(gift: ReceivedGift) {
+  return gift.kind === "equipment" ? furnitureCatalog[gift.id]?.category === "vêtements"
+    : shelves.get(gift.id)?.section === "Style" || [9, 11, 166].includes(gift.id);
+}
+
 export function giftLabel(gift: BirthdayGift) {
   if (gift.kind === "cash") return gift.cash + " €";
   if (gift.kind === "car") return "Une petite citadine d’occasion";
