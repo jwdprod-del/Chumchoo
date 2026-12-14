@@ -1,5 +1,5 @@
 import { nameStyles, type Gender } from "../lib/life-identity";
-import { newLandscape, type Landscape } from "../lib/life-landscape";
+import { newLandscape, type SceneLandscape } from "../lib/life-landscape";
 import { hash } from "../lib/life-social";
 import type { CSSProperties } from "react";
 
@@ -52,7 +52,7 @@ export function LifePortrait({ seed, gender }: { seed: number; gender?: Gender }
   return <span aria-hidden="true" className="life-portrait" style={portraitStyle}><i/></span>;
 }
 
-export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile, decorative = false }: { seed: number; gender?: Gender; landscape?: Landscape; onProfile?: () => void; decorative?: boolean }) {
+export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile, decorative = false }: { seed: number; gender?: Gender; landscape?: SceneLandscape; onProfile?: () => void; decorative?: boolean }) {
   return <div className="life-scene" data-landscape={landscape} aria-hidden={onProfile ? undefined : true}
     style={{ backgroundImage: 'url("/images/pixel/landscapes/' + landscape + '.webp")' }}>
     {!decorative && (onProfile ? <button type="button" className="scene-cast game-profile-trigger" aria-haspopup="dialog"

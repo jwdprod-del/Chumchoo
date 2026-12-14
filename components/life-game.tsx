@@ -25,7 +25,7 @@ import { foodBudget } from "../lib/life-expenses";
 import { calendarMonthLabel } from "../lib/life-calendar";
 import { AdventureStatus, ConversationPanel, CorrespondenceArchive, GossipPanel } from "./life-story-panel";
 import { investigationClues } from "../lib/life-investigations";
-import type { Landscape } from "../lib/life-landscape";
+import { landscapeForOrigin, type Landscape } from "../lib/life-landscape";
 import { TravelMarket, FurnitureMarket, ReceivedGiftThumbnail } from "./life-markets";
 import { birthdayGifts, giftLabel, receiveBirthdayGifts, sellReceivedGift } from "../lib/life-birthday-gifts";
 import { lifeBackstory } from "../lib/life-backstory";
@@ -209,6 +209,7 @@ export function LifeGame() {
   const retired = life.age >= retirementAge;
   const detained = inCustody(adult);
   const adventure = adult.adventure;
+  const sceneLandscape = adventure ? adventureLandscapes[adventure.world] : landscapeForOrigin(life.countryCode, life.landscape);
   const onAdventure = Boolean(adventure || event?.id === "adventure-start");
   const dailyActions = event && !detained && !onAdventure;
   const justiceFile = adult.justice?.case;
@@ -353,7 +354,7 @@ export function LifeGame() {
       <span aria-hidden="true">♥</span><strong>En couple avec {coupleCelebration}</strong>
     </div>}
     <div className="game-top">
-      <LifeScene seed={life.seed} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape} decorative/>
+      <LifeScene seed={life.seed} landscape={sceneLandscape} decorative/>
       <div className="game-top-content">
         <header className="game-hud">
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
@@ -482,7 +483,7 @@ export function LifeGame() {
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => openTab("journal")}><span aria-hidden="true">≡</span>Journal</button>
       <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => openTab("tools")}><span aria-hidden="true">⊞</span>Outils</button>
     </nav>
-    {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={adventure ? adventureLandscapes[adventure.world] : life.landscape} decorative/>} title="Profil du personnage" onClose={closePanel}>
+    {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={sceneLandscape} decorative/>} title="Profil du personnage" onClose={closePanel}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <fieldset className="card life-audio-settings" disabled={!audio.ready}>
         <legend>Audio du jeu</legend>
