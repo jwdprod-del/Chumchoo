@@ -1,5 +1,6 @@
 "use client";
 
+import { EmployerBadge } from "./life-employer";
 import { LifeArt } from "./life-art";
 import { annualLeave } from "../lib/life-leave";
 import { useEffect, useRef, useState } from "react";
@@ -65,7 +66,7 @@ export function CareerCenter({ life, onSave, onClose }: {
             setSector(role.sector);
             setOccupation(role.id);
             setError("");
-          }}><span>{role.title}<small className="game-choice-hint">{fit.matches.map(({ discipline, points }) =>
+          }}><span><EmployerBadge occupation={role.id}/>{role.title}<small className="game-choice-hint">{fit.matches.map(({ discipline, points }) =>
             disciplines[discipline].label + " " + points).join(" · ")}</small></span></button>)}
         </div>
       </section>}
@@ -110,6 +111,7 @@ function JobDetails({ life, selected, submit }: {
   const permit = requiredLicense(role);
   const practice = requiredPractice(role);
   return <>
+    <EmployerBadge occupation={role.id}/>
     <dl className="game-budget">
       <div><dt>Poste proposé</dt><dd>{offer.title}</dd></div>
       <div><dt>Trajet depuis ton domicile</dt><dd>{commuteSummary(life, adult.long, offer.workplace)}</dd></div>
@@ -118,7 +120,7 @@ function JobDetails({ life, selected, submit }: {
       {adult.work.status === "working" && <div><dt>Salaire actuel</dt><dd>{money(life.pay + skillBonus(life.skills))}/mois</dd></div>}
     </dl>
     <button className="button primary" disabled={!eligible || Boolean(career.application)}
-      onClick={() => submit({ kind: "application", occupation: role.id }, "Candidature envoyée. La réponse arrivera au fil des semaines.")}>Postuler</button>
+      onClick={() => submit({ kind: "application", occupation: role.id }, "Candidature envoyée. Réponse prévue dans deux semaines de jeu. Elle s’affichera automatiquement.")}>Postuler</button>
     {practice.map(({ discipline, level }) => <p key={discipline} className="hint">{disciplines[discipline].label} · {adult.practice?.levels[discipline] ?? 0}/{level} points requis</p>)}
     {!eligible && !practice.length && <p className="hint">{permit ? "Ce poste demande « " + licenses[permit].title + " », disponible dans les outils du jeu." : "Ce poste demande la qualification correspondante."}</p>}
     {!qualified && !permit && role.weeks > 0 && <section>

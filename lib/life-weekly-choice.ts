@@ -4,6 +4,7 @@ import type { Investigation } from "./life-investigations";
 import type { Gossip } from "./life-gossip";
 import { daySleepHunger, mealRecovery, sleepRecovery, restStressRecovery, type Care } from "./life-needs";
 import type { FollowUp } from "./life-stories";
+import type { recruiterFor } from "./life-employers";
 import type { Career } from "./life-career";
 import type { Family } from "./life-family";
 import type { Justice } from "./life-justice";
@@ -47,13 +48,14 @@ export type ChoiceImpact = {
 };
 export type WeeklyChoice = ChoiceImpact & {
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
+  employerOccupation?: string;
   namePrompt?: "child" | PetKind;
   numberPrompt?: boolean;
   dialoguePrompt?: boolean;
   letterPrompt?: string;
   resolve?: (context: AdultContext, input: string) => Effects;
 };
-export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string; giftId: number }[] };
+export type WeeklyEvent = { id: string; title: string; story: string; options: WeeklyChoice[]; incident?: "ordinary" | "major"; person?: Person; recruiter?: ReturnType<typeof recruiterFor>; dialogue?: Gossip; conversation?: Conversation; memory?: { title: string; age: number; week: number }; birthdayNotice?: { title: string; reasons: string[] }; autoChoice?: number; giftOptions?: { recipient: string; option: number; section: string; giftId: number }[] };
 
 export function event(id: string, title: string, story: string, ...options: WeeklyChoice[]): WeeklyEvent {
   return { id, title, story, options };

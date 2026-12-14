@@ -1,4 +1,5 @@
 "use client";
+import { EmployerBadge, RecruiterBadge } from "./life-employer";
 import { LifeArt } from "./life-art";
 import { debtRescueOffer, rescueRate, rescueLender, resolveDebtRescue } from "../lib/life-debt-rescue";
 import { LifeLetterDialog } from "./life-letter-dialog";
@@ -371,7 +372,8 @@ export function LifeGame() {
               const { cost, detail } = choice;
               const impact = impactText(choice);
               return <div className="game-choices" key={choice.label}><button className="button outline" disabled={Boolean(pending || blocked)} onClick={() => choose(index)}>
-                <span>{eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{impact && <small className="game-choice-hint">{impact}</small>}{blocked && <small className="game-choice-hint">Limite de découvert atteinte</small>}</span>
+                <span>{choice.employerOccupation && <EmployerBadge occupation={choice.employerOccupation}/>}
+                  {eventText(choice.label, life)}{detail && <small className="game-choice-hint">{detail}</small>}{impact && <small className="game-choice-hint">{impact}</small>}{blocked && <small className="game-choice-hint">Limite de découvert atteinte</small>}</span>
                 {cost ? <strong>{money(cost)}</strong> : <span aria-hidden="true">↗</span>}
               </button></div>;
             })}
@@ -588,6 +590,7 @@ export function LifeGame() {
       if (changed !== life) { save(changed); closePanel(); }
     }}/>}
     {showResult && <WeekNotice title={resultEvent.title} onClose={() => { setResultWeek(undefined); setDismissedCareerResultWeek(adult.week); }}>
+      {resultEvent.recruiter && <RecruiterBadge recruiter={resultEvent.recruiter}/>}
       <p>{resultEvent.story}</p>
       <div className="week-notice-actions">{resultEvent.options.map((option, index) =>
         <button key={option.label} className="button outline" onClick={() => { setResultWeek(undefined); commitChoice(index); }}>

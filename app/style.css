@@ -548,3 +548,32 @@ body:has(.game-shell) .game-extra { display: none; }
 .life-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .55rem; margin-bottom: 1rem; }
 .life-tools-grid .button { justify-content: flex-start; text-align: left; }
 .game-vehicle-list .furniture-photo { max-width: 10rem; }
+
+.game-employer, .game-recruiter {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  text-align: left;
+}
+.game-employer { margin-block: .2rem .4rem; font-weight: 700; }
+.game-recruiter {
+  padding: .5rem;
+  margin-block: .5rem;
+  border: 1px solid #d5c7e9;
+  border-radius: .75rem;
+  background: #f0eafa;
+}
+.game-recruiter .life-art { width: 4rem; }
+.game-recruiter small { display: block; color: var(--muted); }
+.civic-logo {
+  display: grid;
+  place-items: center;
+  background: #27395c;
+}
+.civic-logo::after {
+  content: "";
+  width: 58%;
+  height: 65%;
+  background: linear-gradient(90deg, #f8d77e 0 42%, #fff0a8 42% 60%, #d89d55 60%);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 85% 62%, 85% 78%, 70% 78%, 70% 89%, 58% 89%, 58% 100%, 42% 100%, 42% 89%, 30% 89%, 30% 78%, 15% 78%, 15% 62%, 0 62%);
+}

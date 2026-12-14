@@ -1,3 +1,4 @@
+import { recruiterFor } from "./life-employers";
 import { annualLeave } from "./life-leave";
 import { commuteDistance, commuteOptions, commuteSummary, currentCommute, selectCommute, workplaceLocation } from "./life-commute";
 import { disciplines, skillBonus, skillLevels, type Discipline, type SkillLevels } from "./life-training";
@@ -198,6 +199,7 @@ export function careerReply(context: AdultContext): WeeklyEvent | undefined {
     + "Tes compétences générales sont à " + context.life.skills + "/100. ";
   return {
     id: "career-reply", title: accepted ? "Candidature acceptée" : "Candidature refusée",
+    recruiter: recruiterFor(offer.occupation, context.life.seed, application.resultWeek),
     story: accepted ? strengths + offer.title + " · " + proposed + " € nets simulés par mois contre " + oldSalary + " € à ton dernier poste (" + (delta >= 0 ? "+" : "") + delta + " €). " + annualLeave(offer.occupation) + " jours de congés payés par an." + (replacement ? "" : " Trajet · " + commuteSummary(context.life, long, workplace) + ".") + travel
       : strengths + "L’employeur a retenu un autre dossier pour « " + offer.title + " ». " +
         (context.life.skills < 55 ? "Développer ton expérience et tes compétences peut renforcer la prochaine candidature." : "Ton niveau permettait de postuler. Le recruteur a privilégié un profil plus proche du poste."),
@@ -229,7 +231,7 @@ export function searchJobs(context: AdultContext): WeeklyEvent {
       : "Plusieurs postes sont accessibles avec ton expérience et tes qualifications. Chaque candidature peut réussir ou être refusée.",
     options: [
       ...(!state.career?.application ? offers : []).map(({ offer, fit }, index) => ({
-        label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: (fit.matches.length ? "Tes points forts · " + fitLabels(fit.matches) + " · " : "") + offer.salary + " € nets simulés par mois · " + annualLeave(offer.occupation) + " j. de congés/an · " + commuteSummary(life, state.long, offer.workplace),
+        employerOccupation: offer.occupation, label: "Postuler · " + offer.title, note: "Tu poursuis les démarches.", detail: (fit.matches.length ? "Tes points forts · " + fitLabels(fit.matches) + " · " : "") + offer.salary + " € nets simulés par mois · " + annualLeave(offer.occupation) + " j. de congés/an · " + commuteSummary(life, state.long, offer.workplace),
         resolve: () => ({ career: { ...careerState(state.career), application: {
           offer, resultWeek: state.week + 1,
           accepted: draw(91 + index) < Math.min(0.94, 0.58 + state.work.weeksWithoutWork / 100 + life.skills / 500 + Math.min(.18, fit.score / 400)) - employmentRecordPenalty(state),
