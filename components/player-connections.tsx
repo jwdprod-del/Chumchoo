@@ -2,7 +2,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Life } from "../lib/life-game";
 import { originLabel } from "../lib/life-origin";
 
@@ -13,6 +13,49 @@ type Link = { first_player: string; second_player: string; kind: "friend" | "par
 type Profile = { player: string; name: string; age: number; city: string; country: string; sharing: boolean; activity: string[] };
 type Proposal = { id: string; sender: string; recipient: string; activity: string; status: "pending" | "accepted" | "declined" };
 type AccountData = { links: Link[]; profiles: Profile[]; proposals: Proposal[] };
+
+const minimumPasswordLength = 14;
+const passwordSymbols = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
+type PasswordFieldName = "password" | "passwordConfirmation";
+type PasswordIssue = { field: PasswordFieldName; message: string };
+
+function checkNewPassword(password: string, confirmation: string): PasswordIssue | undefined {
+  const characters = Array.from(password);
+  if (characters.length < minimumPasswordLength) {
+    return { field: "password", message: `Utilise au moins ${minimumPasswordLength} caractères.` };
+  }
+  const missing = [
+    !/[A-Z]/.test(password) && "une majuscule",
+    !/[a-z]/.test(password) && "une minuscule",
+    !/[0-9]/.test(password) && "un chiffre",
+    !characters.some(character => passwordSymbols.includes(character)) && "un caractère spécial (comme !, ? ou #)",
+  ].filter(Boolean);
+
+  if (missing.length) return { field: "password", message: "Ajoute " + missing.join(", ") + "." };
+  if (password !== confirmation) return { field: "passwordConfirmation", message: "Les deux mots de passe doivent être identiques." };
+}
+
+function PasswordField({ name, label, newPassword, hint, error }: {
+  name: PasswordFieldName; label: string; newPassword: boolean; hint?: string; error?: string;
+}) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const description = [hint && id + "-hint", error && id + "-error"].filter(Boolean).join(" ");
+
+  return <div className="player-password">
+    <label htmlFor={id}>{label}</label>
+    <div className="player-password-controls">
+      <input id={id} name={name} type={visible ? "text" : "password"} required
+        autoComplete={newPassword ? "new-password" : "current-password"} autoCapitalize="none" spellCheck={false}
+        aria-invalid={Boolean(error)} aria-describedby={description || undefined}/>
+      <button type="button" className="button outline player-password-toggle" aria-controls={id}
+        aria-label={(visible ? "Masquer " : "Afficher ") + (name === "passwordConfirmation" ? "la confirmation du mot de passe" : "le mot de passe")}
+        onClick={() => setVisible(value => !value)}>{visible ? "Masquer" : "Afficher"}</button>
+    </div>
+    {hint && <p id={id + "-hint"} className="hint">{hint}</p>}
+    {error && <p id={id + "-error"} className="player-password-error" role="alert">{error}</p>}
+  </div>;
+}
 
 let client: SupabaseClient | undefined;
 function database() {
@@ -40,10 +83,13 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   const [data, setData] = useState<AccountData>({ links: [], profiles: [], proposals: [] });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [passwordIssue, setPasswordIssue] = useState<PasswordIssue>();
+  const [authFormVersion, setAuthFormVersion] = useState(0);
   const [invite, setInvite] = useState("");
   const [relationship, setRelationship] = useState<Link["kind"]>("friend");
   const [code, setCode] = useState("");
   const canRegister = process.env.NEXT_PUBLIC_CHUMCHOO_SIGNUP === "enabled";
+  const needsNewPassword = mode === "signup" || (mode === "recovery" && Boolean(player));
 
   useEffect(() => {
     const { data: { subscription } } = database().auth.onAuthStateChange((event, session) => {
@@ -90,9 +136,20 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   function authenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || (mode === "signup" && !canRegister)) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
+    if (needsNewPassword) {
+      const issue = checkNewPassword(password, String(form.get("passwordConfirmation") ?? ""));
+      setPasswordIssue(issue);
+      if (issue) {
+        setStatus("");
+        const field = formElement.elements.namedItem(issue.field);
+        if (field instanceof HTMLInputElement) field.focus();
+        return;
+      }
+    }
     const callback = window.location.origin + "/compte";
     void action(async () => {
       const auth = database().auth;
@@ -100,6 +157,7 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
         : mode === "recovery" ? player ? await auth.updateUser({ password }) : await auth.resetPasswordForEmail(email, { redirectTo: callback })
         : await auth.signInWithPassword({ email, password });
       if (response.error) throw response.error;
+      setAuthFormVersion(version => version + 1);
       if (mode === "recovery" && player) setMode("login");
     }, mode === "signup" ? "Consulte ta boîte mail pour confirmer l’inscription."
       : mode === "recovery" ? player ? "Mot de passe mis à jour." : "Si le compte existe, un lien de réinitialisation a été envoyé."
@@ -124,17 +182,21 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   </section>;
   if (!player || mode === "recovery") return <section className="card">
     {mode !== "signup" && <h2>{mode === "recovery" ? "Réinitialiser mon mot de passe" : "Connexion Chumchoo"}</h2>}
-    <form onSubmit={authenticate} className="player-form">
+    <form key={mode + authFormVersion} onSubmit={authenticate} onInput={() => setPasswordIssue(undefined)} className="player-form player-auth-form">
       {!player && <label>Adresse e-mail<input name="email" type="email" autoComplete="email" required/></label>}
-      {(mode !== "recovery" || player) && <label>Mot de passe<input key={mode} name="password" type="password" required minLength={mode === "login" ? 1 : 8}
-        autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}
-      {mode === "signup" && <p className="hint">Choisis un mot de passe d’au moins 8 caractères. Tu recevras un lien pour confirmer ton adresse.</p>}
+      {(mode !== "recovery" || player) && <PasswordField name="password"
+        label={mode === "recovery" ? "Nouveau mot de passe" : "Mot de passe"} newPassword={needsNewPassword}
+        hint={needsNewPassword ? `Au moins ${minimumPasswordLength} caractères, dont une majuscule, une minuscule, un chiffre et un caractère spécial (comme !, ? ou #).` : undefined}
+        error={passwordIssue?.field === "password" ? passwordIssue.message : undefined}/>}
+      {needsNewPassword && <PasswordField name="passwordConfirmation" label="Confirmer le mot de passe" newPassword
+        error={passwordIssue?.field === "passwordConfirmation" ? passwordIssue.message : undefined}/>}
+      {mode === "signup" && <p className="hint">Tu recevras un lien pour confirmer ton adresse e-mail.</p>}
       <button className="button primary" disabled={busy}>{mode === "signup" ? "Créer mon compte" : mode === "recovery" ? "Valider" : "Me connecter"}</button>
     </form>
     <div className="actions">
       {mode === "login" && <Link className="button outline" href="/inscription">Créer un compte</Link>}
       {mode === "login" && <button type="button" className="text-button" onClick={() => { setMode("recovery"); setStatus(""); }}>Mot de passe oublié</button>}
-      {mode === "recovery" && <button type="button" className="text-button" onClick={() => { setMode("login"); setStatus(""); }}>Revenir à la connexion</button>}
+      {mode === "recovery" && <button type="button" className="text-button" onClick={() => { setMode("login"); setStatus(""); setPasswordIssue(undefined); }}>Revenir à la connexion</button>}
     </div>
     {status && <p role="status">{status}</p>}
   </section>;

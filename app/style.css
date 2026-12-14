@@ -486,6 +486,12 @@ body:has(.game-shell) .game-extra { display: none; }
 .player-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem; }
 .player-form label { display: grid; gap: .35rem; min-width: min(100%, 14rem); }
 .player-form input, .player-form select { min-width: 0; width: 100%; }
+.player-auth-form { display: grid; justify-items: start; max-width: 30rem; }
+.player-auth-form > label, .player-password { width: 100%; }
+.player-password-controls { display: flex; gap: .45rem; align-items: stretch; margin-top: .35rem; }
+.player-password-controls .player-password-toggle { flex: 0 0 auto; padding: .5rem .65rem; }
+.player-password .hint, .player-auth-form > .hint { margin: .35rem 0 0; }
+.player-password-error { margin: .35rem 0 0; color: #96263f; font-size: .9rem; }
 .player-connections > details { margin-top: .75rem; }
 
 .week-notice .recovery-choices { margin-block: .65rem; }
