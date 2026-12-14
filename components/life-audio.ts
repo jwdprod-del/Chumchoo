@@ -11,22 +11,32 @@ const tones = {
     [.31, .49, 84, .047], [.46, .42, 88, .028]],
 } as const;
 type Sound = keyof typeof tones;
+const soundtracks = { daily: "/audio/premier-soir.mp3", mystery: "/audio/contact-mystere.mp3" };
+type MusicTheme = keyof typeof soundtracks;
 const preferences = { music: true, effects: true };
 
 export function useLifeAudio(active: boolean) {
   const { value, ready, save } = useLocal("chumchoo-life-audio-v1", preferences);
   const music = useRef<HTMLAudioElement>(null);
+  const theme = useRef<MusicTheme>("daily");
+  const loadedTheme = useRef<MusicTheme>(null);
+  const positions = useRef({ daily: 0, mystery: 0 });
   const context = useRef<AudioContext>(null);
   const effect = useRef<GainNode>(null);
   const resumeOnVisible = useRef(false);
 
   function startMusic() {
     if (document.hidden) return;
-    if (!music.current) {
-      music.current = new Audio("/audio/premier-soir.mp3");
-      music.current.loop = true;
+    const track = music.current ?? (music.current = new Audio());
+    if (loadedTheme.current !== theme.current) {
+      if (loadedTheme.current) positions.current[loadedTheme.current] = track.currentTime;
+      track.pause();
+      loadedTheme.current = theme.current;
+      track.src = soundtracks[theme.current];
+      track.loop = true;
+      track.currentTime = positions.current[theme.current];
     }
-    if (music.current.paused) void music.current.play().catch(() => undefined);
+    if (track.paused) void track.play().catch(() => undefined);
   }
 
   useEffect(() => {
@@ -43,7 +53,7 @@ export function useLifeAudio(active: boolean) {
         effect.current = null;
       } else if (resumeOnVisible.current) {
         resumeOnVisible.current = false;
-        void track?.play().catch(() => undefined);
+        startMusic();
       }
     }
 
@@ -52,6 +62,7 @@ export function useLifeAudio(active: boolean) {
       document.removeEventListener("visibilitychange", handleVisibility);
       music.current?.pause();
       music.current = null;
+      loadedTheme.current = null;
       effect.current?.disconnect();
       effect.current = null;
       void context.current?.close().catch(() => undefined);
@@ -77,6 +88,10 @@ export function useLifeAudio(active: boolean) {
       if (!ready || (!active && !starting) || document.hidden) return;
       if (value.music) startMusic();
       if (value.effects) unlockEffects();
+    },
+    setMusicTheme(next: MusicTheme) {
+      theme.current = next;
+      if (ready && value.music) startMusic();
     },
     setMusic(enabled: boolean) {
       save({ ...value, music: enabled });

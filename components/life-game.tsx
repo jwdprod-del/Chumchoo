@@ -1,5 +1,5 @@
 "use client";
-import { MysteryBoard, SideJobPanel } from "./life-missions";
+import { MysteryBoard, MysteryPortrait, SideJobPanel } from "./life-missions";
 import { optimizeDebtBudget } from "../lib/life-debt-budget";
 import { takeDayJob } from "../lib/life-side-jobs";
 import { canPlayMystery, missionArtifactEffect, missionFor } from "../lib/life-mystery-missions";
@@ -134,12 +134,15 @@ export function LifeGame() {
   const panel = panels.at(-1);
   const replayStatement = panels.includes("statement");
   function openPanel(next: GameWindow) {
+    if (next === "mystery" && adult?.mystery?.active) audio.setMusicTheme("mystery");
     setPanels(current => current.at(-1) === next ? current : [...current, next]);
   }
   function closePanel() {
+    if (panel === "mystery") audio.setMusicTheme("daily");
     setPanels(current => current.at(-1) === panel ? current.slice(0, -1) : current);
   }
   function closeAllPanels() {
+    if (panel === "mystery") audio.setMusicTheme("daily");
     setPanels([]);
   }
   const adult = life && adultState(life);
@@ -690,7 +693,7 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => openPanel("hobbies")}><LifeArt sheet="outils" index={10} size="tile"/><span>Loisirs et abonnements</span></button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("sports")}><LifeArt sheet="outils" index={11} size="tile"/><span>Boutique sportive</span></button>}
         {dailyActions && adult.week > 0 && !adult.investigation && trip?.returns === undefined && <button className="button outline" onClick={() => openPanel("adventures")}><LifeArt sheet="outils" index={12} size="tile"/><span>Espace aventures</span></button>}
-        {dailyActions && canPlayMystery(adult) && <button className="button outline" onClick={() => openPanel("mystery")}><LifeArt sheet="outils" index={12} size="tile"/><span>{adult.mystery?.active ? "Reprendre la mission mystère" : "Missions du contact mystère"}</span></button>}
+        {dailyActions && canPlayMystery(adult) && <button className="button outline" onClick={() => openPanel("mystery")}><MysteryPortrait/><span>{adult.mystery?.active ? "Reprendre la mission mystère" : "Missions du contact mystère"}</span></button>}
         {mealAccess && <button className="button outline" onClick={() => openPanel("meals")}><LifeArt sheet="outils" index={13} size="tile"/><span>Courses et repas</span></button>}
         <Link className="button outline" href="/scenarios"><LifeArt sheet="outils" index={14} size="tile"/><span>Scénarios courts</span></Link>
         <Link className="button outline" href="/faq#mini-jeux"><LifeArt sheet="outils" index={15} size="tile"/><span>Aide sur le jeu et les mini-jeux</span></Link>
@@ -905,7 +908,10 @@ export function LifeGame() {
       }}
       onNight={() => { closeAllPanels(); commitChoice(2); }}
       onMystery={() => openPanel("mystery")}/>}
-    {panel === "mystery" && <MysteryBoard life={life} state={adult} onSave={save} onClose={closePanel} onReturn={closeAllPanels}/>}
+    {panel === "mystery" && <MysteryBoard life={life} state={adult} onSave={updated => {
+      if (!adult.mystery?.active && updated.adult?.mystery?.active) audio.setMusicTheme("mystery");
+      save(updated);
+    }} onClose={closePanel} onReturn={closeAllPanels}/>}
     {panel === "review" && <ExpenseReview life={life} onClose={closePanel} onSave={changed => {
       save(event?.id === "debt"
         ? { ...changed, adult: { ...adultState(changed), debtHandledWeek: adult.week } }

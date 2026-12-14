@@ -654,7 +654,12 @@ body:has(.game-shell) .game-extra { display: none; }
 .mystery-art { position: relative; overflow: hidden; aspect-ratio: 2 / 1; }
 .mystery-art > div { position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; aspect-ratio: 1; background: url("/images/pixel/missions.webp") no-repeat; background-size: 300% 200%; }
 .mystery-reader { max-width: 36rem; margin-inline: auto; }
-.mystery-reader .mystery-art { border-radius: .75rem; margin-bottom: .85rem; aspect-ratio: 12 / 5; }
+.mystery-chapter-art { aspect-ratio: 4 / 3; background-size: 200% 300%; background-repeat: no-repeat; background-color: #211a33; border-radius: .75rem; margin-bottom: .85rem; }
+.mystery-portrait { display: block; flex: none; width: 3.75rem; height: 3.75rem; border-radius: .65rem; }
+.side-job.side-job-contact { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.game-tools-grid .mystery-portrait { width: 2.75rem; height: 2.75rem; }
+.mystery-intro { display: flex; align-items: center; gap: .75rem; margin-block: 0 1rem; }
+.mystery-intro p { margin: 0; }
 .mystery-story { background: #302544; padding: 1rem; border-radius: .75rem; }
 .mystery-story h4 { font-size: 1.12rem; margin: 0 0 .6rem; }
 .mystery-story .button { white-space: normal; text-align: start; }

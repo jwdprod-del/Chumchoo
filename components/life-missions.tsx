@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import type { AdultLife } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
 import { nightShift, sideJobs } from "../lib/life-side-jobs";
@@ -10,6 +11,11 @@ import {
 import { GamePanel } from "./game-panel";
 
 const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
+export function MysteryPortrait() {
+  return <Image className="mystery-portrait" src="/images/pixel/mystery/contact.webp" width={80} height={80}
+    alt="" unoptimized/>;
+}
 
 export function SideJobPanel({ onClose, onDay, onNight, onMystery }: {
   onClose: () => void; onDay: (job: typeof sideJobs[number]) => void; onNight: () => void; onMystery: () => void;
@@ -27,9 +33,9 @@ export function SideJobPanel({ onClose, onDay, onNight, onMystery }: {
         <span>De 21 h à 5 h. Fait avancer la partie d’une semaine.</span>
         <small>Santé, sommeil et énergie à {nightShift.cap} au maximum · +{nightShift.stress} stress lié à la mission</small>
       </button>
-      <button type="button" className="button outline side-job" onClick={onMystery}>
-        <strong>Le contact mystère</strong>
-        <span>Choisis une aventure illustrée. Une mission réussie peut rapporter de l’argent et un artefact.</span>
+      <button type="button" className="button outline side-job side-job-contact" onClick={onMystery}>
+        <MysteryPortrait/>
+        <span><strong>Le contact mystère</strong><br/>Choisis une aventure illustrée. Une mission réussie peut rapporter de l’argent et un artefact.</span>
       </button>
     </div>
   </GamePanel>;
@@ -41,9 +47,17 @@ function MissionArt({ index }: { index: number }) {
   </div>;
 }
 
+function MissionScene({ mission, frame }: { mission: string; frame: number }) {
+  return <div className="mystery-chapter-art" aria-hidden="true" style={{
+    backgroundImage: `url("/images/pixel/mystery/${mission}.webp")`,
+    backgroundPosition: (frame % 2) * 100 + "% " + Math.floor(frame / 2) * 50 + "%",
+  }}/>;
+}
+
 export function MysteryBoard({ life, state, onSave, onClose, onReturn }: {
   life: Life; state: AdultLife; onSave: (life: Life) => void; onClose: () => void; onReturn: () => void;
 }) {
+  const chapterHeading = useRef<HTMLHeadingElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const [selected, setSelected] = useState<string>();
   const [result, setResult] = useState<{ id: string; won: boolean; abandoned: boolean }>();
@@ -55,6 +69,10 @@ export function MysteryBoard({ life, state, onSave, onClose, onReturn }: {
   const active = state.mystery?.active;
   const mission = missionFor(result?.id ?? active?.id ?? selected);
   const scene = active && mission?.chapters[active.chapter];
+  useEffect(() => {
+    chapterHeading.current?.focus();
+  }, [active?.chapter, result]);
+
   function answer(index: number) {
     const updated = answerMysteryMission(life, state, index, Date.now());
     if (updated === life || !active) return;
@@ -66,21 +84,23 @@ export function MysteryBoard({ life, state, onSave, onClose, onReturn }: {
 
   return <GamePanel title="Le contact mystère" onClose={onClose} gamebook>
     {mission ? <article className="mystery-reader">
-      <MissionArt index={mission.art}/>
       <p className="eyebrow">{mission.genre}</p>
       <h3>{mission.title}</h3>
       {result ? <section role="status" className="mystery-story">
-        <h4>{result.won ? "Mission réussie" : result.abandoned ? "Mission abandonnée" : "Mission échouée"}</h4>
+        <h4 ref={chapterHeading} tabIndex={-1}>{result.won ? "Mission réussie" : result.abandoned ? "Mission abandonnée" : "Mission échouée"}</h4>
+        {result.abandoned ? <MysteryPortrait/> : <MissionScene mission={mission.id} frame={result.won ? 3 : 4}/>}
         <p>{result.won ? mission.success : result.abandoned ? "Tu as interrompu la mission." : mission.failure}</p>
         <p>{result.won ? euros.format(mission.pay) + " crédités · " + mission.artifact + " · " + missionArtifactEffect(mission)
           : "Aucune récompense. Tu pourras retenter cette mission dans une heure."}</p>
         <button type="button" className="button primary" onClick={onReturn}>Revenir à ma vie</button>
       </section> : scene ? <section key={active.chapter} className="mystery-story">
-        <h4>{scene.title}</h4>
+        <h4 ref={chapterHeading} tabIndex={-1}>{scene.title}</h4>
+        <MissionScene mission={mission.id} frame={scene.art}/>
         <p>{scene.text}</p>
         <div className="side-job-list">{scene.choices.map((choice, index) => <button type="button" className="button outline" key={choice.label} onClick={() => answer(index)}>{choice.label}</button>)}</div>
         <button type="button" className="text-button" onClick={() => answer(-1)}>Abandonner la mission</button>
       </section> : <section className="mystery-story">
+        <MissionScene mission={mission.id} frame={5}/>
         <p>{mission.brief}</p>
         <p><strong>Objectif</strong> · {mission.goal}</p>
         <p>Récompense · {euros.format(mission.pay)} et un artefact</p>
@@ -91,7 +111,7 @@ export function MysteryBoard({ life, state, onSave, onClose, onReturn }: {
         </div>
       </section>}
     </article> : <>
-      <p>Un message anonyme. Six dossiers à ouvrir. À toi de choisir la suite.</p>
+      <div className="mystery-intro"><MysteryPortrait/><p>Un message anonyme. Six dossiers à ouvrir. À toi de choisir la suite.</p></div>
       <div className="mystery-catalog">
         {mysteryMissions.map(item => {
           const complete = state.mystery?.completed?.includes(item.id);
