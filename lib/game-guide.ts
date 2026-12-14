@@ -1,0 +1,107 @@
+export const gameGuide = [
+  {
+    id: "rythme", title: "Personnage, semaines et sauvegarde", openLabel: "Les commandes et le temps de jeu",
+    description: "Tu commences à 18 ans. À chaque décision importante, ton personnage avance d’une semaine.",
+    features: [
+      ["Profil", "Retrouve tes origines, ton âge, ton anniversaire, tes traits, ton signe, tes proches, ton travail et ton foyer. Les décors peuvent changer selon le pays. Tu peux couper la musique et les sons dans le profil."],
+      ["Calendrier", "Quatre semaines font un mois de jeu. Les durées de travail, de formation ou de relation se lisent en semaines, en mois ou en années selon leur longueur."],
+      ["Journal", "Relis tes décisions, leurs conséquences, tes messages et les souvenirs qui refont surface. La rétrospective réunit les moments marquants de ta vie."],
+      ["Avance rapide", "Traverse les semaines tranquilles. Le jeu s’arrête quand un choix important demande ton avis."],
+      ["Rejouer", "Tire un nouveau personnage ou repars avec les mêmes conditions pour comparer deux parcours. Ta partie se conserve dans le navigateur où tu joues."],
+    ],
+    tip: "Si tu hésites entre deux choix, garde ta première vie comme référence et rejoue avec le même départ.",
+  },
+  {
+    id: "budget", title: "Argent, courses et banque", openLabel: "Ce que le budget prend en compte",
+    description: "Le bilan du mois compare ce que ton personnage a gagné avec ce qu’il a réellement dépensé.",
+    features: [
+      ["Revenus", "Le jeu suit les salaires, les aides, le chômage, la participation du partenaire et la pension à la retraite selon ta situation."],
+      ["Charges du quotidien", "Le bilan rassemble le logement, les factures, les courses, le trajet, les loisirs, les soins, les enfants et les dépenses de ton animal. Des imprévus peuvent s’ajouter."],
+      ["Courses et repas", "Prévois tes repas et compare le coût du panier. Le choix de tes repas compte aussi pour tes besoins."],
+      ["Banque et épargne", "Choisis une banque, mets de l’argent de côté, compare les assurances et crédits, ou demande un prêt à un proche. Les intérêts, prélèvements, impôts simulés et mensualités pèsent sur ton solde."],
+      ["Découvert", "Un déficit prolongé déclenche des alertes et peut mettre ton logement en danger. Le jeu permet de revoir tes dépenses, de retirer de l’épargne ou de revendre des biens."],
+    ],
+    tip: "Dans Budget, ouvre « Réviser mes dépenses » dès que ton reste à vivre baisse. Tu peux comparer les forfaits sans avancer la semaine.",
+  },
+  {
+    id: "travail", title: "Métiers, études et compétences", openLabel: "Postuler, se former et évoluer",
+    description: "Garde ton poste, cherche un autre métier ou prépare une qualification en parallèle.",
+    features: [
+      ["Carrière", "Consulte les offres et les conditions du poste. Tu peux postuler et attendre la réponse ou te former avant de candidater. Le profil indique le poste actuel, sa date de début et l’ancienneté."],
+      ["Travail", "Les décisions au travail et l’assiduité font évoluer ta note. Des retards et manquements répétés peuvent entraîner un avertissement. De bons résultats peuvent ouvrir la voie à une promotion."],
+      ["Formation et entraînement", "Développe des compétences et conserve les qualifications obtenues. Certains métiers demandent un niveau, un permis ou le CACES."],
+      ["Transitions", "Le chômage, les petits boulots, les congés payés ou sans solde et le départ à la retraite modifient tes revenus et tes choix."],
+    ],
+    tip: "Avant de changer de poste, compare le salaire, la durée de formation et le coût du nouveau trajet.",
+  },
+  {
+    id: "logement", title: "Logement, trajets et équipement", openLabel: "Déménager, se déplacer et s’équiper",
+    description: "Le lieu où tu habites change le loyer, les trajets et le budget disponible.",
+    features: [
+      ["Logement", "Compare les locations et les annonces à l’achat. Tiens compte du loyer, du financement et de l’entretien. Tu peux revendre des biens et gérer des locations lorsque tu investis."],
+      ["Trajets", "Compare les moyens de transport disponibles et leur coût. Le jeu suit aussi le temps de trajet jusqu’au travail."],
+      ["Véhicules", "Selon ton budget et tes permis, compare un achat, un crédit ou un leasing. Le budget indique les mensualités restantes."],
+      ["Équipement", "La maison, la penderie et l’inventaire suivent tes achats. Tu peux réparer un téléphone en panne, acheter des meubles ou des vêtements et revendre certains objets."],
+    ],
+    tip: "Avant d’accepter une mensualité, ajoute-la mentalement à tes charges du mois et garde une marge pour les réparations.",
+  },
+  {
+    id: "relations", title: "Amis, famille, couple et animal", openLabel: "Rencontres, foyer et sorties",
+    description: "Les liens se construisent au fil des semaines. Tes rencontres et tes décisions peuvent changer la vie de ton personnage.",
+    features: [
+      ["Amis et famille", "Ouvre les fiches de tes proches, discute, propose une activité depuis le profil et retrouve les anniversaires. Les cadeaux, conversations et disputes peuvent faire évoluer un lien."],
+      ["Couple", "Les affinités et les choix ouvrent des histoires différentes. Tu peux te mettre en ménage, organiser un budget commun, te pacser, te marier ou traverser une séparation."],
+      ["Enfants", "Ton foyer peut accueillir jusqu’à cinq enfants. Choisis leur prénom, suis leurs activités et retrouve les frais, aides, modalités de garde ou pensions selon la situation."],
+      ["Animal", "Si l’occasion se présente, adopte un compagnon et donne-lui un nom. Prévois ses dépenses et ses soins. Le profil permet de gérer son placement si tu ne peux plus le garder."],
+      ["Joueurs connectés", "Un compte permet de relier un contact par code, de choisir de partager la fiche de ton personnage et de proposer une sortie. Le code est à usage unique et valable 48 heures."],
+    ],
+    tip: "Tu veux inviter quelqu’un ? Ouvre Profil, puis choisis « Proposer une activité » dans la rubrique de la personne concernée.",
+  },
+  {
+    id: "sante", title: "Santé, repos, loisirs et vacances", openLabel: "Prendre soin de ton personnage",
+    description: "Surveille les jauges en haut de l’écran. Une semaine trop chargée peut laisser des traces sur la suivante.",
+    features: [
+      ["Jauges", "La santé, le sommeil, l’énergie et le stress évoluent avec tes choix, tes habitudes et les imprévus. Clique sur une jauge pour trouver les actions disponibles."],
+      ["Loisirs et sport", "Pratique une activité, découvre les abonnements et équipe-toi si ton budget le permet. Les loisirs peuvent influencer ton rythme et tes rencontres."],
+      ["Voyages", "Compare les destinations, le prix et la durée. Regarde ton congé disponible pour savoir si une partie du séjour risque d’être sans solde."],
+      ["Accidents et périodes difficiles", "La maladie, les accidents, certaines habitudes et les événements de justice peuvent modifier tes options, tes revenus ou ton quotidien."],
+    ],
+    tip: "Quand l’énergie baisse ou que le stress monte, profite d’une semaine calme pour choisir une action de repos.",
+  },
+  {
+    id: "aventures", title: "Aventures, projets et contact mystère", openLabel: "Explorer les histoires et leurs conséquences",
+    description: "Certaines décisions ouvrent une enquête, une aventure ou un projet sur plusieurs semaines.",
+    features: [
+      ["Aventures", "L’Espace aventures propose des quêtes quand ta situation le permet. Tu peux partir avec des provisions ou tenter une expédition. Le budget courant est mis en pause pendant la quête et tes jauges évoluent à chaque étape."],
+      ["Contact mystère", "Lis les lettres et choisis comment avancer dans les missions proposées. Les artefacts gagnés restent visibles dans ton profil."],
+      ["Projets et conséquences", "Suis les étapes de ton projet dans Outils. Tes choix peuvent faire évoluer ton karma, tes relations et les événements qui se présentent ensuite."],
+    ],
+    tip: "Avant une expédition, vérifie tes jauges. Pour faire le point après un choix, ouvre le Journal ou « Conséquence du dernier choix ».",
+  },
+  {
+    id: "mini-jeux", title: "Mini-jeux de budget", openLabel: "Les trois scénarios et les astuces",
+    description: "Trois défis courts pour voir ce que tes décisions changent sur une enveloppe de départ.",
+    features: [
+      ["Mon premier studio", "Équipe ton logement en faisant des choix d’achat et garde de quoi couvrir la suite."],
+      ["La vie en colocation", "Décide comment partager les dépenses et gérer les imprévus à plusieurs."],
+      ["Prévoir un budget pour mon animal", "Prépare son arrivée, ses soins et les dépenses du quotidien."],
+      ["Bilan", "Chaque décision modifie ton solde. À la fin, retrouve les effets de tes choix et essaie une autre façon de jouer."],
+    ],
+    tip: "Garde une petite réserve jusqu’au dernier choix. L’option la moins chère aujourd’hui peut coûter plus cher plus tard.",
+    link: "/scenarios",
+  },
+] as const;
+
+export const gameUpdates = [
+  {
+    date: "2026-12-14",
+    label: "14 décembre 2026",
+    title: "Parcours professionnel, décors et activités",
+    changes: [
+      "La date de début et l’ancienneté du poste sont visibles dans le profil et le centre des métiers.",
+      "Les décors en pixel art s’adaptent au pays de ton personnage.",
+      "Les propositions d’activités se retrouvent dans le profil et sur les fiches des proches.",
+      "Le contact mystère a de nouvelles illustrations et un thème musical en 8 bits.",
+    ],
+  },
+] as const;

@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Life } from "../lib/life-game";
 import { originLabel } from "../lib/life-origin";
@@ -30,12 +31,12 @@ function sharedProfile(player: string, life: Life): Profile {
   };
 }
 
-export function PlayerConnections({ life, played, onPlay }: {
-  life?: Life; played?: string[]; onPlay?: (id: string, guest: string, outing: string) => void;
+export function PlayerConnections({ life, played, onPlay, signupPage = false }: {
+  life?: Life; played?: string[]; onPlay?: (id: string, guest: string, outing: string) => void; signupPage?: boolean;
 }) {
   const [player, setPlayer] = useState<string>();
   const [ready, setReady] = useState(false);
-  const [mode, setMode] = useState<"login" | "signup" | "recovery">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "recovery">(signupPage ? "signup" : "login");
   const [data, setData] = useState<AccountData>({ links: [], profiles: [], proposals: [] });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,14 +55,14 @@ export function PlayerConnections({ life, played, onPlay }: {
   }, []);
 
   useEffect(() => {
-    if (!player) return;
+    if (!player || signupPage) return;
     let active = true;
     const update = () => readAccount().then(next => { if (active) setData(next); })
       .catch(() => { if (active) setStatus("Les contacts sont momentanément indisponibles."); });
     void update();
     const timer = window.setInterval(update, 20000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [player]);
+  }, [player, signupPage]);
 
   async function readAccount() {
     const db = database();
@@ -88,6 +89,7 @@ export function PlayerConnections({ life, played, onPlay }: {
 
   function authenticate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || (mode === "signup" && !canRegister)) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
@@ -112,19 +114,27 @@ export function PlayerConnections({ life, played, onPlay }: {
   }
 
   if (!ready) return <p role="status">Chargement du compte…</p>;
+  if (signupPage && player && mode !== "recovery") return <section className="card">
+    <p>Tu es déjà connecté à Chumchoo.</p>
+    <Link className="button primary" href="/compte">Ouvrir mon espace</Link>
+  </section>;
+  if (mode === "signup" && !canRegister) return <section className="card">
+    <p>Les inscriptions ouvrent bientôt. Tu peux déjà jouer gratuitement.</p>
+    <Link className="button primary" href="/jeu-de-vie">Jouer une autre vie</Link>
+  </section>;
   if (!player || mode === "recovery") return <section className="card">
-    <h3>{mode === "signup" ? "Créer un compte gratuit" : mode === "recovery" ? "Réinitialiser mon mot de passe" : "Connexion Chumchoo"}</h3>
-    {!canRegister && !player && <p>L’ouverture des inscriptions est en préparation. Tu peux jouer sans compte.</p>}
+    {mode !== "signup" && <h2>{mode === "recovery" ? "Réinitialiser mon mot de passe" : "Connexion Chumchoo"}</h2>}
     <form onSubmit={authenticate} className="player-form">
       {!player && <label>Adresse e-mail<input name="email" type="email" autoComplete="email" required/></label>}
       {(mode !== "recovery" || player) && <label>Mot de passe<input key={mode} name="password" type="password" required minLength={mode === "login" ? 1 : 8}
         autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}
+      {mode === "signup" && <p className="hint">Choisis un mot de passe d’au moins 8 caractères. Tu recevras un lien pour confirmer ton adresse.</p>}
       <button className="button primary" disabled={busy}>{mode === "signup" ? "Créer mon compte" : mode === "recovery" ? "Valider" : "Me connecter"}</button>
     </form>
     <div className="actions">
-      {canRegister && mode === "login" && <button className="text-button" onClick={() => { setMode("signup"); setStatus(""); }}>Créer un compte</button>}
-      {canRegister && mode === "login" && <button className="text-button" onClick={() => { setMode("recovery"); setStatus(""); }}>Mot de passe oublié</button>}
-      {mode !== "login" && <button className="text-button" onClick={() => { setMode("login"); setStatus(""); }}>Revenir à la connexion</button>}
+      {mode === "login" && <Link className="button outline" href="/inscription">Créer un compte</Link>}
+      {mode === "login" && <button type="button" className="text-button" onClick={() => { setMode("recovery"); setStatus(""); }}>Mot de passe oublié</button>}
+      {mode === "recovery" && <button type="button" className="text-button" onClick={() => { setMode("login"); setStatus(""); }}>Revenir à la connexion</button>}
     </div>
     {status && <p role="status">{status}</p>}
   </section>;

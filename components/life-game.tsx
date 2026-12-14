@@ -708,7 +708,7 @@ export function LifeGame() {
         {dailyActions && canPlayMystery(adult) && <button className="button outline" onClick={() => openPanel("mystery")}><MysteryPortrait/><span>{adult.mystery?.active ? "Reprendre la mission mystère" : "Missions du contact mystère"}</span></button>}
         {mealAccess && <button className="button outline" onClick={() => openPanel("meals")}><LifeArt sheet="outils" index={13} size="tile"/><span>Courses et repas</span></button>}
         <Link className="button outline" href="/scenarios"><LifeArt sheet="outils" index={14} size="tile"/><span>Scénarios courts</span></Link>
-        <Link className="button outline" href="/faq#mini-jeux"><LifeArt sheet="outils" index={15} size="tile"/><span>Aide sur le jeu et les mini-jeux</span></Link>
+        <Link className="button outline" href="/guide-du-jeu"><LifeArt sheet="outils" index={15} size="tile"/><span>Guide du jeu et des mini-jeux</span></Link>
       </div>
       {(event || life.project) && <LifeProject life={life}
         onChoose={dailyActions && (life.project?.abroadStarted === undefined || life.project.reached.includes(2)) ? kind => save(chooseProject(life, kind)) : undefined}

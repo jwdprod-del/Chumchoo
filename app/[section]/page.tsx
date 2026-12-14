@@ -34,11 +34,11 @@ const sections: Record<string, Section> = {
       <h2>Jouer une autre vie, de semaine en semaine</h2>
       <p>Crée un personnage dès 18 ans et accompagne-le au fil de sa vie. Choisis son logement, ses métiers et ses relations. Entre deux décisions, gère les courses, les factures et les imprévus, puis découvre ce que tes choix changent au mois suivant.</p>
       <p>Chumchoo se joue directement sur navigateur, en français et sans inscription. Garde ton personnage sur le même appareil ou tire une nouvelle vie et explore d’autres aventures.</p>
-      {links([["Découvrir Chumchoo si tu aimes les jeux comme BitLife", "/jeux-comme-bitlife"], ["Essayer les mini-jeux", "/scenarios"], ["Questions fréquentes", "/faq"]])}
+      {links([["Consulter le guide du jeu", "/guide-du-jeu"], ["Découvrir Chumchoo si tu aimes les jeux comme BitLife", "/jeux-comme-bitlife"], ["Essayer les mini-jeux", "/scenarios"], ["Questions fréquentes", "/faq"]])}
     </section>
   </>, index: true },
   scenarios: { title: "Mini-jeux de budget gratuits et scénarios de vie", description: "Joue à trois mini-jeux de budget en français. Équipe un studio, partage des dépenses en colocation ou prévois les frais d’un animal de compagnie.", content: <>
-    <Scenarios/><SiteFaq topic="mini-jeux"/>{links([["Jouer au jeu de vie complet", "/jeu-de-vie"], ["Voir toute la FAQ", "/faq"]])}
+    <Scenarios/><SiteFaq topic="mini-jeux"/>{links([["Jouer au jeu de vie complet", "/jeu-de-vie"], ["Guide des mini-jeux", "/guide-du-jeu#mini-jeux"], ["Voir toute la FAQ", "/faq"]])}
   </>, index: true },
   quotidien: { title: "Organiser ses courses, factures et tâches", description: "Planifie tes courses, tes factures et les tâches de la semaine dans une liste à cocher.", content: <Tasks/>, index: true },
   quiz: { title: "Quiz du premier budget et du premier appartement", description: "Trois questions corrigées sur le premier logement. Teste tes réflexes sur le dépôt de garantie, les imprévus et le solde de fin de mois.", content: <><Quiz/>{links([["Essayer les mini-jeux de budget", "/scenarios"], ["Calculer mon budget", "/budget"]])}</>, index: true },

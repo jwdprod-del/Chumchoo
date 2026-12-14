@@ -9,7 +9,7 @@ const config: NextConfig = {
       { source: "/index.html", destination: "/budget", permanent: true },
       { source: "/:legacy(abonnement|commande|mon-abonnement)", destination: "/gratuit", permanent: true },
       { source: "/cgv", destination: "/conditions-utilisation", permanent: true },
-      { source: "/:legacy(inscription|connexion|mot-de-passe-oublie)", destination: "/compte", permanent: false },
+      { source: "/:legacy(connexion|mot-de-passe-oublie)", destination: "/compte", permanent: false },
     ];
   },
 };

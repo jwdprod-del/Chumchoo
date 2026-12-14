@@ -667,3 +667,26 @@ body:has(.game-shell) .game-extra { display: none; }
 @media (max-width: 640px) {
   .game-panel.game-panel-gamebook { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
 }
+
+.game-guide-index ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  padding: 0;
+  list-style: none;
+  margin: 0 0 1.5rem;
+}
+.game-guide-index a {
+  display: inline-block;
+  padding: .5rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  font-weight: 650;
+}
+.game-guide-topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.game-guide-topic, #nouveautes { scroll-margin-block-start: 5rem; }
+.game-guide-topic details { border-top: 1px solid var(--line); padding-top: .75rem; }
+.game-guide-topic summary { cursor: pointer; font-weight: 750; }
+.game-guide-topic li + li { margin-top: .55rem; }
+.game-guide-tip { padding: .75rem 1rem; border-radius: .75rem; background: #e7f2e8; }
