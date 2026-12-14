@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AdultLife } from "../lib/life-adult";
 import type { Life } from "../lib/life-game";
-import { outingFitsGuest, outingGuests, type OutingContact, type OutingTarget } from "../lib/life-planned-outing";
+import { canPlanOuting, outingFitsGuest, outingGuests, type OutingContact, type OutingTarget } from "../lib/life-planned-outing";
 import { outingImpact, plannedOutings } from "../lib/life-outings";
 import { impactText } from "../lib/life-weekly-choice";
 import { GamePanel } from "./game-panel";
@@ -21,8 +21,11 @@ export function OutingCatalog({ life, state, target, onPlan, onClose }: {
   const guest = guests.find(item => String(item.id) === picked);
   const filtered = plannedOutings.filter(item => outingFitsGuest(item.id, guest) && normalize(item.title).includes(normalize(query)));
   const pages = Math.ceil(filtered.length / pageSize);
+  const available = canPlanOuting(state);
   return <GamePanel title="Catalogue d’activités" onClose={onClose}>
     <p>{guest ? "Activité proposée à " + guest.name + "." : "Sortie en solo."} Tu paies le prix affiché si tu fais la sortie.</p>
+    {!available && <p role="status" className="hint">{state.outing ? "Une activité est déjà prévue. Termine-la ou annule-la avant d’en proposer une autre."
+      : "Tu pourras proposer une nouvelle activité après les deux semaines qui suivent la dernière sortie."}</p>}
     {!guests.length && target.group !== "solo" && <p className="hint">Personne n’est disponible dans cette rubrique. Tu peux choisir une activité en solo.</p>}
     <div className="outing-filters">
       {guests.length > 0 && <label>Avec qui ?
@@ -37,7 +40,7 @@ export function OutingCatalog({ life, state, target, onPlan, onClose }: {
     </div>
     <div className="game-choices">
       {filtered.slice(page * pageSize, (page + 1) * pageSize).map(item => <button key={item.id} type="button" className="button outline"
-        onClick={() => onPlan(guest?.id, item.id)}>
+        disabled={!available} onClick={() => onPlan(guest?.id, item.id)}>
         <span><strong>{item.title}</strong>
           <small className="game-choice-hint">{impactText(outingImpact(item))}{guest && (guest.type === "Rendez-vous" ? " · +1 rendez-vous si l’invitation est acceptée" : guest.type === "Enfant" ? " · +4 entourage" : guest.group === "family" ? " · +8 au lien familial si la sortie a lieu" : " · +8 au lien avec " + guest.name + " si la sortie a lieu")}</small>
         </span>

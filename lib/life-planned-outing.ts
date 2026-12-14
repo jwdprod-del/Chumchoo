@@ -54,10 +54,13 @@ export function outingReminder({ life, state, draw }: AdultContext) {
     guest.type !== "Enfant" && state.week - Math.max(guest.since, state.lastOutings?.[guest.id] ?? 0) >= 12);
   const guest = guests[Math.floor(draw(47031) * guests.length)];
   if (!guest) return;
-  return event("outing-reminder", guest.name + " aimerait que tu proposes quelque chose",
-    "« Ça fait un moment que tu n’as rien organisé pour nous. On pourrait prévoir un truc ensemble ? » te glisse " + guest.name + ".",
-    decide("En parler et remettre l’idée à plus tard", "Tu écoutes " + guest.name + " et vous en reparlerez."),
-    decide("Laisser passer la remarque", "La conversation s’arrête là.", { ties: -2 }));
+  return {
+    ...event("outing-reminder", guest.name + " aimerait que tu proposes quelque chose",
+      "« Ça fait un moment que tu n’as rien organisé pour nous. On pourrait prévoir un truc ensemble ? » te glisse " + guest.name + ".",
+      decide("En parler et remettre l’idée à plus tard", "Tu écoutes " + guest.name + " et vous en reparlerez."),
+      decide("Laisser passer la remarque", "La conversation s’arrête là.", { ties: -2 })),
+    outingTarget: { group: guest.group, contact: guest.id },
+  };
 }
 
 export function canPlanOuting(state: AdultLife) {

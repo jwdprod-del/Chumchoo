@@ -11,7 +11,7 @@ const tones = {
     [.31, .49, 84, .047], [.46, .42, 88, .028]],
 } as const;
 type Sound = keyof typeof tones;
-const soundtracks = { daily: "/audio/premier-soir.mp3", mystery: "/audio/contact-mystere.mp3" };
+const soundtracks = { daily: "/audio/premier-soir.mp3", mystery: "/audio/contact-mystere.mp3?v=2" };
 type MusicTheme = keyof typeof soundtracks;
 const preferences = { music: true, effects: true };
 

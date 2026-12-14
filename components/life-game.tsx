@@ -219,6 +219,7 @@ export function LifeGame() {
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && gossipOption === undefined && letterOption === undefined && lotteryOption === undefined && !nameDialog;
   const outingAvailable = Boolean(dailyActions && canPlanOuting(adult));
+  const reminderTarget = event?.outingTarget;
   const showOutings = (target: OutingTarget) => { setOutingTarget(target); openPanel("outings"); };
   const meetPerson = (person: Person) => {
     const social = rememberContact(adult.social, person, adult.week, event?.id.includes("work") ? "work" : "outing");
@@ -396,6 +397,8 @@ export function LifeGame() {
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}
             onMeet={dailyActions && !isFamilyContact(life, event.person) && !approachBond(socialState(adult.social), event.person.seed)
               && !adult.social?.pendingApproach ? () => meetPerson(event.person!) : undefined}/>}
+          {outingAvailable && reminderTarget && <button className="button primary game-market-link" type="button" aria-haspopup="dialog"
+            onClick={() => showOutings(reminderTarget)}>Proposer une activité ensemble</button>}
           {event.id === commuteEventId && <button className="button primary" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <div className="actions">
             {!retired && adult.work.status === "working" && <button className="button outline game-market-link" onClick={() => openPanel("commute")}>Comparer les trajets</button>}
@@ -690,6 +693,8 @@ export function LifeGame() {
         {dailyActions && <button className="button outline" onClick={() => openPanel("phones")}><LifeArt sheet="outils" index={7} size="tile"/><span>Téléphones et réparations</span></button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("furniture")}><LifeArt sheet="outils" index={8} size="tile"/><span>Magasin de la maison</span></button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("clothing")}><LifeArt sheet="outils" index={9} size="tile"/><span>Boutique de vêtements</span></button>}
+        {dailyActions && <button type="button" className="button outline" aria-haspopup="dialog"
+          onClick={() => showOutings({ group: "all" })}><LifeArt sheet="loisirs" index={2} size="tile"/><span>Proposer une activité</span></button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("hobbies")}><LifeArt sheet="outils" index={10} size="tile"/><span>Loisirs et abonnements</span></button>}
         {dailyActions && <button className="button outline" onClick={() => openPanel("sports")}><LifeArt sheet="outils" index={11} size="tile"/><span>Boutique sportive</span></button>}
         {dailyActions && adult.week > 0 && !adult.investigation && trip?.returns === undefined && <button className="button outline" onClick={() => openPanel("adventures")}><LifeArt sheet="outils" index={12} size="tile"/><span>Espace aventures</span></button>}
