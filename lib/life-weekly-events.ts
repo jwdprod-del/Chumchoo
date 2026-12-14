@@ -2,7 +2,7 @@ import { localOuting } from "./life-everyday-variants";
 import { workEvent } from "./life-work-performance";
 import { weeksPerYear } from "./life-calendar";
 import { hash } from "./life-social";
-import { plannedOutingEvent } from "./life-planned-outing";
+import { outingReminder, plannedOutingEvent } from "./life-planned-outing";
 import { expenseIncident } from "./life-expense-incidents";
 import { echoOpening } from "./life-echoes";
 import { npcProjectOpening } from "./life-npc-projects";
@@ -308,6 +308,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const surprisePet = !pet && week > 10 && !recent.some(id => id.startsWith("fantasy-pet-")) && draw(13139) < .024
     ? fantasyPetGift(context, draw(13143) < .5 ? "coquille" : "braisillon") : undefined;
   if (surprisePet) return surprisePet;
+  const reminder = outingReminder(context);
+  if (reminder) return reminder;
   const rotation = [
     longEvent(context),
     echoOpening(context) ?? npcProjectOpening(context) ?? improvisedEvent(context),

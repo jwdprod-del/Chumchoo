@@ -1,3 +1,4 @@
+import type { OutingContact } from "./life-planned-outing";
 import { isFamilyContact, rememberContact } from "./life-social-contacts";
 import { householdShare, simulatedHouseholdTax } from "./life-household-budget";
 import { advanceWorkRecord, type WorkRecord } from "./life-work-performance";
@@ -58,7 +59,8 @@ export type AdultLife = {
   leaveThisMonth?: { paid: number; unpaid: number; deduction: number };
   yogaUntil?: number;
   commuteAbsences?: number;
-  outing?: { contact?: number; outing: string } | { sharedId: string; guest: string; outing: string };
+  outing?: { contact?: OutingContact; outing: string } | { sharedId: string; guest: string; outing: string };
+  lastOutings?: Partial<Record<OutingContact, number>>;
   playedOutings?: string[];
   opening: number;
   spend: Entry[];
@@ -333,6 +335,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     health: effect?.health ?? state.health, ended: effect?.ended ?? (collapsed ? "life" : undefined),
     ending: effect?.ending ?? (collapsed ? "Épuisement après une longue période sans récupération" : undefined),
     justice: effect?.justice ?? state.justice,
+    lastOutings: effect?.outingWith === undefined ? state.lastOutings : { ...state.lastOutings, [effect.outingWith]: state.week },
     outing: effect?.outing === null ? undefined : effect?.outing ?? state.outing,
     petMemorial: deceasedPet && petName ? { name: petName, week: state.week + 1, kind: deceasedPet.kind, oldAge: Boolean(oldPet) } : state.petMemorial,
     ...birthday?.patch,

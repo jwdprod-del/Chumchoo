@@ -1,3 +1,4 @@
+import { familyOutingId, type OutingContact } from "../lib/life-planned-outing";
 import { NpcCard } from "./npc-card";
 import { parentAge, parentBirthday } from "../lib/life-relatives";
 import { childhoodPlacement, familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
@@ -6,12 +7,13 @@ import type { Life } from "../lib/life-game";
 import { LifeFamilyPhoto, ParentPortrait } from "./life-family-photo";
 
 
-export function LifeFamily({ life, week }: { life: Life; week: number }) {
+export function LifeFamily({ life, week, onOuting }: { life: Life; week: number; onOuting?: (contact?: OutingContact) => void }) {
   const family = familyFor(life);
   const startingParents = life.opening ? familyFor({ ...life, ...life.opening }).background.parents : family.background.parents;
   const { situation, parents, siblings } = family.background;
   return <section className="game-family-panel" aria-labelledby="origin-family-title">
     <h3 id="origin-family-title">Famille d’origine</h3>
+    {onOuting && (siblings.length > 0 || parents.some(parent => !parent.deceased && !parent.incarcerated)) && <button type="button" className="button outline game-market-link" onClick={() => onOuting()}>Proposer une activité en famille</button>}
     <p className="hint">{familySituations[situation]}{childhoodPlacement(startingParents) && " · Placement pendant l’enfance"}</p>
     <ul className="origin-parents">
       {parents.map(parent => {
@@ -28,6 +30,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
             {parent.incarcerated && !parent.deceased && <p>En prison · date de sortie inconnue</p>}
             {!parent.deceased && parent.releasedWeek !== undefined && <p>Sortie de prison · à nouveau joignable</p>}
             <p>{familyLabels[parent.means]}</p>
+            {onOuting && !parent.deceased && !parent.incarcerated && <button type="button" className="button outline" onClick={() => onOuting(familyOutingId("parent", parent.portrait))}>Proposer une activité à {parent.name}</button>}
           </NpcCard>
         </li>;
       })}
@@ -43,6 +46,7 @@ export function LifeFamily({ life, week }: { life: Life; week: number }) {
             <p>Anniversaire · {birthdayLabel(sibling.birthDate)}</p>
             {sibling.married && <p>{sister ? "Mariée" : "Marié"}</p>}
             <p>{age >= 18 ? sibling.occupation : sister ? "Étudiante" : "Étudiant"}</p>
+            {onOuting && <button type="button" className="button outline" onClick={() => onOuting(familyOutingId("sibling", sibling.portrait))}>Proposer une activité à {sibling.name}</button>}
           </NpcCard>
         </li>;
       })}

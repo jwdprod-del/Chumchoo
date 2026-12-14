@@ -7,7 +7,7 @@ import { BankMessage, BankPortrait, ChooseBank } from "./life-bank-account";
 import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
-import { canPlanOuting, planOuting, planSharedOuting } from "../lib/life-planned-outing";
+import { canPlanOuting, planOuting, planSharedOuting, type OutingTarget } from "../lib/life-planned-outing";
 import { GiftChoices, GiftImage, GiftRecipientCard } from "./life-gifts";
 import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
@@ -125,7 +125,7 @@ export function LifeGame() {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
-  const [outingGuest, setOutingGuest] = useState<number>();
+  const [outingTarget, setOutingTarget] = useState<OutingTarget>({ group: "solo" });
   const [panels, setPanels] = useState<GameWindow[]>([]);
   const panel = panels.at(-1);
   const replayStatement = panels.includes("statement");
@@ -212,7 +212,7 @@ export function LifeGame() {
   const noticesReady = !coupleCelebration && !arrival && !tourActive && !unreadStatement && !replayStatement && !lottery && !panel
     && gossipOption === undefined && letterOption === undefined && lotteryOption === undefined && !nameDialog;
   const outingAvailable = Boolean(dailyActions && canPlanOuting(adult));
-  const showOutings = (seed?: number) => { setOutingGuest(seed); openPanel("outings"); };
+  const showOutings = (target: OutingTarget) => { setOutingTarget(target); openPanel("outings"); };
   const meetPerson = (person: Person) => {
     const social = rememberContact(adult.social, person, adult.week, event?.id.includes("work") ? "work" : "outing");
     const introduced = { ...life, adult: { ...adult, social } };
@@ -372,7 +372,7 @@ export function LifeGame() {
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}
             onMeet={dailyActions && !isFamilyContact(life, event.person) && !approachBond(socialState(adult.social), event.person.seed)
               && !adult.social?.pendingApproach ? () => meetPerson(event.person!) : undefined}/>}
-          {outingAvailable && <button type="button" className="button outline game-market-link" onClick={() => showOutings()}>Organiser une activité</button>}
+          {outingAvailable && event.outingTarget && <button type="button" className="button primary game-market-link" onClick={() => showOutings(event.outingTarget!)}>Organiser une activité ensemble</button>}
           {event.id === commuteEventId && <button className="button primary" onClick={() => openPanel("commute")}>Choisir mon trajet</button>}
           {event.id === "transport-plan" && <div className="actions">
             {!retired && adult.work.status === "working" && <button className="button outline game-market-link" onClick={() => openPanel("commute")}>Comparer les trajets</button>}
@@ -474,7 +474,7 @@ export function LifeGame() {
         <summary>Mon histoire avant 18 ans</summary>
         {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       </details>}
-      <LifeFamily life={life} week={adult.week}/>
+      <LifeFamily life={life} week={adult.week} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
       <div className="game-meter">
         <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
         <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
@@ -522,7 +522,7 @@ export function LifeGame() {
             save(next);
             closeAllPanels();
           } : undefined}/>
-      {outingAvailable && <button type="button" className="button outline" onClick={() => showOutings()}>Organiser une activité</button>}
+      {outingAvailable && <section className="card"><h3>Activités en solo</h3><button type="button" className="button outline" onClick={() => showOutings({ group: "solo" })}>Organiser une activité en solo</button></section>}
       <section className="profile-restart" aria-label="Recommencer ou rejouer">
         <h3>Recommencer ou rejouer</h3>
         <button type="button" className="button primary" disabled={pending} onClick={newGame}>
@@ -552,7 +552,7 @@ export function LifeGame() {
       closePanel();
       choose(index);
     }} onClose={closePanel} disabled={pending}/>}
-    {panel === "outings" && <OutingCatalog state={adult} preferred={outingGuest} onClose={closePanel} onPlan={(guest, outing) => {
+    {panel === "outings" && <OutingCatalog life={life} state={adult} target={outingTarget} onClose={closePanel} onPlan={(guest, outing) => {
       const next = planOuting(life, adult, guest, outing);
       if (next !== life) { save(next); closeAllPanels(); setBudgetMessage("Activité proposée. Ta décision de sortie apparaîtra au fil des semaines."); }
     }}/>}
