@@ -27,13 +27,14 @@ export async function readPlayerLife(player: string, slot: number): Promise<Life
   return data.snapshot as Life;
 }
 
-export function PlayerSaveSlots({ player, life, onResume }: {
-  player: string; life?: Life; onResume?: (slot: number) => Promise<void>;
+export function PlayerSaveSlots({ player, life, onResume, onSaved, saveOnly = false }: {
+  player: string; life?: Life; onResume?: (slot: number) => Promise<void>; onSaved?: (life: Life) => void; saveOnly?: boolean;
 }) {
   const [slots, setSlots] = useState<SaveSlot[]>();
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const mounted = useRef(false);
 
   async function getSlots() {
     const { data, error } = await playerDatabase().from(table).select(fields).eq("player", player).order("slot");
@@ -43,10 +44,11 @@ export function PlayerSaveSlots({ player, life, onResume }: {
 
   useEffect(() => {
     let active = true;
+    mounted.current = true;
     void getSlots().then(next => { if (active) setSlots(next); }).catch(() => {
       if (active) setStatus("Impossible de charger les sauvegardes pour le moment.");
     });
-    return () => { active = false; };
+    return () => { active = false; mounted.current = false; };
   }, [player]);
 
   async function run(task: () => Promise<void>, errorMessage: string) {
@@ -74,13 +76,14 @@ export function PlayerSaveSlots({ player, life, onResume }: {
       if (error || !data) throw error;
       setSlots(current => [...(current ?? []).filter(item => item.slot !== slot), data as SaveSlot]);
       setStatus("Partie de " + life.name + " enregistrée dans l’emplacement " + slot + ".");
+      if (mounted.current) onSaved?.(life);
     }, "Impossible d’enregistrer la partie. Ton emplacement n’a pas pu être mis à jour.");
   }
 
   return <section className="card player-save-library">
     <div className="player-save-heading">
       <div><h2>Sauvegardes</h2><p>{slots ? slots.length + " / 10 emplacements utilisés" : "10 emplacements par compte"}</p></div>
-      {!onResume && <Link className="button primary" href="/jeu-de-vie?nouvelle=1">Nouvelle partie</Link>}
+      {!onResume && !saveOnly && <Link className="button primary" href="/jeu-de-vie?nouvelle=1">Nouvelle partie</Link>}
     </div>
     {life && <p>Choisis un emplacement pour sauvegarder ta partie de <strong>{life.name}</strong>.</p>}
     {status && <p role="status">{status}</p>}
@@ -101,7 +104,7 @@ export function PlayerSaveSlots({ player, life, onResume }: {
             </div>
           </div>
           <div className="actions">
-            {saved && (onResume ? <button className="button outline" type="button" disabled={busy}
+            {saved && !saveOnly && (onResume ? <button className="button outline" type="button" disabled={busy}
               aria-label={"Reprendre " + saved.character_name + ", emplacement " + slot}
               onClick={() => void run(() => onResume(slot), "Impossible de reprendre cette sauvegarde.")}>Reprendre</button>
               : <Link className="button outline" aria-label={"Reprendre " + saved.character_name + ", emplacement " + slot}

@@ -14,13 +14,16 @@ export function useLocal<T>(key: string, initial: T) {
     }
     setReady(true);
   }, [key]);
-  function save(next: T) {
-    setValue(next);
+  function save(next: T, requireStorage = false) {
     try {
       localStorage.setItem(key, JSON.stringify(next));
+      setValue(next);
       setError(false);
+      return true;
     } catch {
+      if (!requireStorage) setValue(next);
       setError(true);
+      return false;
     }
   }
   return { value, save, ready, error };

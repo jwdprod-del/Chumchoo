@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { MysteryBoard, MysteryPortrait, SideJobPanel } from "./life-missions";
 import { optimizeDebtBudget } from "../lib/life-debt-budget";
 import { takeDayJob } from "../lib/life-side-jobs";
@@ -104,7 +105,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -113,6 +114,9 @@ export function LifeGame() {
 }
 
 function LifeGameSession({ player }: { player?: string }) {
+  const router = useRouter();
+  const quitCheckpoint = useRef<Life | null | undefined>(undefined);
+  const [quitError, setQuitError] = useState("");
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(player ? keys.life + ":" + player : keys.life, null);
   const guest = useLocal<Life | null>(keys.life, null);
   const [creating, setCreating] = useState(false);
@@ -206,6 +210,7 @@ function LifeGameSession({ player }: { player?: string }) {
   }
 
   function resumeLife(restored: Life) {
+    quitCheckpoint.current = restored;
     focusTurn.current = true;
     setBudgetMessage("");
     setSaveMessage("");
@@ -227,6 +232,7 @@ function LifeGameSession({ player }: { player?: string }) {
   useEffect(() => {
     if (!ready || handledGameLink.current) return;
     handledGameLink.current = true;
+    quitCheckpoint.current = savedLife;
     const url = new URL(window.location.href);
     const slot = Number(url.searchParams.get("slot"));
     const fresh = url.searchParams.get("nouvelle") === "1";
@@ -429,7 +435,8 @@ function LifeGameSession({ player }: { player?: string }) {
           </button>
           <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => openPanel("karma")}/></span>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
-          <Link id="game-tour-quit" className="button outline" href="/" aria-label="Quitter le jeu et revenir à l’accueil">Quitter</Link>
+          <button type="button" id="game-tour-quit" className="button outline" aria-haspopup="dialog"
+            onClick={() => { setQuitError(""); openPanel("quit"); }}>Quitter</button>
         </header>
         <LifeTimeline age={life.age} needs={needs} stress={adult.stress} onNeeds={action => { setFocusCare(action); openPanel("needs"); }}/>
       </div>
@@ -550,8 +557,27 @@ function LifeGameSession({ player }: { player?: string }) {
     </nav>
     {creator}
     {saveMessage && <p className="game-feedback card" role="status">{saveMessage} <Link href="/compte">Ouvrir Mon espace</Link></p>}
+    {panel === "quit" && <GamePanel title="Quitter la partie ?" onClose={closePanel}>
+      <p>En quittant sans sauvegarder, tu retrouveras ta partie telle qu’elle était à son ouverture ou à ta dernière sauvegarde manuelle.</p>
+      {quitError && <p role="alert">{quitError}</p>}
+      <div className="actions">
+        <button type="button" className="button primary" onClick={() => {
+          if (player) openPanel("save-and-quit");
+          else if (save(life)) router.push("/");
+          else setQuitError("Impossible d’enregistrer la partie dans ce navigateur.");
+        }}>Sauvegarder et quitter</button>
+        <button type="button" className="button outline" onClick={() => {
+          if (save(quitCheckpoint.current ?? null, true)) router.push("/");
+          else setQuitError("Impossible de restaurer la partie précédente dans ce navigateur.");
+        }}>Quitter sans sauvegarder</button>
+        <button type="button" className="text-button" onClick={closePanel}>Continuer à jouer</button>
+      </div>
+    </GamePanel>}
+    {panel === "save-and-quit" && player && <GamePanel title="Choisir un emplacement avant de quitter" onClose={closePanel}>
+      <PlayerSaveSlots player={player} life={life} saveOnly onSaved={() => router.push("/")}/>
+    </GamePanel>}
     {panel === "saves" && player && <GamePanel title="Sauvegarder ou reprendre une partie" onClose={closePanel}>
-      <PlayerSaveSlots player={player} life={life} onResume={resumeSlot}/>
+      <PlayerSaveSlots player={player} life={life} onResume={resumeSlot} onSaved={snapshot => { quitCheckpoint.current = snapshot; }}/>
     </GamePanel>}
     {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={sceneLandscape} decorative/>} title="Profil du personnage" onClose={closePanel}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
