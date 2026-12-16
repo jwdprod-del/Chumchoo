@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, isAuthApiError, type SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Life } from "../lib/life-game";
@@ -121,15 +121,21 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
     return { links: links.data as Link[], profiles: profiles.data as Profile[], proposals: proposals.data as Proposal[] };
   }
 
-  async function action(run: () => Promise<void>, success: string, failure: string, refresh = true) {
+  async function action(run: () => Promise<void>, success: string, failure: string, refresh = true, authMode?: "login") {
     setBusy(true);
     setStatus("");
     try {
       await run();
       if (refresh) setData(await readAccount());
       setStatus(success);
-    } catch {
-      setStatus(failure);
+    } catch (error) {
+      if (authMode && isAuthApiError(error) && error.code === "invalid_credentials") {
+        setStatus("Adresse e-mail ou mot de passe incorrect. Tu peux utiliser « Mot de passe oublié » pour réinitialiser ton mot de passe.");
+      } else if (authMode && isAuthApiError(error) && error.code === "email_not_confirmed") {
+        setStatus("Confirme ton adresse avec le lien reçu par e-mail, puis réessaie.");
+      } else {
+        setStatus(failure);
+      }
     } finally { setBusy(false); }
   }
 
@@ -161,7 +167,7 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
       if (mode === "recovery" && player) setMode("login");
     }, mode === "signup" ? "Consulte ta boîte mail pour confirmer l’inscription."
       : mode === "recovery" ? player ? "Mot de passe mis à jour." : "Si le compte existe, un lien de réinitialisation a été envoyé."
-      : "Connexion réussie.", "Impossible de terminer cette action. Vérifie les informations saisies ou réessaie dans quelques instants.", false);
+      : "Connexion réussie.", "Impossible de terminer cette action. Vérifie les informations saisies ou réessaie dans quelques instants.", false, mode === "login" ? mode : undefined);
   }
 
   function call(name: string, args: Record<string, string | boolean>, success: string, failure: string) {

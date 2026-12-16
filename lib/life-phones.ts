@@ -26,14 +26,14 @@ export function buyPhone(life: Life, state: AdultLife, id: number): Life {
     spend: [...state.spend, { label: "Téléphone · " + model[0], amount: -model[2] }] } };
 }
 
-export function phoneIncident({ state, draw }: AdultContext) {
+export function phoneIncident({ state, draw }: AdultContext, expenseLimit: number) {
   const phone = state.long?.phone;
   const model = phone && phoneCatalog[phone.model];
   if (!phone || !model || phone.broken || state.recent.includes("phone-repair") || state.week < 4 || draw(731103) >= .033) return;
   const screen = draw(731107) < .68;
   return event("phone-repair", screen ? "Écran de téléphone fissuré" : "Ton téléphone ne charge plus",
     "Ton " + model[0] + " est en panne. Le prix de la réparation dépend de la marque et du modèle.",
-    pay("Payer la réparation", repairPrice(model, screen), "Le téléphone fonctionne de nouveau.", { expense: "Réparation · " + model[0] }),
+    pay("Payer la réparation", Math.min(expenseLimit, repairPrice(model, screen)), "Le téléphone fonctionne de nouveau.", { expense: "Réparation · " + model[0] }),
     decide("Reporter la réparation", "Tu peux garder le téléphone en panne ou le remplacer dans la boutique.", {
       stress: 3, resolve: () => ({ long: { phone: { ...phone, broken: screen ? "screen" : "battery" } } }),
     }));

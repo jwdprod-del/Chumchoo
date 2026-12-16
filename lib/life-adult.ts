@@ -38,7 +38,7 @@ import { disciplines, practiceWeek, skillBonus, skillLevels, type Practice } fro
 import { rentalMonth, taxMonth } from "./life-rentals";
 import { isQuirkyEvent } from "./life-quirks";
 import type { AdultContext, Correspondence } from "./life-weekly-choice";
-import { advanceSocial, endPartner, hasActiveRelationships, socialState, type SocialState } from "./life-social";
+import { advanceSocial, assignUniqueSocialNames, endPartner, hasActiveRelationships, socialState, type SocialState } from "./life-social";
 
 export { weeksPerMonth } from "./life-calendar";
 
@@ -103,6 +103,7 @@ export type AdultLife = {
   jobChanges?: number;
   lastHouseholdBillMonth?: number;
   lastLifeIncident?: number;
+  lastMinorIncident?: number;
   lastMajorIncident?: number;
   lastStatement?: Statement;
   reserveMonths?: number;
@@ -124,10 +125,11 @@ export type AdultLife = {
 export function adultState(life: Life): AdultLife {
   const saved = life.adult;
   const banking = clearCollection(life.cash, saved?.banking);
+  const social = saved?.social && assignUniqueSocialNames(saved.social, life.areaNames, life.countryCode);
   if (saved?.long?.furniture?.includes(1) && !saved.long.packInstalled) {
-    return { ...saved, banking, long: { ...saved.long, furniture: furnitureAfterPurchase(saved.long.furniture, 1), packInstalled: true } };
+    return { ...saved, banking, social, long: { ...saved.long, furniture: furnitureAfterPurchase(saved.long.furniture, 1), packInstalled: true } };
   }
-  if (saved) return banking === saved.banking ? saved : { ...saved, banking };
+  if (saved) return banking === saved.banking && social === saved.social ? saved : { ...saved, banking, social };
   return {
     week: (Math.max(life.age, startingAge) - startingAge) * weeksPerYear,
     opening: life.cash, spend: [], wages: 0, benefits: 0,
@@ -269,6 +271,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   if (!frozen && event.person && (event.conversation || event.dialogue) && !event.birthdayNotice && !isFamilyContact(life, event.person)) {
     remainingSocial = rememberContact(remainingSocial, event.person, state.week, event.id.includes("work") ? "work" : "outing", true);
   }
+  remainingSocial = assignUniqueSocialNames(remainingSocial, life.areaNames, life.countryCode);
   const social = inAdventure ? { next: remainingSocial, notices: [] } : advanceSocial(remainingSocial, state.week, life.seed);
   const isolated = hasActiveRelationships(previousSocial) && !hasActiveRelationships(social.next);
   const aloneWeeks = social.next.weeksAlone ?? 0;
@@ -354,7 +357,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     lastQuirk: isQuirkyEvent(event.id) ? state.week : state.lastQuirk,
     quirksSeen: isQuirkyEvent(event.id) ? [...(state.quirksSeen?.includes(event.id) ? [] : state.quirksSeen ?? []), event.id] : state.quirksSeen,
     lastBudgetSurprise: event.id === budgetSurpriseId ? state.week : state.lastBudgetSurprise,
-    lastLifeIncident: event.incident ? state.week : state.lastLifeIncident,
+    lastMinorIncident: event.incident === "ordinary" ? state.week : state.lastMinorIncident,
     lastMajorIncident: event.incident === "major" ? state.week : state.lastMajorIncident,
     jobChanges: hired ? (state.jobChanges ?? 0) + 1 : state.jobChanges,
     followUps: effect?.followUps ? [...effect.followUps].sort((a, b) => a.due - b.due) : state.followUps,

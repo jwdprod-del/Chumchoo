@@ -1,6 +1,6 @@
 import type { KnownContact } from "./life-social-contacts";
 import type { HouseholdBudget } from "./life-household-budget";
-import { genderForName, nameStyles, namesForStyle, type Gender } from "./life-identity";
+import { genderForName, nameStyles, namesForStyle, normalizeName, type Gender } from "./life-identity";
 import type { Courtship } from "./life-courtship";
 const signs = [
   ["Bélier", "Feu", "spontané", "audacieux"],
@@ -151,6 +151,60 @@ export const coupleLabels: Record<CoupleStatus, string> = {
 
 export function socialState(stored?: SocialState): SocialState {
   return stored ?? { friends: [], history: [] };
+}
+
+export function socialPeople(state: SocialState): Person[] {
+  return [
+    ...state.friends.map(bond => bond.person),
+    ...(state.partner ? [state.partner.person] : []),
+    ...(state.contacts ?? []).map(bond => bond.person),
+    ...(state.acquaintances ?? []).map(item => item.person),
+    ...(state.courtship ? [state.courtship.person] : []),
+    ...(state.pendingApproach ? [state.pendingApproach.person] : []),
+    ...(state.pendingFlirt ? [state.pendingFlirt] : []),
+    ...(state.affair ? [state.affair.person] : []),
+    ...(state.unexpectedChildren ?? []).map(item => item.person),
+  ];
+}
+
+export function assignUniqueSocialNames(state: SocialState, areaNames?: string[], country?: string): SocialState {
+  const people = socialPeople(state);
+  const names = new Set(people.map(person => person.name));
+  const used = new Set<string>();
+  const assigned = new Map<number, string>();
+  for (const person of people) {
+    if (assigned.has(person.seed)) continue;
+    const key = normalizeName(person.name);
+    let name = person.name;
+    if (used.has(key)) {
+      const choices = namesForStyle(nameStyles[personGender(person, country)], country, areaNames, [...names]);
+      name = choices[hash(person.seed ^ 1187) % choices.length];
+      names.add(name);
+    }
+    assigned.set(person.seed, name);
+    used.add(normalizeName(name));
+  }
+  if (people.every(person => assigned.get(person.seed) === person.name)) return state;
+
+  function rename(person: Person): Person {
+    const name = assigned.get(person.seed);
+    return name === undefined || name === person.name ? person : { ...person, name };
+  }
+  function update<T extends { person: Person }>(item: T): T {
+    return { ...item, person: rename(item.person) };
+  }
+  return {
+    ...state,
+    friends: state.friends.map(update),
+    partner: state.partner && update(state.partner),
+    contacts: state.contacts?.map(update),
+    acquaintances: state.acquaintances?.map(update),
+    courtship: state.courtship && update(state.courtship),
+    pendingApproach: state.pendingApproach && update(state.pendingApproach),
+    pendingFlirt: state.pendingFlirt && rename(state.pendingFlirt),
+    affair: state.affair && update(state.affair),
+    unexpectedChildren: state.unexpectedChildren?.map(update),
+  };
 }
 
 export function sharesHousehold(partner?: Partner) {

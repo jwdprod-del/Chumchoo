@@ -16,13 +16,14 @@ type InsuranceTier = keyof typeof insuranceTiers;
 type Policy = { company: InsuranceCompany; tier: InsuranceTier };
 type Policies = { current: Policy; pending?: { policy: Policy; week: number } };
 type Guarantee = { rate: number; cap: number };
-export type Risk = "liability" | "toilet" | "gas-meter" | "gas-leak" | "water" | "burglary" | "fire" | "third-party" | "theft" | "hail" | "collision";
+export type Risk = "liability" | "toilet" | "gas-meter" | "gas-leak" | "water" | "burglary" | "fire" | "storm" | "third-party" | "theft" | "hail" | "collision";
 type Plan = { premium: number; deductible: number; includes: Partial<Record<Risk, Guarantee>> };
 export const riskLabels: Record<Risk, string> = {
   liability: "Dommages causés à autrui",
   toilet: "Débouchage d’urgence des toilettes", "gas-meter": "Dépannage lié au compteur de gaz",
   "gas-leak": "Dégâts dus à une fuite de gaz", water: "Dégât des eaux, y compris depuis le logement voisin",
   burglary: "Cambriolage et réparations après effraction", fire: "Incendie et dégâts de fumée",
+  storm: "Dégâts dus aux tempêtes et intempéries",
   "third-party": "Véhicule abîmé par un tiers non identifié", theft: "Vol ou tentative de vol du véhicule",
   hail: "Grêle et intempéries", collision: "Dommages sur ton véhicule lors d’un accident responsable",
 };
@@ -30,9 +31,9 @@ const full = (cap: number) => ({ rate: 1, cap });
 const limited = (rate: number, cap: number) => ({ rate, cap });
 const homeTiers: Record<InsuranceTier, Plan> = {
   minimum: { premium: 12, deductible: 100, includes: { liability: full(3000) } },
-  tiers: { premium: 24, deductible: 125, includes: { liability: full(7000), water: limited(.85, 2500), fire: full(4500) } },
+  tiers: { premium: 24, deductible: 125, includes: { liability: full(7000), water: limited(.85, 2500), fire: full(4500), storm: limited(.85, 3000) } },
   comprehensive: { premium: 41, deductible: 75, includes: {
-    liability: full(12000), water: full(7500), fire: full(10000), burglary: full(5000), "gas-leak": full(5000),
+    liability: full(12000), water: full(7500), fire: full(10000), storm: full(7500), burglary: full(5000), "gas-leak": full(5000),
     toilet: limited(.85, 450), "gas-meter": limited(.8, 320),
   } },
 };

@@ -1,5 +1,5 @@
 import { retirementAge } from "./life-long";
-import { compatibleAttraction, createPerson, hash, type Bond, type SocialState } from "./life-social";
+import { compatibleAttraction, createPerson, hash, socialPeople, type Bond, type SocialState } from "./life-social";
 import type { AdultContext } from "./life-weekly-choice";
 
 type Source = "work" | "neighbor" | "outing";
@@ -24,8 +24,8 @@ export function meetPerson({ life, state, draw }: AdultContext, social: SocialSt
   const older = romantic && draw(salt + 2) < .09;
   const gap = older ? 5 + Math.floor(draw(salt + 4) * 8) : -3 + Math.floor(draw(salt + 4) * (romantic ? 7 : 8));
   const meetingAge = Math.min(98, Math.max(18, life.age + gap));
-  const names = [life.name, life.companion ?? life.friend ?? "", social.partner?.person.name ?? "",
-    ...social.friends.map(friend => friend.person.name), ...(social.acquaintances ?? []).map(item => item.person.name), ...social.history.map(past => past.name)];
+  const names = [life.name, life.companion ?? life.friend ?? "",
+    ...socialPeople(social).map(person => person.name), ...social.history.map(past => past.name)];
   let person = createPerson(seed, names, life.areaNames, life.countryCode);
   if (romantic) {
     for (let attempt = 1; attempt <= 80 && !compatibleAttraction(life, person, life.countryCode, romantic === "casual"); attempt++) {

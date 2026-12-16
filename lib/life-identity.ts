@@ -52,7 +52,7 @@ export const fallbackNames: Record<NameStyle, readonly string[]> = {
   mixed: ["Lou", "Charlie", "Alex", "Ariel", "Morgan", "Camille", "Sacha", "Robin", "Andrea", "Noa", "Sam", "Alix"],
 };
 
-function normalizeName(name: string) {
+export function normalizeName(name: string) {
   return name.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
@@ -90,13 +90,30 @@ export function nameStyle(name: string, country?: string): NameStyle | undefined
 }
 
 export function namesForStyle(style: NameStyle, country?: string, preferred: readonly string[] = [], excluded: readonly string[] = []) {
+  const used = new Set(excluded.map(normalizeName));
+  const available = (name: string) => !used.has(normalizeName(name));
   const matches = (name: string) => {
     const named = nameStyle(name, country);
-    return !excluded.includes(name) && (named === style || style !== "mixed" && named === "mixed");
+    return available(name) && (named === style || style !== "mixed" && named === "mixed");
   };
   const local = [...new Set([...preferred, ...(country ? localNames[country] ?? [] : []), ...(country ? traditionalNames[country] ?? [] : [])])].filter(matches);
-  const fallback = fallbackNames[style].filter(name => !excluded.includes(name));
-  return local.length ? local : fallback.length ? fallback : fallbackNames[style];
+  if (local.length) return local;
+
+  const fallback = [...fallbackNames[style], ...commonNames[style].split(" ")].filter(available);
+  if (fallback.length) return fallback;
+
+  const allStyles = Object.values(commonNames).flatMap(names => names.split(" ")).filter(available);
+  if (allStyles.length) return allStyles;
+
+  const prefix = fallbackNames[style][0];
+  const suffix = commonNames[style].split(" ");
+  let index = 0;
+  let candidate: string;
+  do {
+    candidate = prefix + "-" + suffix[index % suffix.length] + (index < suffix.length ? "" : "-" + (1 + Math.floor(index / suffix.length)));
+    index++;
+  } while (!available(candidate));
+  return [candidate];
 }
 
 export function genderForName(name: string, suggested: Gender, country?: string): Gender {
