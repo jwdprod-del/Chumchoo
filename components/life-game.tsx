@@ -18,6 +18,7 @@ import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
 import { travelRestricted } from "../lib/life-justice";
+import type { LinkedPlayer } from "../lib/player-relationships";
 import { PlayerConnections } from "./player-connections";
 import { usePlayerSession } from "./player-session";
 import { PlayerSaveSlots, readPlayerLife } from "./player-save-slots";
@@ -120,6 +121,7 @@ function LifeGameSession({ player }: { player?: string }) {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(player ? keys.life + ":" + player : keys.life, null);
   const guest = useLocal<Life | null>(keys.life, null);
   const [creating, setCreating] = useState(false);
+  const [linkedFamily, setLinkedFamily] = useState<LinkedPlayer[]>([]);
   const [loadingSlot, setLoadingSlot] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const handledGameLink = useRef(false);
@@ -609,7 +611,7 @@ function LifeGameSession({ player }: { player?: string }) {
         <summary>Mon histoire avant 18 ans</summary>
         {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       </details>}
-      <LifeFamily life={life} week={adult.week} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
+      <LifeFamily life={life} week={adult.week} linked={linkedFamily} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
       <div className="game-meter">
         <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
         <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
@@ -652,7 +654,7 @@ function LifeGameSession({ player }: { player?: string }) {
       {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
       {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
-      <PlayerConnections life={life} played={adult.playedOutings} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+      <PlayerConnections life={life} played={adult.playedOutings} onLinkedProfiles={setLinkedFamily} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
         const next = planSharedOuting(life, adult, id, guest, outing);
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>

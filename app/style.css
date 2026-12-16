@@ -738,3 +738,11 @@ body:has(.game-shell) .game-extra { display: none; }
 .avatar-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.35rem, 1fr)); gap: .4rem; margin: .6rem 0; }
 .avatar-gallery button { display: grid; place-items: center; padding: .2rem; min-height: 3.3rem; border: 1px solid #d5c6e7; border-radius: .6rem; background: #fff; }
 .avatar-gallery .life-portrait { --pixel: 3px; box-shadow: none; border-radius: .45rem; }
+
+.origin-linked-relative {
+  display: flex; align-items: flex-start; gap: .6rem; padding: .65rem;
+  border: 1px solid #cabce1; border-radius: .7rem; background: #f5efff; min-width: 0;
+}
+.origin-linked-relative > div { min-width: 0; overflow-wrap: anywhere; }
+.origin-linked-relative .life-portrait { --pixel: 3px; }
+.origin-linked-relative .hint { margin: .15rem 0 0; }

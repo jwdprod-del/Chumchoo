@@ -6,14 +6,16 @@ import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Life } from "../lib/life-game";
 import { originLabel } from "../lib/life-origin";
+import { checkPlayerFirstName } from "../lib/life-custom-name";
+import { linkedPlayerAnchor, linkedPlayers, playerProfileName, relationshipGroups, relationshipLabel,
+  type LinkKind, type LinkedPlayer, type PlayerLink, type SharedPlayerProfile } from "../lib/player-relationships";
 
 import { plannedOutings } from "../lib/life-outings";
 
 const outings = Object.fromEntries(plannedOutings.map(item => [item.id, item.title]));
-type Link = { first_player: string; second_player: string; kind: "friend" | "partner" };
-type Profile = { player: string; name: string; age: number; city: string; country: string; sharing: boolean; activity: string[] };
+
 type Proposal = { id: string; sender: string; recipient: string; activity: string; status: "pending" | "accepted" | "declined" };
-type AccountData = { links: Link[]; profiles: Profile[]; proposals: Proposal[] };
+type AccountData = { links: PlayerLink[]; profiles: SharedPlayerProfile[]; proposals: Proposal[] };
 
 const minimumPasswordLength = 14;
 const passwordSymbols = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
@@ -58,15 +60,17 @@ function PasswordField({ name, label, newPassword, hint, error }: {
   </div>;
 }
 
-function sharedProfile(player: string, life: Life): Profile {
+function sharedProfile(player: string, life: Life, displayName: string | null): SharedPlayerProfile {
   return {
     player, name: life.name.slice(0, 80), age: life.age, city: life.city.slice(0, 100), country: life.countryCode ?? "FR",
+    display_name: displayName, avatar: life.avatar ?? null,
     sharing: true, activity: life.journal.slice(0, 8).map(entry => entry.event.slice(0, 120)),
   };
 }
 
-export function PlayerConnections({ life, played, onPlay, signupPage = false }: {
-  life?: Life; played?: string[]; onPlay?: (id: string, guest: string, outing: string) => void; signupPage?: boolean;
+export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, signupPage = false }: {
+  life?: Life; played?: string[]; onPlay?: (id: string, guest: string, outing: string) => void;
+  onLinkedProfiles?: (links: LinkedPlayer[]) => void; signupPage?: boolean;
 }) {
   const [player, setPlayer] = useState<string>();
   const [ready, setReady] = useState(false);
@@ -79,8 +83,9 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   const [passwordIssue, setPasswordIssue] = useState<PasswordIssue>();
   const [authFormVersion, setAuthFormVersion] = useState(0);
   const [invite, setInvite] = useState("");
-  const [relationship, setRelationship] = useState<Link["kind"]>("friend");
+  const [relationship, setRelationship] = useState<LinkKind>("friend");
   const [code, setCode] = useState("");
+  const [invitation, setInvitation] = useState<{ token: string; role: LinkKind }>();
   const canRegister = process.env.NEXT_PUBLIC_CHUMCHOO_SIGNUP === "enabled";
   const needsNewPassword = mode === "signup" || (mode === "recovery" && Boolean(player));
 
@@ -103,15 +108,20 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
     return () => { active = false; window.clearInterval(timer); };
   }, [player, signupPage]);
 
+  useEffect(() => {
+    onLinkedProfiles?.(player ? linkedPlayers(player, data.links, data.profiles) : []);
+    return () => { onLinkedProfiles?.([]); };
+  }, [player, data.links, data.profiles, onLinkedProfiles]);
+
   async function readAccount() {
     const db = database();
     const [links, profiles, proposals] = await Promise.all([
-      db.from("player_links").select("first_player,second_player,kind"),
-      db.from("player_profiles").select("player,name,age,city,country,sharing,activity"),
+      db.from("player_links").select("first_player,second_player,kind,invited_by"),
+      db.from("player_profiles").select("player,name,age,city,country,sharing,activity,display_name,avatar"),
       db.from("player_activities").select("id,sender,recipient,activity,status").order("created_at", { ascending: false }).limit(80),
     ]);
     if (links.error || profiles.error || proposals.error) throw new Error("Échec du chargement");
-    return { links: links.data as Link[], profiles: profiles.data as Profile[], proposals: proposals.data as Proposal[] };
+    return { links: links.data as PlayerLink[], profiles: profiles.data as SharedPlayerProfile[], proposals: proposals.data as Proposal[] };
   }
 
   async function action(run: () => Promise<void>, success: string, failure: string, refresh = true, authMode?: "login") {
@@ -218,12 +228,11 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   </section>;
 
   const self = data.profiles.find(profile => profile.player === player);
-  const otherProfiles = new Map(data.profiles.map(profile => [profile.player, profile]));
-  const contacts = data.links.map(link => ({ kind: link.kind, id: link.first_player === player ? link.second_player : link.first_player }));
-  async function changeSharing(sharing: boolean) {
+  const contacts = linkedPlayers(player, data.links, data.profiles);
+  async function changeSharing(sharing: boolean, displayName: string | null = null) {
     if (sharing && !life) return;
     const { error } = sharing && life
-      ? await database().from("player_profiles").upsert(sharedProfile(player!, life))
+      ? await database().from("player_profiles").upsert(sharedProfile(player!, life, displayName))
       : await database().from("player_profiles").update({ sharing: false, activity: [] }).eq("player", player!);
     if (error) throw error;
   }
@@ -236,15 +245,23 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
         if (error) throw error;
         setInvite("");
         setCode("");
+        setInvitation(undefined);
         setData({ links: [], profiles: [], proposals: [] });
       }, "Tu es déconnecté.", "La déconnexion n’a pas abouti.", false)}>Me déconnecter</button>
     </div>
-    <p>Seuls les joueurs que tu relies par un code peuvent consulter la fiche et les titres d’événements que tu publies.</p>
-    {life && <div className="actions">
-      <button className="button outline" disabled={busy} onClick={() => void action(() => changeSharing(true), "Ta fiche et tes activités récentes ont été publiées.", "Impossible de publier la fiche.")}>
-        {self?.sharing ? "Mettre à jour ma fiche et mon activité" : "Partager ma fiche et mon activité"}
-      </button>
-    </div>}
+    <p>Ta fiche est visible uniquement par tes joueurs liés, si tu choisis de la partager.</p>
+    {life && <form className="player-form" onSubmit={event => {
+      event.preventDefault();
+      const entered = String(new FormData(event.currentTarget).get("displayName") ?? "").trim();
+      const checked = entered ? checkPlayerFirstName(entered) : undefined;
+      if (checked?.error) { setStatus(checked.error); return; }
+      void action(() => changeSharing(true, checked?.name ?? null), "Ta fiche et tes activités récentes ont été partagées.", "Impossible de partager la fiche.");
+    }}>
+      <label>Prénom ou pseudo à partager<input key={self?.display_name ?? ""} name="displayName" autoComplete="off"
+        defaultValue={self?.display_name ?? ""} placeholder={life.name} maxLength={48}/></label>
+      <button className="button outline" disabled={busy}>{self?.sharing ? "Mettre à jour ma fiche" : "Partager ma fiche"}</button>
+      <p className="hint">Laisse vide pour partager le prénom de ton personnage. Son portrait et ses activités sont aussi visibles.</p>
+    </form>}
     {self?.sharing && <button className="text-button" disabled={busy} onClick={() => void action(() => changeSharing(false), "Ta fiche et tes activités sont masquées.", "Impossible de désactiver le partage.")}>Désactiver le partage</button>}
     <form className="player-form" onSubmit={event => {
       event.preventDefault();
@@ -254,25 +271,46 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
         setInvite(token);
       }, "Code prêt à envoyer. Il est valable 48 heures et ne sert qu’une fois.", "Impossible de créer un code.", false);
     }}>
-      <label>Type de lien<select value={relationship} onChange={event => setRelationship(event.target.value as Link["kind"])}><option value="friend">Ami</option><option value="partner">Partenaire</option></select></label>
+      <label>Cette personne est mon ou ma
+        <select value={relationship} onChange={event => { setRelationship(event.target.value as LinkKind); setInvite(""); }}>
+          {relationshipGroups.map(([group, options]) => <optgroup key={group} label={group}>
+            {options.map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+          </optgroup>)}
+        </select>
+      </label>
       <button className="button outline" disabled={busy}>Générer un code</button>
     </form>
     {invite && <div className="player-form"><label>Code à partager<input readOnly value={invite}/></label><button className="text-button"
       onClick={() => void action(() => navigator.clipboard.writeText(invite), "Code copié.", "Sélectionne le code pour le copier.", false)}>Copier</button></div>}
     <form className="player-form" onSubmit={event => {
       event.preventDefault();
-      call("join_player_link", { token: code.trim() }, "Le lien a été ajouté.", "Ce code est invalide, expiré ou déjà utilisé.");
+      const token = code.trim();
+      void action(async () => {
+        const { data: role, error } = await database().rpc("inspect_player_invite", { token });
+        if (error || typeof role !== "string") throw error;
+        setInvitation({ token, role: role as LinkKind });
+      }, "Invitation prête à vérifier.", "Ce code est invalide, expiré ou déjà utilisé.", false);
     }}>
-      <label>Code reçu<input value={code} onChange={event => setCode(event.target.value)} required maxLength={40}/></label>
-      <button className="button outline" disabled={busy}>Relier les comptes</button>
+      <label>Code reçu<input value={code} onChange={event => { setCode(event.target.value); setInvitation(undefined); }} required maxLength={40}/></label>
+      <button className="button outline" disabled={busy}>Vérifier le lien</button>
     </form>
+    {invitation && <div className="actions">
+      <p>L’autre joueur te propose le rôle <strong>{relationshipLabel(invitation.role)}</strong> dans son profil.</p>
+      <button type="button" className="button primary" disabled={busy} onClick={() => void action(async () => {
+        const { error } = await database().rpc("join_player_link", { token: invitation.token });
+        if (error) throw error;
+        setInvitation(undefined);
+        setCode("");
+      }, "Le lien a été ajouté.", "Ce code est invalide, expiré ou déjà utilisé.")}>Accepter et relier les comptes</button>
+      <button type="button" className="text-button" onClick={() => { setInvitation(undefined); setCode(""); setStatus(""); }}>Annuler</button>
+    </div>}
     {status && <p role="status">{status}</p>}
     <h4>Fiches et activités</h4>
     {!contacts.length && <p>Aucun joueur lié pour le moment.</p>}
     {contacts.map(contact => {
-      const profile = otherProfiles.get(contact.id);
-      return <details className="card" key={contact.id}>
-        <summary>{contact.kind === "partner" ? "Partenaire" : "Ami"} · {profile?.name ?? "Fiche privée"}</summary>
+      const profile = contact.profile;
+      return <details className="card" key={contact.id} id={linkedPlayerAnchor(contact.id)}>
+        <summary>{relationshipLabel(contact.kind)} · {profile ? playerProfileName(profile) : "Fiche privée"}</summary>
         {profile && <><p>{profile.age} ans · {profile.city}, {originLabel(profile.country).country} {originLabel(profile.country).flag}</p>
           <h5>Activité récente</h5>
           {profile.activity.length ? <ul>{profile.activity.map((title, index) => <li key={index}>{title}</li>)}</ul> : <p>Aucune activité publiée.</p>}</>}
@@ -287,7 +325,7 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
         {data.proposals.filter(proposal => proposal.sender === contact.id || proposal.recipient === contact.id).map(proposal => <div key={proposal.id} className="game-budget">
           <strong>{outings[proposal.activity]}</strong> · {proposal.status === "accepted" ? "Acceptée" : proposal.status === "declined" ? "Refusée" : proposal.sender === player ? "Envoyée" : "Reçue"}
           {onPlay && proposal.status === "accepted" && <button className="button outline" type="button" disabled={played?.includes(proposal.id)}
-            onClick={() => onPlay(proposal.id, profile?.name ?? "ton contact", proposal.activity)}>
+            onClick={() => onPlay(proposal.id, profile ? playerProfileName(profile) : "ton contact", proposal.activity)}>
               {played?.includes(proposal.id) ? "Déjà ajoutée à cette partie" : "Jouer cette sortie"}
           </button>}
           {proposal.recipient === player && proposal.status === "pending" && <div className="actions">
