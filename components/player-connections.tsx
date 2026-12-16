@@ -1,6 +1,7 @@
 "use client";
 
-import { createClient, isAuthApiError, type SupabaseClient } from "@supabase/supabase-js";
+import { isAuthApiError } from "@supabase/supabase-js";
+import { playerDatabase as database } from "./player-session";
 import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Life } from "../lib/life-game";
@@ -55,16 +56,6 @@ function PasswordField({ name, label, newPassword, hint, error }: {
     {hint && <p id={id + "-hint"} className="hint">{hint}</p>}
     {error && <p id={id + "-error"} className="player-password-error" role="alert">{error}</p>}
   </div>;
-}
-
-let client: SupabaseClient | undefined;
-function database() {
-  client ??= createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL || "https://pafrvwftrabqgizdndvi.supabase.co",
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_kgQNhE5QSZAF2KCJAHHBbA_ctZrsGck",
-    { auth: { storageKey: "chumchoo-player-session" } },
-  );
-  return client;
 }
 
 function sharedProfile(player: string, life: Life): Profile {

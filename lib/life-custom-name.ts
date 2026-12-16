@@ -41,3 +41,29 @@ export function checkLifeName(input: string): { name: string; error?: never } | 
   }
   return { name };
 }
+
+
+// Character names are fictional first names. Other in-game names keep their own rules.
+const blockedFirstNameVariants = new Set([
+  "bitedur", "grossemoule", "grossepute", "niketamere", "niketamer", "niksa", "nikta",
+  "putin", "putain", "connar", "konar", "konard", "salope", "saloppe", "salop", "salau",
+  "seks", "sexe", "sex", "sexy", "porn", "porno", "pornographie", "penis", "vagin", "cyprine",
+  "branlette", "teub", "teube", "tubite", "couy", "kouille", "kouilles", "bitebite",
+  "fuk", "fuker", "phuck", "fakyou", "fuckyou", "sukmydik", "dick", "ballsack",
+  "superconnard", "supercon", "superpute", "superbite", "ptitepute",
+]);
+const disguisedFirstNameTerms = /(?:connard|connasse|encul[eé]|filsdepute|mortaux|motherfuck|pornograph|suckmydick|nique(?:ta|sa)m[eè]re)/u;
+
+export function checkPlayerFirstName(input: string): { name: string; error?: never } | { error: string; name?: never } {
+  const name = input.normalize("NFC").trim();
+  const length = Array.from(name).length;
+  if (length < 2 || length > 24) return { error: "Choisis un prénom de 2 à 24 lettres." };
+  if (!/^(?:\p{L}\p{M}*)+$/u.test(name)) return { error: "Utilise uniquement des lettres. Les accents sont acceptés." };
+  const clean = name.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
+  const compressed = clean.replace(/(.)\1+/gu, "$1");
+  if (containsProfanity(name) || containsProfanity(compressed) || blockedFirstNameVariants.has(clean)
+    || blockedFirstNameVariants.has(compressed) || disguisedFirstNameTerms.test(clean) || disguisedFirstNameTerms.test(compressed)) {
+    return { error: "Ce prénom ressemble à un mot interdit. Essaie un autre prénom." };
+  }
+  return { name };
+}

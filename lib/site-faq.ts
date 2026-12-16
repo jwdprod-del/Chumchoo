@@ -3,7 +3,7 @@ export const faqGroups = [
     id: "acces", title: "Jouer gratuitement et retrouver sa partie", entries: [
       { question: "Chumchoo est-il gratuit à vie ?", answer: "Oui. Le jeu de vie, la gestion complète du personnage, les mini-jeux et le simulateur de budget restent gratuits à vie. Aucun abonnement ni niveau Premium.", link: ["Découvrir l’accès gratuit", "/gratuit"] },
       { question: "Peut-on jouer sans créer de compte ni installer d’application ?", answer: "Oui. Ouvre « Jouer une autre vie » dans ton navigateur sur ordinateur, téléphone ou tablette, puis tire un personnage au sort. Tu peux commencer directement.", link: ["Jouer une autre vie", "/jeu-de-vie"] },
-      { question: "Où est enregistrée ma partie de Chumchoo ?", answer: "La partie est enregistrée dans le navigateur utilisé. Reviens avec le même navigateur et le même appareil pour la reprendre. Effacer les données du site peut supprimer la sauvegarde.", link: ["Voir les réglages de confidentialité", "/confidentialite"] },
+      { question: "Où est enregistrée ma partie de Chumchoo ?", answer: "La partie en cours est enregistrée dans ton navigateur. Si tu as un compte, ouvre Profil dans le jeu pour enregistrer la partie dans l’un des dix emplacements et la reprendre sur un autre appareil.", link: ["Voir les réglages de confidentialité", "/confidentialite"] },
       { question: "Chumchoo est-il un jeu comme BitLife ?", answer: "Si tu aimes les simulateurs de vie à choix comme BitLife, Chumchoo te propose une expérience indépendante en français. Tu incarnes un personnage dès 18 ans, joues semaine après semaine et gères en détail son budget, son logement, ses métiers et ses relations.", link: ["Découvrir le jeu et ses différences", "/jeux-comme-bitlife"] },
     ],
   },

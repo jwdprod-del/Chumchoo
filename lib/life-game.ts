@@ -1,3 +1,5 @@
+import { playerAvatarCount, validPlayerAvatar } from "./life-avatar";
+import { checkPlayerFirstName } from "./life-custom-name";
 import { startingSkills, type SkillLevels } from "./life-training";
 import { starterMotel } from "./life-housing";
 import { openingOf, type Checkpoint, type Opening, type Replay } from "./life-replay";
@@ -20,6 +22,7 @@ export type Life = {
   seed: number;
   luck?: Luck;
   name: string;
+  avatar?: number;
   gender?: Gender;
   companion?: string;
   areaNames?: string[];
@@ -64,7 +67,9 @@ export function eventText(text: string, life: Life) {
     life.companion ?? life.friend ?? (offset === 0 ? "Quelqu’un" : "quelqu’un"));
 }
 
-export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): Life {
+export type PlayerCharacter = { name: string; avatar?: number };
+
+export function startLife(seed: number, previous?: Life, origin?: LifeOrigin, character?: PlayerCharacter): Life {
   const draw = random(seed);
   const places = fallbackOrigins.filter(place => place.city !== previous?.city);
   const southern = seed % 5 === 0;
@@ -79,7 +84,9 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const exclusions = [previous?.name ?? "", previous?.companion ?? previous?.friend ?? ""];
   const preferred = draw(4) === 0 && classics.length ? classics : areaNames;
   const featured = namesForStyle(style, countryCode, preferred, exclusions);
-  const name = featured[draw(featured.length)];
+  const generatedName = featured[draw(featured.length)];
+  const name = (character && checkPlayerFirstName(character.name).name) ?? generatedName;
+  const avatar = validPlayerAvatar(character?.avatar) ? character.avatar : ((Math.imul(seed, 0x9e3779b1) ^ (seed >>> 16)) >>> 0) % playerAvatarCount;
   const companion = createPerson(seed ^ 73411, [...exclusions, name], areaNames, countryCode).name;
   const previousLandscape = previous ? previous.landscape ?? newLandscape(previous.seed) : undefined;
   const initialSkills = startingSkills(seed);
@@ -87,7 +94,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin): L
   const cash = 80 + 20 * draw(5);
   draw(15); // Keep the remaining starting draws stable with the fixed motel rent.
   const life: Life = {
-    seed, luck: luckFromSeed(seed), name, gender, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
+    seed, luck: luckFromSeed(seed), name, avatar, gender, companion, areaNames, city, countryCode, landscape: newLandscape(seed, previousLandscape),
     job: occupation.title, jobId: occupation.occupation, workplace: occupation.workplace, pay: occupation.salary,
     age: startingAge, birthDate: birthDateFor(seed, startingAge), family: familyAtBirth({ seed, name, countryCode, areaNames }), cash,
     rent: starterMotel.rent, startsAtMotel: true, introPending: true, bills: 560 + 25 * draw(12),

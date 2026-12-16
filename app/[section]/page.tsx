@@ -1,4 +1,4 @@
-import { PlayerConnections } from "../../components/player-connections";
+import { PlayerSpace } from "../../components/player-space";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -15,10 +15,6 @@ const contact = contactEmail
   ? <a href={"mailto:" + contactEmail}>{contactEmail}</a>
   : <span>Adresse e-mail en cours de confirmation.</span>;
 const links = (items: ReadonlyArray<readonly [string, string]>) => <div className="actions">{items.map(([name, path]) => <Link key={path} className="button outline" href={path}>{name} ↗</Link>)}</div>;
-
-const spaceLinks = (items: ReadonlyArray<readonly [string, string]>) => <ul className="space-links">
-  {items.map(([name, path]) => <li key={path}><Link href={path}>{name}</Link></li>)}
-</ul>;
 
 type Section = { title: string; description: string; content: ReactNode; index?: boolean };
 const sections: Record<string, Section> = {
@@ -49,11 +45,7 @@ const sections: Record<string, Section> = {
     {links([["Préparer mes tâches", "/quotidien"], ["Vérifier mon budget", "/budget"]])}
     <p className="hint">Les profils publics et les échanges entre membres sont en préparation.</p>
   </section> },
-  compte: { title: "Mon espace", description: "Retrouve ta simulation, ta progression et les réglages de ton profil.", content: <div className="grid">
-    <PlayerConnections/>
-    <section className="card"><h2>Ma simulation</h2>{spaceLinks([["Mon profil", "/profil"], ["Ma progression", "/progression"], ["Mode jeu", "/jeu-de-vie"], ["Scénarios", "/scenarios"], ["Mon coach", "/coach"], ["Quiz", "/quiz"], ["Communauté", "/communaute"]])}</section>
-    <section className="card"><h2>Ton espace sur cet appareil</h2><p>Tu peux jouer et reprendre ta partie gratuitement, sans compte. Ta sauvegarde reste dans ce navigateur.</p>{spaceLinks([["Jouer une autre vie", "/jeu-de-vie"], ["Comprendre la sauvegarde", "/faq#acces"]])}</section>
-  </div> },
+  compte: { title: "Mon espace", description: "Retrouve tes parties, ton profil et ta progression.", content: <PlayerSpace/> },
   gratuit: { title: "Accès gratuit à vie, sans abonnement", description: "Le jeu de vie, la gestion du personnage, les mini-jeux et les outils de budget de Chumchoo restent gratuits à vie et accessibles sans compte.", index: true, content: <section className="card narrow">
     <h2>Tout le jeu, dès la première partie</h2><p>La gestion du personnage, les aventures, les mini-jeux et les outils pour préparer ton budget restent gratuits à vie. Ouvre Chumchoo dans ton navigateur et commence directement, sans compte ni paiement.</p>
     {links([["Jouer une autre vie", "/jeu-de-vie"], ["Essayer les mini-jeux", "/scenarios"], ["Voir les conditions d’utilisation", "/conditions-utilisation"]])}
@@ -70,13 +62,13 @@ const sections: Record<string, Section> = {
     <h2>Durée et destinataires</h2><p>Les données locales restent sur l’appareil tant qu’elles ne sont pas effacées. Le cookie de préférence est conservé 180 jours. Le jeu fonctionne sans compte ni paiement. Le coach proposé sur le site fonctionne localement.</p>
     <h2>Tes droits et ta maîtrise des données</h2><p>Tu peux modifier tes données dans les écrans de simulation et les effacer ci-dessous. Pour toute question ou demande relative à tes droits, passe par la page <Link href="/contact">Contact</Link>. Tu peux également adresser une réclamation à la <a href="https://www.cnil.fr/fr/adresser-une-plainte">CNIL</a>.</p>
     <ClearLocalData/>
-    <h2>Compte et partage entre joueurs</h2><p>Si tu utilises un compte, Supabase héberge son identifiant et son adresse e-mail ainsi que les liens et propositions de sorties. Le compte utilise un stockage de session dans ton navigateur. La partie complète reste sur ton appareil.</p>
+    <h2>Compte et partage entre joueurs</h2><p>Si tu utilises un compte, Supabase héberge son identifiant et son adresse e-mail ainsi que les liens et propositions de sorties. Le compte utilise un stockage de session dans ton navigateur. Si tu sauvegardes une partie dans un emplacement du compte, Supabase stocke une copie privée de cette partie, accessible depuis tes appareils connectés.</p>
     <p>En activant le partage, tu publies le prénom, l’âge, la ville et le pays du personnage ainsi que les titres de ses huit événements les plus récents pour tes joueurs reliés. Tu peux masquer cette fiche ou retirer un lien depuis ton espace. Les invitations sont à usage unique et expirent au bout de 48 heures.</p>
   </div> },
   "conditions-utilisation": { title: "Conditions d’utilisation de Chumchoo", description: "Les conditions d’accès gratuit, les règles de sauvegarde et le rôle des simulations dans Chumchoo.", content: <div className="prose">
     <h2>Accès gratuit à vie</h2><p>Chumchoo propose le jeu de vie, la gestion complète du personnage, les mini-jeux et les outils de budget gratuitement à vie. Tu peux y accéder sans inscription, sans abonnement et sans paiement.</p>
     <h2>Simulations et montants fictifs</h2><p>Les salaires, crédits, locations et autres opérations du jeu concernent ton personnage. Les outils de budget donnent des estimations à partir des chiffres que tu saisis.</p>
-    <h2>Sauvegarde dans le navigateur</h2><p>Ta progression est enregistrée localement. Pour reprendre ta partie, utilise le même navigateur et le même appareil. Effacer les données du site peut supprimer ta sauvegarde.</p>
+    <h2>Sauvegardes de partie</h2><p>Ta progression en cours est enregistrée dans ton navigateur. Avec un compte, tu peux aussi sauvegarder jusqu’à dix parties et les reprendre sur un autre appareil. Effacer les données du site supprime les parties enregistrées uniquement dans ce navigateur.</p>
     <h2>Questions sur le service</h2><p>Consulte la <Link href="/faq">FAQ</Link>, la <Link href="/confidentialite">politique de confidentialité</Link> ou la page <Link href="/contact">Contact</Link>.</p>
   </div> },
 };

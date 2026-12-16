@@ -1,6 +1,7 @@
 import { nameStyles, type Gender } from "../lib/life-identity";
 import { newLandscape, type SceneLandscape } from "../lib/life-landscape";
-import { hash } from "../lib/life-social";
+import { everydayAvatarCount, validPlayerAvatar } from "../lib/life-avatar";
+import { portraitSprite } from "../lib/life-social";
 import type { CSSProperties } from "react";
 
 const skins = ["#f1bb92", "#d89463", "#a76443", "#74422d", "#f7d1aa", "#bd7951"];
@@ -22,7 +23,21 @@ const hairstyles = [
   ["............", "...hhhhhh...", "..hhhhhhhh..", "..hhhhhhhh..", "..h......h..", "............"],
 ];
 
-export function LifePortrait({ seed, gender }: { seed: number; gender?: Gender }) {
+export function LifePortrait({ seed, gender, avatar }: { seed: number; gender?: Gender; avatar?: number }) {
+  if (validPlayerAvatar(avatar)) {
+    const sprite = avatar < everydayAvatarCount
+      ? portraitSprite(avatar)
+      : { sheet: 0, index: avatar - everydayAvatarCount };
+    if (sprite) {
+      const [columns, rows] = sprite.sheet ? [6, 4] : [5, 5];
+      const image = sprite.sheet ? "age-" + sprite.sheet : "costumes";
+      return <span aria-hidden="true" className="life-portrait player-avatar" style={{
+        backgroundImage: 'url("/images/pixel/portraits/' + image + '.webp")',
+        backgroundSize: (columns * 100) + "% " + (rows * 100) + "%",
+        backgroundPosition: ((sprite.index % columns) / (columns - 1) * 100) + "% " + (Math.floor(sprite.index / columns) / (rows - 1) * 100) + "%",
+      }}/>;
+    }
+  }
   const style = gender && nameStyles[gender];
   const styles = style === "feminine" ? [2, 4, 0, 1] : style === "masculine" ? [0, 1, 3, 5] : [0, 1, 2, 3, 4, 5];
   const pattern = hairstyles[(seed >>> 0) % styles.length];

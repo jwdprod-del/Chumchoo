@@ -18,6 +18,9 @@ import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
 import { travelRestricted } from "../lib/life-justice";
 import { PlayerConnections } from "./player-connections";
+import { usePlayerSession } from "./player-session";
+import { PlayerSaveSlots, readPlayerLife } from "./player-save-slots";
+import { CharacterCreator } from "./character-creator";
 import { LifeBirthdays } from "./life-birthdays";
 import { MealPlanner } from "./life-meals";
 import { saveFoodPlan } from "../lib/life-meals";
@@ -39,7 +42,7 @@ import { dueLottery } from "../lib/life-lottery";
 import { LotteryDialog, LotteryResultDialog } from "./life-lottery";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life } from "../lib/life-game";
+import { eventText, lastAge, startAtAdultAge, startLife, startingAge, type Life, type PlayerCharacter } from "../lib/life-game";
 import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calendar, canAdvanceQuietly, previewExpenses, situation, takeWeek, weeksPerMonth } from "../lib/life-adult";
 import { annualLeave, leaveBalance } from "../lib/life-leave";
 import { eligibleEmergencyHoliday, emergencyHolidayCost, emergencyStressRelief, startEmergencyHoliday, tripTotal, tripWeeks } from "../lib/life-holidays";
@@ -101,10 +104,21 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery";
+type GameWindow = "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery";
 
 export function LifeGame() {
-  const { value: savedLife, ready, save, error } = useLocal<Life | null>(keys.life, null);
+  const session = usePlayerSession();
+  if (!session) return <p role="status">Chargement de la partie…</p>;
+  return <LifeGameSession key={session.player ?? "guest"} player={session.player}/>;
+}
+
+function LifeGameSession({ player }: { player?: string }) {
+  const { value: savedLife, ready, save, error } = useLocal<Life | null>(player ? keys.life + ":" + player : keys.life, null);
+  const guest = useLocal<Life | null>(keys.life, null);
+  const [creating, setCreating] = useState(false);
+  const [loadingSlot, setLoadingSlot] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
+  const handledGameLink = useRef(false);
   const { value: tourSeen, ready: tourReady, save: saveTour } = useLocal(keys.lifeTour, false);
   const [tourStep, setTourStep] = useState<number>();
   const life = savedLife && startAtAdultAge(savedLife);
@@ -163,7 +177,7 @@ export function LifeGame() {
     return () => window.clearTimeout(timeout);
   }, [coupleCelebration]);
 
-  async function newGame() {
+  async function newGame(character?: PlayerCharacter) {
     if (starting.current) return;
     if (life && event && !window.confirm("Remplacer la partie en cours par une nouvelle vie ?")) return;
     audio.onGameInteraction(true);
@@ -185,18 +199,70 @@ export function LifeGame() {
     setDismissedCareerResultWeek(undefined);
     setBirthdayNoticeWeek(undefined);
     setContactBirthdayWeek(undefined);
-    save(startLife(crypto.getRandomValues(new Uint32Array(1))[0], life ?? undefined, origin));
+    save(startLife(crypto.getRandomValues(new Uint32Array(1))[0], life ?? undefined, origin, character));
+    setCreating(false);
     starting.current = false;
     setPending(false);
   }
 
-  if (!ready || !tourReady) return <p role="status">Chargement de la partie…</p>;
+  function resumeLife(restored: Life) {
+    focusTurn.current = true;
+    setBudgetMessage("");
+    setSaveMessage("");
+    setJournalLimit(24);
+    setDismissedHealthNotice(undefined);
+    setResultWeek(undefined);
+    setDismissedCareerResultWeek(undefined);
+    setBirthdayNoticeWeek(undefined);
+    setContactBirthdayWeek(undefined);
+    closeAllPanels();
+    save(restored);
+  }
 
-  if (!life || !adult) return <section className="game-start card">
-    <div><h2>Une vie à inventer</h2><p>Ton personnage a {startingAge} ans et commence sa vie active dès la première semaine. Chaque décision fait avancer d’une semaine. Toutes les quatre semaines, tu fais le bilan du mois. La partie se poursuit jusqu’à la fin de vie ou une autre fin de partie.</p>
-    <button className="button primary" disabled={pending} onClick={newGame}>{pending ? "Création du personnage…" : "Tirer un personnage et jouer"} <span aria-hidden="true">↗</span></button></div>
-    <LifeScene seed={1972} landscape="countryside"/>
-  </section>;
+  async function resumeSlot(slot: number) {
+    if (!player || life && !window.confirm("Charger cette sauvegarde et remplacer la partie en cours sur cet appareil ?")) return;
+    resumeLife(await readPlayerLife(player, slot));
+  }
+
+  useEffect(() => {
+    if (!ready || handledGameLink.current) return;
+    handledGameLink.current = true;
+    const url = new URL(window.location.href);
+    const slot = Number(url.searchParams.get("slot"));
+    const fresh = url.searchParams.get("nouvelle") === "1";
+    if (!fresh && !slot) return;
+    url.searchParams.delete("slot");
+    url.searchParams.delete("nouvelle");
+    window.history.replaceState(window.history.state, "", url);
+    if (fresh) { setCreating(true); return; }
+    if (!player || !Number.isInteger(slot) || slot < 1 || slot > 10) {
+      setSaveMessage("Connecte-toi au compte qui possède cette sauvegarde.");
+      return;
+    }
+    setLoadingSlot(true);
+    void resumeSlot(slot).catch(() => setSaveMessage("Impossible de reprendre cette sauvegarde. Réessaie depuis Mon espace."))
+      .finally(() => setLoadingSlot(false));
+  }, [ready, player]);
+
+  const creator = creating && <CharacterCreator pending={pending} onClose={() => setCreating(false)} onStart={newGame}/>;
+  if (!ready || !tourReady || loadingSlot) return <p role="status">Chargement de la partie…</p>;
+
+  if (!life || !adult) return <>
+    <section className="game-start card">
+      <div><h2>Une vie à inventer</h2><p>Ton personnage a {startingAge} ans et commence sa vie active dès la première semaine.</p>
+        {saveMessage && <p role="status">{saveMessage} <Link href="/compte">Ouvrir Mon espace</Link></p>}
+        <div className="actions">
+          <button type="button" className="button primary" onClick={() => setCreating(true)}>Nouvelle partie</button>
+          {player && guest.value && <button type="button" className="button outline" onClick={() => {
+            if (guest.value) resumeLife(guest.value);
+          }}>Reprendre ma partie locale</button>}
+          {player && <Link className="button outline" href="/compte#sauvegardes">Mes sauvegardes</Link>}
+        </div>
+      </div>
+      <LifeScene seed={1972} landscape="countryside"/>
+    </section>
+    {creator}
+  </>;
 
   const arrival = Boolean(life.introPending && adult.week === 0);
   const tourActive = tourStep !== undefined || arrival && !tourSeen;
@@ -358,7 +424,7 @@ export function LifeGame() {
         <header className="game-hud">
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
             aria-label={"Ouvrir le profil de " + life.name} onClick={() => openTab("profile")}>
-            <LifePortrait seed={life.seed} gender={gender}/><span><strong>{life.name}</strong>
+            <LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/><span><strong>{life.name}</strong>
               <small>{life.age} ans · {calendarMonthLabel(when.month)} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
           </button>
           <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => openPanel("karma")}/></span>
@@ -470,7 +536,7 @@ export function LifeGame() {
           {adventure && <AdventureStatus adventure={adventure} active={false}/>}
           <p><strong>{life.age} ans</strong> · Solde final {money(life.cash)}{long.children.length ? " · Enfants accueillis " + long.children.length : ""}</p>
           {adult.ended === "adventure" && adventure && adventure.vitality > 0 && <button className="button primary" onClick={() => save(resumeAfterAdventure(life, adult))}>Continuer ma vie</button>}
-          <div className="actions"><button className="button outline" onClick={() => openPanel("recap")}>Voir ma rétrospective</button><button className="button primary" disabled={pending} onClick={newGame}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
+          <div className="actions"><button className="button outline" onClick={() => openPanel("recap")}>Voir ma rétrospective</button><button className="button primary" disabled={pending} onClick={() => setCreating(true)}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
         </>}
         </div>
       </dialog>
@@ -482,13 +548,22 @@ export function LifeGame() {
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => openTab("journal")}><span aria-hidden="true">≡</span>Journal</button>
       <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => openTab("tools")}><span aria-hidden="true">⊞</span>Outils</button>
     </nav>
+    {creator}
+    {saveMessage && <p className="game-feedback card" role="status">{saveMessage} <Link href="/compte">Ouvrir Mon espace</Link></p>}
+    {panel === "saves" && player && <GamePanel title="Sauvegarder ou reprendre une partie" onClose={closePanel}>
+      <PlayerSaveSlots player={player} life={life} onResume={resumeSlot}/>
+    </GamePanel>}
     {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={sceneLandscape} decorative/>} title="Profil du personnage" onClose={closePanel}>
-      <div className="game-identity"><LifePortrait seed={life.seed} gender={gender}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
+      <div className="game-identity"><LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
       <fieldset className="card life-audio-settings" disabled={!audio.ready}>
         <legend>Audio du jeu</legend>
         <label><input type="checkbox" checked={audio.music} onChange={event => audio.setMusic(event.target.checked)}/> Musique d’ambiance</label>
         <label><input type="checkbox" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/> Effets sonores</label>
       </fieldset>
+      <div className="actions">
+        {player ? <button className="button primary" type="button" onClick={() => openPanel("saves")}>Sauvegarder ou reprendre</button>
+          : <Link className="button outline" href="/compte">Me connecter pour sauvegarder sur mon compte</Link>}
+      </div>
       <SelfProfile person={life} country={life.countryCode}/>
       {outingAvailable && <button type="button" className="button outline" aria-haspopup="dialog" onClick={() => showOutings({ group: "all" })}>Proposer une activité</button>}
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
@@ -565,8 +640,8 @@ export function LifeGame() {
           } : undefined}/>
       <section className="profile-restart" aria-label="Recommencer ou rejouer">
         <h3>Recommencer ou rejouer</h3>
-        <button type="button" className="button primary" disabled={pending} onClick={newGame}>
-          {pending ? "Création du personnage…" : "Recommencer la partie"}
+        <button type="button" className="button primary" disabled={pending} onClick={() => setCreating(true)}>
+          {pending ? "Création du personnage…" : "Nouvelle partie"}
         </button>
         <p className="hint">Tire un nouveau personnage et démarre une nouvelle vie.</p>
         <button type="button" className="button outline" disabled={pending || !life.opening || adult.week === 0} onClick={sameStart}>

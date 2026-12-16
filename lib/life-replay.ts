@@ -1,15 +1,15 @@
 import type { Life } from "./life-game";
 import { chooseProject } from "./life-projects";
 
-export type Opening = Pick<Life, "seed" | "name" | "gender" | "companion" | "friend" | "areaNames" | "landscape" | "city" | "countryCode"
+export type Opening = Pick<Life, "seed" | "name" | "avatar" | "gender" | "companion" | "friend" | "areaNames" | "landscape" | "city" | "countryCode"
   | "job" | "jobId" | "workplace" | "age" | "birthDate" | "family" | "cash" | "pay" | "rent" | "startsAtMotel" | "bills" | "well" | "skills" | "startingSkills" | "ties">;
 export type Checkpoint = { age: number; week: number; cash: number; job: string; pay: number; decisions: string[] };
 export type Replay = { before: Checkpoint; after?: Checkpoint };
 
 export function openingOf(life: Opening): Opening {
-  const { seed, name, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, workplace, age,
+  const { seed, name, avatar, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, workplace, age,
     birthDate, family, cash, pay, rent, startsAtMotel, bills, well, skills, startingSkills, ties } = life;
-  return { seed, name, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, workplace, age,
+  return { seed, name, avatar, gender, companion, friend, areaNames, landscape, city, countryCode, job, jobId, workplace, age,
     birthDate, family, cash, pay, rent, startsAtMotel, bills, well, skills, startingSkills, ties };
 }
 

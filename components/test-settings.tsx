@@ -7,7 +7,8 @@ export function ClearLocalData() {
   return <div><button className="button outline" onClick={() => {
     if (!window.confirm("Supprimer ton profil, ton budget, tes tâches, ta progression et ta partie sur ce navigateur ?")) return;
     try {
-      Object.values(keys).forEach(key => localStorage.removeItem(key));
+      const accountGames = Object.keys(localStorage).filter(key => key.startsWith(keys.life + ":"));
+      [...Object.values(keys), ...accountGames].forEach(key => localStorage.removeItem(key));
       setMessage("Tes données de simulation ont été effacées sur ce navigateur.");
     } catch {
       setMessage("Le navigateur n’a pas autorisé la suppression.");
