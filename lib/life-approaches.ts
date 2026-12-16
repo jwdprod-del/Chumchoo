@@ -66,7 +66,8 @@ function withCasualEncounter(context: AdultContext, social: SocialState, person:
 
 function casualChoice(context: AdultContext, social: SocialState, person: Person, protection: boolean) {
   return { cost: protection ? 5 : 0, label: "Préservatif", social: withCasualEncounter(context, social, person, protection), well: 3,
-    note: "Vous êtes tous les deux d’accord pour coucher ensemble." };
+    note: social.partner && social.partner.status !== "separated"
+      ? "Cette rencontre devient une liaison. Ton couple garde son statut." : "Vous êtes tous les deux d’accord pour coucher ensemble." };
 }
 
 function casualOptions(context: AdultContext, social: SocialState, person: Person, accepts: boolean, decline: ReturnType<typeof decide>) {

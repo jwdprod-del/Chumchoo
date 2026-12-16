@@ -13,6 +13,8 @@ import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
 import { canPlanOuting, planOuting, planSharedOuting, type OutingTarget } from "../lib/life-planned-outing";
+import { offerContactGift, endContactRelationship } from "../lib/life-contact-actions";
+import type { ContactActionProps } from "./contact-actions";
 import { GiftChoices, GiftRecipientCard } from "./life-gifts";
 import { emptySavings, savingsKinds } from "../lib/life-savings";
 import { InsuranceAndSavings } from "./life-insurance";
@@ -52,7 +54,7 @@ import { EncounterProfile, HouseholdBudgetPanel, SelfProfile, SocialPanel } from
 import { LifeComparison, LifeProject } from "./life-project";
 import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
-import { LifeArrival, LifeTour } from "./life-onboarding";
+import { LifeArrival, LifeStartTutorial, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
 import { LifeHousehold } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
@@ -121,6 +123,8 @@ function LifeGameSession({ player }: { player?: string }) {
   const { value: savedLife, ready, save, error } = useLocal<Life | null>(player ? keys.life + ":" + player : keys.life, null);
   const guest = useLocal<Life | null>(keys.life, null);
   const [creating, setCreating] = useState(false);
+  const [showStartTutorial, setShowStartTutorial] = useState(false);
+  const beginCreation = () => setShowStartTutorial(true);
   const [linkedFamily, setLinkedFamily] = useState<LinkedPlayer[]>([]);
   const [loadingSlot, setLoadingSlot] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
@@ -242,7 +246,7 @@ function LifeGameSession({ player }: { player?: string }) {
     url.searchParams.delete("slot");
     url.searchParams.delete("nouvelle");
     window.history.replaceState(window.history.state, "", url);
-    if (fresh) { setCreating(true); return; }
+    if (fresh) { beginCreation(); return; }
     if (!player || !Number.isInteger(slot) || slot < 1 || slot > 10) {
       setSaveMessage("Connecte-toi au compte qui possède cette sauvegarde.");
       return;
@@ -252,7 +256,10 @@ function LifeGameSession({ player }: { player?: string }) {
       .finally(() => setLoadingSlot(false));
   }, [ready, player]);
 
-  const creator = creating && <CharacterCreator pending={pending} onClose={() => setCreating(false)} onStart={newGame}/>;
+  const creator = showStartTutorial ? <LifeStartTutorial onClose={() => setShowStartTutorial(false)} onContinue={() => {
+    setShowStartTutorial(false);
+    setCreating(true);
+  }}/> : creating && <CharacterCreator pending={pending} onClose={() => setCreating(false)} onStart={newGame}/>;
   if (!ready || !tourReady || loadingSlot) return <p role="status">Chargement de la partie…</p>;
 
   if (!life || !adult) return <>
@@ -260,7 +267,7 @@ function LifeGameSession({ player }: { player?: string }) {
       <div><h2>Une vie à inventer</h2><p>Ton personnage a {startingAge} ans et commence sa vie active dès la première semaine.</p>
         {saveMessage && <p role="status">{saveMessage} <Link href="/compte">Ouvrir Mon espace</Link></p>}
         <div className="actions">
-          <button type="button" className="button primary" onClick={() => setCreating(true)}>Nouvelle partie</button>
+          <button type="button" className="button primary" onClick={beginCreation}>Nouvelle partie</button>
           {player && guest.value && <button type="button" className="button outline" onClick={() => {
             if (guest.value) resumeLife(guest.value);
           }}>Reprendre ma partie locale</button>}
@@ -300,6 +307,19 @@ function LifeGameSession({ player }: { player?: string }) {
     const introduced = { ...life, adult: { ...adult, social } };
     const next = queueApproach(introduced, introduced.adult, person.seed, "talk");
     if (next !== introduced) { save(next); closeAllPanels(); }
+  };
+  const giveGift: NonNullable<ContactActionProps["onGift"]> = (contact, name, gift) => {
+    const next = offerContactGift(life, adult, contact, name, gift);
+    if (next === life) return "Cadeau indisponible. Vérifie ton solde et les cadeaux déjà offerts à cette personne cette semaine.";
+    save(next);
+    return "Ton cadeau a été offert à " + name + ".";
+  };
+  const proposeEncounterOuting = (person: Person) => {
+    const social = socialState(adult.social);
+    if (social.boundaries?.[person.seed]?.closed) return;
+    const known = social.partner?.person.seed === person.seed || social.affair?.person.seed === person.seed || social.courtship?.person.seed === person.seed;
+    if (!known) save({ ...life, adult: { ...adult, social: rememberContact(social, person, adult.week, event?.id.includes("work") ? "work" : "outing") } });
+    showOutings({ group: known ? "partner" : "friends", contact: person.seed });
   };
   const mealAccess = dailyActions && long.care !== "residence";
   const critical = criticalGauges(needs, adult.stress);
@@ -470,6 +490,8 @@ function LifeGameSession({ player }: { player?: string }) {
             <ul>{investigationClues(adult.investigation).map(clue => <li key={clue}>{clue}</li>)}</ul>
           </details>}
           {event.person && <EncounterProfile key={event.person.seed} person={event.person} playerSeed={life.seed} week={adult.week} social={adult.social} country={life.countryCode}
+            onGift={dailyActions && !adult.social?.boundaries?.[event.person.seed]?.closed ? giveGift : undefined}
+            onOuting={outingAvailable && !adult.social?.boundaries?.[event.person.seed]?.closed ? () => proposeEncounterOuting(event.person!) : undefined}
             onMeet={dailyActions && !isFamilyContact(life, event.person) && !approachBond(socialState(adult.social), event.person.seed)
               && !adult.social?.pendingApproach ? () => meetPerson(event.person!) : undefined}/>}
           {outingAvailable && reminderTarget && <button className="button primary game-market-link" type="button" aria-haspopup="dialog"
@@ -545,7 +567,7 @@ function LifeGameSession({ player }: { player?: string }) {
           {adventure && <AdventureStatus adventure={adventure} active={false}/>}
           <p><strong>{life.age} ans</strong> · Solde final {money(life.cash)}{long.children.length ? " · Enfants accueillis " + long.children.length : ""}</p>
           {adult.ended === "adventure" && adventure && adventure.vitality > 0 && <button className="button primary" onClick={() => save(resumeAfterAdventure(life, adult))}>Continuer ma vie</button>}
-          <div className="actions"><button className="button outline" onClick={() => openPanel("recap")}>Voir ma rétrospective</button><button className="button primary" disabled={pending} onClick={() => setCreating(true)}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
+          <div className="actions"><button className="button outline" onClick={() => openPanel("recap")}>Voir ma rétrospective</button><button className="button primary" disabled={pending} onClick={beginCreation}>Jouer une nouvelle vie</button><Link className="button outline" href="/budget">Tester mon propre budget ↗</Link></div>
         </>}
         </div>
       </dialog>
@@ -581,12 +603,12 @@ function LifeGameSession({ player }: { player?: string }) {
     {panel === "saves" && player && <GamePanel title="Sauvegarder ou reprendre une partie" onClose={closePanel}>
       <PlayerSaveSlots player={player} life={life} onResume={resumeSlot} onSaved={snapshot => { quitCheckpoint.current = snapshot; }}/>
     </GamePanel>}
-    {panel === "profile" && <GamePanel backdrop={<LifeScene seed={life.seed} landscape={sceneLandscape} decorative/>} title="Profil du personnage" onClose={closePanel}>
+    {panel === "profile" && <GamePanel title="Profil du personnage" onClose={closePanel}>
       <div className="game-identity"><LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
-      <fieldset className="card life-audio-settings" disabled={!audio.ready}>
+      <fieldset className="life-audio-settings" disabled={!audio.ready}>
         <legend>Audio du jeu</legend>
-        <label><input type="checkbox" checked={audio.music} onChange={event => audio.setMusic(event.target.checked)}/> Musique d’ambiance</label>
-        <label><input type="checkbox" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/> Effets sonores</label>
+        <label><span>♫ <strong>Musique d’ambiance</strong></span><input type="checkbox" role="switch" checked={audio.music} onChange={event => audio.setMusic(event.target.checked)}/></label>
+        <label><span>♪ <strong>Effets sonores</strong></span><input type="checkbox" role="switch" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/></label>
       </fieldset>
       <div className="actions">
         {player ? <button className="button primary" type="button" onClick={() => openPanel("saves")}>Sauvegarder ou reprendre</button>
@@ -611,7 +633,7 @@ function LifeGameSession({ player }: { player?: string }) {
         <summary>Mon histoire avant 18 ans</summary>
         {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       </details>}
-      <LifeFamily life={life} week={adult.week} linked={linkedFamily} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
+      <LifeFamily life={life} week={adult.week} linked={linkedFamily} onGift={dailyActions ? giveGift : undefined} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
       <div className="game-meter">
         <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
         <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
@@ -622,7 +644,8 @@ function LifeGameSession({ player }: { player?: string }) {
       </div>)}
       {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
       <LifeHousehold rent={life.rent} startsAtMotel={life.startsAtMotel} country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
-        onInventory={() => openPanel("inventory")}
+        onInventory={() => openPanel("inventory")} onGift={dailyActions ? giveGift : undefined}
+        onChildOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}
         onChildClub={dailyActions ? (child, club) => save(changeChildClub(life, adult, child.born, club)) : undefined}
         onProperty={dailyActions ? () => openPanel("property") : undefined}
         onPlacePet={dailyActions ? () => openPanel("pet") : undefined}
@@ -660,6 +683,8 @@ function LifeGameSession({ player }: { player?: string }) {
       } : undefined}/>
       <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
         onOuting={outingAvailable ? showOutings : undefined}
+        onGift={dailyActions ? giveGift : undefined}
+        onEnd={dailyActions ? seed => save(endContactRelationship(life, adult, seed)) : undefined}
         onApproach={dailyActions ? (seed, kind) => {
             const next = queueApproach(life, adult, seed, kind);
             if (next === life) return;
@@ -668,7 +693,7 @@ function LifeGameSession({ player }: { player?: string }) {
           } : undefined}/>
       <section className="profile-restart" aria-label="Recommencer ou rejouer">
         <h3>Recommencer ou rejouer</h3>
-        <button type="button" className="button primary" disabled={pending} onClick={() => setCreating(true)}>
+        <button type="button" className="button primary" disabled={pending} onClick={beginCreation}>
           {pending ? "Création du personnage…" : "Nouvelle partie"}
         </button>
         <p className="hint">Tire un nouveau personnage et démarre une nouvelle vie.</p>

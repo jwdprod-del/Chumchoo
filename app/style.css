@@ -540,10 +540,15 @@ body:has(.game-shell) .game-extra { display: none; }
 .training-sprite[data-paused="true"] i { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .training-sprite i { animation: none !important; } }
 
-.life-audio-settings { display: grid; gap: .45rem; margin-block: .8rem; }
-.life-audio-settings legend { padding-inline: .35rem; font-weight: 750; }
-.life-audio-settings label { display: flex; align-items: center; gap: .55rem; min-height: 2rem; cursor: pointer; }
-.life-audio-settings input { accent-color: #3a7157; }
+.life-audio-settings { display: grid; gap: .4rem; margin-block: 1rem; padding: .55rem .85rem .75rem; border: 2px solid #d8c6ed; border-radius: .8rem; background: #f7f1fd; color: #281d3a; }
+.life-audio-settings legend { padding-inline: .45rem; font-weight: 800; }
+.life-audio-settings label { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 2.4rem; cursor: pointer; }
+.life-audio-settings input { appearance: none; flex: 0 0 auto; display: grid; place-items: center start; width: 2.7rem; height: 1.55rem; margin: 0; padding: .16rem; border: 2px solid #594d68; border-radius: 2rem; background: #e2dce9; cursor: pointer; }
+.life-audio-settings input::before { content: ""; height: .98rem; width: .98rem; border-radius: 50%; background: #594d68; }
+.life-audio-settings input:checked { place-items: center end; border-color: #624093; background: #624093; }
+.life-audio-settings input:checked::before { background: white; }
+.life-audio-settings input:focus-visible { outline: 3px solid #281d3a; outline-offset: 3px; }
+.life-start-tutorial { display: grid; gap: .85rem; padding-inline-start: 1.25rem; }
 
 #game-tour-quit { text-shadow: none; font-weight: 400; }
 .life-letter-draft { display: block; width: 100%; margin-top: .35rem; padding: .6rem; font: inherit; resize: vertical; }

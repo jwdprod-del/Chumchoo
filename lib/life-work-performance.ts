@@ -1,3 +1,4 @@
+import { eventText } from "./life-game";
 import { createPerson, hash } from "./life-social";
 import { jobTasks } from "./life-work-tasks";
 import { assignmentEvent, jobAssignments } from "./life-work-assignments";
@@ -65,12 +66,6 @@ const scenes: WorkScene[] = [
       { label: "Proposer l’idée lors du prochain point", note: "Le responsable inscrit ta proposition à l’ordre du jour.", work: { merit: 5 } },
       { label: "Modifier la méthode sans prévenir ceux qui l’utilisent", note: "Deux façons de faire cohabitent et créent des erreurs. Il faut reprendre le travail.", work: { merit: -9, faults: 1 } },
     ] },
-  { id: "credit", title: "À qui revient le mérite ?", story: "Tu présentes {task}. Un collègue a fait une partie du travail, mais son nom manque dans le récapitulatif.",
-    choices: [
-      { label: "Expliquer ce que chacun a apporté", note: "Le responsable peut attribuer les contributions correctement.", work: { merit: 8 } },
-      { label: "Ajouter le nom du collègue au compte rendu", note: "Sa contribution est reconnue dans le document partagé.", work: { merit: 5 } },
-      { label: "Laisser croire que j’ai tout fait", note: "Le collègue montre ses échanges à l’équipe. La confiance baisse.", work: { merit: -12, faults: 1 } },
-    ] },
   { id: "client", title: "Une réclamation arrive", story: "Une personne concernée par {task} te dit que ce qui lui avait été annoncé a changé. Elle veut une réponse aujourd’hui.",
     choices: [
       { label: "Vérifier l’engagement et proposer une réponse claire", note: "Tu identifies l’écart et donnes un délai réaliste à la personne.", work: { merit: 9 }, skills: 2 },
@@ -100,6 +95,26 @@ const scenes: WorkScene[] = [
       { label: "Préparer mon trajet et partir plus tôt", note: "Tu arrives à l’heure et l’équipe peut prendre son relais.", work: { merit: 8 }, exertion: 3 },
       { label: "Prévenir et convenir d’un décalage d’horaire", note: "Le responsable valide la nouvelle heure et adapte le planning.", work: { merit: 4 } },
       { label: "Garder mon horaire sans prévenir", note: "L’équipe attend ton arrivée et ton retard est relevé.", work: { merit: -8, late: 1 } },
+    ] },
+  { id: "credit", title: "Qui a proposé l’idée ?", story: "Ton idée a aidé à débloquer {task}. Au point d’équipe, un collègue dit : « {heroPronoun} a trouvé comment avancer. » Deux autres personnes avaient aussi participé.",
+    choices: [
+      { label: "Raconter ce que chacun a apporté", note: "L’équipe comprend comment le problème a été résolu. Chacun reçoit le crédit de son travail.", work: { merit: 9 }, skills: 1 },
+      { label: "Remercier les autres après la réunion", note: "Tu reconnais leur contribution en privé.", work: { merit: 4 } },
+    ] },
+  { id: "test", title: "Une méthode à essayer", story: "Une collègue propose de changer la façon de gérer {task}. Le test prend du temps et pourrait simplifier les prochaines semaines.",
+    choices: [
+      { label: "Tester sur un cas avant de décider", note: "Le test fait ressortir un avantage et un point à corriger.", work: { merit: 7 }, skills: 3 },
+      { label: "Garder la méthode habituelle cette semaine", note: "Tu respectes le délai. L’équipe prévoit un autre créneau pour le test.", work: { merit: 3 } },
+    ] },
+  { id: "unclear", title: "Deux consignes différentes", story: "Deux interlocuteurs donnent des consignes incompatibles sur {task}. Chacun pense que sa demande est prioritaire.",
+    choices: [
+      { label: "Réunir les deux personnes pour trancher", note: "Vous confirmez par écrit ce qui doit passer en premier.", work: { merit: 8 }, skills: 1 },
+      { label: "Avancer sur ce qui est commun aux deux demandes", note: "Tu évites de prendre du retard pendant qu’une décision se prépare.", work: { merit: 5 } },
+    ] },
+  { id: "accessibility", title: "Une consigne difficile à suivre", story: "On te dit que les explications sur {task} ne sont pas claires pour tout le monde.",
+    choices: [
+      { label: "Refaire les consignes avec un exemple concret", note: "Une personne de l’équipe teste l’exemple avec toi et propose une amélioration.", work: { merit: 8 }, skills: 2 },
+      { label: "Proposer un point de vive voix", note: "Les personnes présentes comprennent mieux et peuvent poser des questions.", work: { merit: 4 } },
     ] },
   { id: "sick", title: "Une matinée où tu es malade", story: "Tu te sens trop mal pour assurer ta journée. L’équipe compte sur toi et peut s’organiser si tu la préviens.",
     choices: [
@@ -164,8 +179,7 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
   const recall = new Set(life.journal.filter(entry => entry.eventId?.startsWith("work-scene-")).slice(0, 5).map(entry => entry.eventId?.split(":")[0]));
   const dedicated = assignments.filter(item => !recall.has("work-scene-" + item.id));
   if (dedicated.length && draw(48984) < .76) return assignmentEvent(dedicated[Math.floor(draw(48985) * dedicated.length)]);
-  const tasks = assignments.length ? assignments.map(item => item.task)
-    : jobTasks(role?.id);
+  const tasks = [...new Set([...assignments.map(item => item.task), ...jobTasks(role?.id)])];
   const available = scenes.filter(scene => !recall.has("work-scene-" + scene.id)
     && (scene.id !== "sick" || needsFor(state).food < 55 || draw(48988) < .20));
   const route = currentCommute(life, state.long);
@@ -173,9 +187,12 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
   const scene = schedule && (route.minutes >= 42 || needsFor(state).sleep <= 30) && draw(48989) < .55
     ? schedule : available[Math.floor(draw(48982) * available.length)];
   if (!scene) return;
-  const task = Math.floor(draw(48983) * tasks.length);
+  const recentTasks = new Set(life.journal.filter(entry => entry.eventId?.startsWith("work-scene-") && entry.eventId.includes(":"))
+    .slice(0, 5).map(entry => Number(entry.eventId?.split(":")[1])));
+  const freshTasks = tasks.map((_, index) => index).filter(index => !recentTasks.has(index));
+  const task = freshTasks[Math.floor(draw(48983) * freshTasks.length)];
   const weekly = event("work-scene-" + scene.id + ":" + task, scene.title,
-    (role ? role.title + " · " : "") + scene.story.replace("{task}", tasks[task]),
+    (role ? role.title + " · " : "") + eventText(scene.story.replace("{task}", tasks[task]), life),
     ...scene.choices.map(({ label, note, ...effects }) => decide(label, note, effects)));
   if (!["feedback", "credit", "mistake", "newcomer", "cover", "handover"].includes(scene.id)) return weekly;
   const seed = hash(life.seed ^ Math.imul((life.workplace ?? 0) + 1, 77041)

@@ -42,6 +42,12 @@ const special: Record<string, string> = {
 
 export function jobTasks(jobId?: string) {
   const match = jobId?.match(/^([a-z]+)-([eq])(\d+)$/);
-  const specific = match ? tasks[match[1]]?.[Number(match[2] === "q")].split("|")[Number(match[3])] : special[jobId ?? ""];
-  return specific ? [specific, "la passation de ces tâches", "la mise à jour du suivi de mon poste"] : ["le dossier en cours", "le planning de mon équipe", "le suivi des demandes liées à mon poste"];
+  const family = match ? tasks[match[1]] : jobId ? tasks[jobId.split("-")[0]] : undefined;
+  const specific = match ? family?.[Number(match[2] === "q")].split("|")[Number(match[3])] : special[jobId ?? ""];
+  const shared = [
+    "les consignes de fin de service", "l’ordre des interventions", "la liste des demandes en attente",
+    "les documents de suivi du poste", "le planning des remplacements", "le contrôle de qualité avant la remise",
+    "les mesures de sécurité du poste",
+  ];
+  return [...new Set([...(specific ? [specific] : []), ...(family?.flatMap(group => group.split("|")) ?? []), ...shared])];
 }

@@ -6,6 +6,7 @@ import { lifeBackstory } from "../lib/life-backstory";
 import type { Life } from "../lib/life-game";
 import { disciplines, rankedSkills } from "../lib/life-training";
 import { starterMotel } from "../lib/life-housing";
+import { GamePanel } from "./game-panel";
 import { GuidedTour } from "./guided-tour";
 import { euros } from "./use-local";
 
@@ -19,6 +20,17 @@ const steps = [
   { target: "#game-tour-karma", title: "Karma", text: "Cette pastille donne accès au karma et aux conséquences de tes actes. Tu y retrouveras aussi ton casier si ton personnage en a un." },
   { target: "#game-tour-quit", title: "Quitter", text: "Ce bouton te ramène à l’accueil. Les décisions déjà enregistrées restent dans ce navigateur et tu peux reprendre ta partie en revenant ici." },
 ];
+
+export function LifeStartTutorial({ onClose, onContinue }: { onClose: () => void; onContinue: () => void }) {
+  return <GamePanel title="Avant de commencer ta nouvelle vie" onClose={onClose}>
+    <ul className="life-start-tutorial">
+      <li><strong>Une décision, une semaine.</strong> Tes choix font évoluer ton personnage, son travail, sa santé et ses relations à partir de 18 ans.</li>
+      <li><strong>Construis ton quotidien.</strong> Le budget suit ta paie et tes charges. Dans les outils, tu peux chercher un logement, te former ou changer de métier.</li>
+      <li><strong>Retrouve tes proches et tes affaires dans ton profil.</strong> Clique sur les portraits pour voir les actions disponibles. Avec un compte, tu peux reprendre l’une de tes dix sauvegardes.</li>
+    </ul>
+    <button className="button primary" type="button" onClick={onContinue}>Choisir mon personnage</button>
+  </GamePanel>;
+}
 
 export function LifeTour({ index, onNext, onExit }: { index: number; onNext: (next: number) => void; onExit: () => void }) {
   return <GuidedTour steps={steps} index={index} skip="Passer le tuto"

@@ -140,7 +140,7 @@ export type SocialState = {
   pendingApproach?: Approach;
   boundaries?: Record<number, Boundary>;
   unexpectedChildren?: UnexpectedChild[];
-  affair?: { person: Person; due: number };
+  affair?: { person: Person; due: number; revealed?: boolean };
   weeksAlone?: number;
   history: { name: string; outcome: string; week: number }[];
 };
@@ -251,7 +251,7 @@ export function separatePartners(state: SocialState, reason: string, week: numbe
   };
 }
 
-export function advanceSocial(state: SocialState, week: number, playerSeed?: number) {
+export function advanceSocial(state: SocialState, week: number, playerSeed?: number, newAffair = false) {
   function decay<T extends Bond>(bond: T, delay: number, amount: number): T {
     const elapsed = week - bond.lastTime;
     return elapsed >= delay && elapsed % 2 === delay % 2
@@ -272,7 +272,7 @@ export function advanceSocial(state: SocialState, week: number, playerSeed?: num
       next.friends.push(friend);
     }
   }
-  if (next.partner && next.partner.status !== "separated") {
+  if (next.partner && next.partner.status !== "separated" && !newAffair) {
     const match = playerSeed === undefined ? 50 : affinity(playerSeed, next.partner.person.seed).score;
     const partner = decay(next.partner, match >= 75 ? 11 : 5, match >= 75 ? 3 : match < 40 ? 11 : 7);
     next.partner = partner;

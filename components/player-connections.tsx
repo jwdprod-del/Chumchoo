@@ -10,12 +10,15 @@ import { checkPlayerFirstName } from "../lib/life-custom-name";
 import { linkedPlayerAnchor, linkedPlayers, playerProfileName, relationshipGroups, relationshipLabel,
   type LinkKind, type LinkedPlayer, type PlayerLink, type SharedPlayerProfile } from "../lib/player-relationships";
 
+import { contactGiftChoices } from "../lib/life-gifts";
+import { LifePortrait } from "./life-portrait";
 import { plannedOutings } from "../lib/life-outings";
 
 const outings = Object.fromEntries(plannedOutings.map(item => [item.id, item.title]));
 
 type Proposal = { id: string; sender: string; recipient: string; activity: string; status: "pending" | "accepted" | "declined" };
-type AccountData = { links: PlayerLink[]; profiles: SharedPlayerProfile[]; proposals: Proposal[] };
+type LinkedGift = { id: string; sender: string; recipient: string; gift: number };
+type AccountData = { links: PlayerLink[]; profiles: SharedPlayerProfile[]; proposals: Proposal[]; gifts: LinkedGift[] };
 
 const minimumPasswordLength = 14;
 const passwordSymbols = "!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
@@ -75,9 +78,10 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
   const [player, setPlayer] = useState<string>();
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<"login" | "signup" | "recovery">(signupPage ? "signup" : "login");
-  const [data, setData] = useState<AccountData>({ links: [], profiles: [], proposals: [] });
+  const [data, setData] = useState<AccountData>({ links: [], profiles: [], proposals: [], gifts: [] });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [giftContact, setGiftContact] = useState<string>();
   const [lastEmail, setLastEmail] = useState("");
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [passwordIssue, setPasswordIssue] = useState<PasswordIssue>();
@@ -115,13 +119,14 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
 
   async function readAccount() {
     const db = database();
-    const [links, profiles, proposals] = await Promise.all([
+    const [links, profiles, proposals, gifts] = await Promise.all([
       db.from("player_links").select("first_player,second_player,kind,invited_by"),
       db.from("player_profiles").select("player,name,age,city,country,sharing,activity,display_name,avatar"),
       db.from("player_activities").select("id,sender,recipient,activity,status").order("created_at", { ascending: false }).limit(80),
+      db.from("player_gifts").select("id,sender,recipient,gift").order("created_at", { ascending: false }).limit(80),
     ]);
-    if (links.error || profiles.error || proposals.error) throw new Error("Échec du chargement");
-    return { links: links.data as PlayerLink[], profiles: profiles.data as SharedPlayerProfile[], proposals: proposals.data as Proposal[] };
+    if (links.error || profiles.error || proposals.error || gifts.error) throw new Error("Échec du chargement");
+    return { links: links.data as PlayerLink[], profiles: profiles.data as SharedPlayerProfile[], proposals: proposals.data as Proposal[], gifts: gifts.data as LinkedGift[] };
   }
 
   async function action(run: () => Promise<void>, success: string, failure: string, refresh = true, authMode?: "login") {
@@ -246,7 +251,7 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
         setInvite("");
         setCode("");
         setInvitation(undefined);
-        setData({ links: [], profiles: [], proposals: [] });
+        setData({ links: [], profiles: [], proposals: [], gifts: [] });
       }, "Tu es déconnecté.", "La déconnexion n’a pas abouti.", false)}>Me déconnecter</button>
     </div>
     <p>Ta fiche est visible uniquement par tes joueurs liés, si tu choisis de la partager.</p>
@@ -310,7 +315,7 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
     {contacts.map(contact => {
       const profile = contact.profile;
       return <details className="card" key={contact.id} id={linkedPlayerAnchor(contact.id)}>
-        <summary>{relationshipLabel(contact.kind)} · {profile ? playerProfileName(profile) : "Fiche privée"}</summary>
+        <summary>{profile?.avatar != null && <LifePortrait seed={0} avatar={profile.avatar}/>} {relationshipLabel(contact.kind)} · {profile ? playerProfileName(profile) : "Fiche privée"}</summary>
         {profile && <><p>{profile.age} ans · {profile.city}, {originLabel(profile.country).country} {originLabel(profile.country).flag}</p>
           <h5>Activité récente</h5>
           {profile.activity.length ? <ul>{profile.activity.map((title, index) => <li key={index}>{title}</li>)}</ul> : <p>Aucune activité publiée.</p>}</>}
@@ -319,8 +324,8 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
           call("propose_player_activity", { other_player: contact.id, outing: String(new FormData(event.currentTarget).get("outing")) },
             "La proposition est en attente de réponse.", "Proposition indisponible ou trop de demandes en attente.");
         }}>
-          <label>Sortie à proposer<select name="outing">{Object.entries(outings).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
-          <button className="button outline" disabled={busy}>Proposer la sortie</button>
+          <label>Activité à proposer<select name="outing">{Object.entries(outings).map(([id, title]) => <option key={id} value={id}>{title}</option>)}</select></label>
+          <button className="button outline" disabled={busy}>Proposer une activité</button>
         </form>
         {data.proposals.filter(proposal => proposal.sender === contact.id || proposal.recipient === contact.id).map(proposal => <div key={proposal.id} className="game-budget">
           <strong>{outings[proposal.activity]}</strong> · {proposal.status === "accepted" ? "Acceptée" : proposal.status === "declined" ? "Refusée" : proposal.sender === player ? "Envoyée" : "Reçue"}
@@ -333,7 +338,31 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
               { proposal: proposal.id, accept }, accept ? "Sortie acceptée." : "Sortie refusée.", "Cette proposition n’est plus disponible.")}>{accept ? "Accepter" : "Refuser"}</button>)}
           </div>}
         </div>)}
-        <button className="text-button" disabled={busy} onClick={() => call("remove_player_link", { other_player: contact.id }, "Le lien a été retiré.", "Impossible de retirer le lien.")}>Retirer ce lien</button>
+        <div className="actions">
+          <button type="button" className="button outline" disabled={busy} aria-expanded={giftContact === contact.id}
+            onClick={() => setGiftContact(current => current === contact.id ? undefined : contact.id)}>Offrir un cadeau</button>
+          <button type="button" className="button outline" disabled={busy} onClick={() => {
+            if (window.confirm("Mettre fin à ce lien sur les deux comptes ?")) call("remove_player_link", { other_player: contact.id }, "Le lien a été retiré.", "Impossible de retirer le lien.");
+          }}>Mettre fin au lien</button>
+        </div>
+        {giftContact === contact.id && <form className="player-form" onSubmit={event => {
+          event.preventDefault();
+          if (busy) return;
+          const gift = Number(new FormData(event.currentTarget).get("gift"));
+          void action(async () => {
+            const { error } = await database().from("player_gifts").insert({ sender: player, recipient: contact.id, gift });
+            if (error) throw error;
+            setGiftContact(undefined);
+          }, "Ton cadeau est visible sur la fiche du contact.", "Impossible d’envoyer ce cadeau.");
+        }}>
+          <label>Cadeau virtuel offert au compte lié
+            <select name="gift">{contactGiftChoices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          </label>
+          <p className="hint">Les cadeaux entre comptes sont gratuits et visibles sur les deux fiches du lien.</p>
+          <button className="button primary" disabled={busy}>Envoyer le cadeau</button>
+        </form>}
+        {data.gifts.filter(gift => gift.sender === contact.id || gift.recipient === contact.id).map(gift =>
+          <p key={gift.id}>{gift.sender === player ? "Cadeau envoyé" : "Cadeau reçu"} · {contactGiftChoices.find(item => item.id === gift.gift)?.name}</p>)}
       </details>;
     })}
   </section>;

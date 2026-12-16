@@ -2,8 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-const preference = "chumchoo_consent_v1";
+const preference = "chumchoo_consent_v2";
 export const cookieChoiceEvent = "chumchoo-cookie-choice";
+
+export function analyticsAllowed() {
+  return document.cookie.split("; ").includes(preference + "=accepted");
+}
 
 export function hasCookieChoice() {
   return document.cookie.split("; ").some(cookie => cookie === preference + "=accepted" || cookie === preference + "=refused");
@@ -36,12 +40,12 @@ export function Cookies() {
     <button className="text-button" onClick={() => dialog.current?.showModal()}>Paramètres cookies</button>
     <span role="status" className="sr-only">{status}</span>
     {banner && <section className="cookie-banner" aria-labelledby="cookie-title">
-      <div><strong id="cookie-title">Tes choix de cookies</strong><p>Cette version test utilise un cookie de préférence. Aucun traceur facultatif n’est activé. <Link href="/cookies">En savoir plus</Link></p></div>
+      <div><strong id="cookie-title">Tes choix de cookies</strong><p>Tu peux autoriser la mesure d’audience de Chumchoo ou jouer sans l’activer. <Link href="/cookies">En savoir plus</Link></p></div>
       <div className="actions">{choices}</div>
     </section>}
     <dialog ref={dialog} aria-labelledby="cookie-dialog-title">
       <h2 id="cookie-dialog-title">Paramètres cookies</h2>
-      <p>Les données de simulation restent dans ce navigateur. Tu peux modifier ici ta préférence pour les traceurs facultatifs. Cette version test n’en charge aucun.</p>
+      <p>Vercel Web Analytics compte les visites si tu l’acceptes. Tu peux changer ton choix à tout moment.</p>
       <div className="actions">{choices}<button className="button" onClick={() => dialog.current?.close()}>Fermer</button></div>
     </dialog>
   </>;

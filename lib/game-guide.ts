@@ -7,7 +7,7 @@ export const gameGuide = [
       ["Calendrier", "Quatre semaines font un mois de jeu. Les durées de travail, de formation ou de relation se lisent en semaines, en mois ou en années selon leur longueur."],
       ["Journal", "Relis tes décisions, leurs conséquences, tes messages et les souvenirs qui refont surface. La rétrospective réunit les moments marquants de ta vie."],
       ["Avance rapide", "Traverse les semaines tranquilles. Le jeu s’arrête quand un choix important demande ton avis."],
-      ["Rejouer", "Tire un nouveau personnage ou repars avec les mêmes conditions pour comparer deux parcours. Choisis un prénom et un portrait ou tire-les au hasard."],
+      ["Rejouer", "Tire un nouveau personnage ou repars avec les mêmes conditions pour comparer deux parcours. Lis le tutoriel, puis choisis un prénom, un genre et un portrait ou tire-les au hasard."],
       ["Sauvegarder et reprendre", "Dans le profil en jeu, sauvegarde dans l’un des dix emplacements de ton compte. Retrouve tes parties depuis Mon espace sur un autre appareil."],
     ],
     tip: "Si tu hésites entre deux choix, garde ta première vie comme référence et rejoue avec le même départ.",
@@ -19,7 +19,7 @@ export const gameGuide = [
       ["Revenus", "Le jeu suit les salaires, les aides, le chômage, la participation du partenaire et la pension à la retraite selon ta situation."],
       ["Charges du quotidien", "Le bilan rassemble le logement, les factures, les courses, le trajet, les loisirs, les soins, les enfants et les dépenses de ton animal. Des imprévus peuvent s’ajouter."],
       ["Courses et repas", "Prévois tes repas et compare le coût du panier. Le choix de tes repas compte aussi pour tes besoins."],
-      ["Banque et épargne", "Choisis une banque, mets de l’argent de côté, compare les assurances et crédits, ou demande un prêt à un proche. Les intérêts, prélèvements, impôts simulés et mensualités pèsent sur ton solde."],
+      ["Banque et épargne", "Choisis une banque, mets de l’argent de côté, compare les assurances et crédits, ou demande un prêt à un proche. Le livret A (1,5 %), le PEL (2 %) et l’assurance vie (2,5 %) sont plafonnés à 2 000 €, 5 000 € et 10 000 €. Les intérêts de ces trois placements sont crédités en fin d’année de jeu."],
       ["Découvert", "Un déficit prolongé déclenche des alertes et peut mettre ton logement en danger. Le jeu permet de revoir tes dépenses, de retirer de l’épargne ou de revendre des biens."],
     ],
     tip: "Dans Budget, ouvre « Réviser mes dépenses » dès que ton reste à vivre baisse. Tu peux comparer les forfaits sans avancer la semaine.",
@@ -51,10 +51,10 @@ export const gameGuide = [
     description: "Les liens se construisent au fil des semaines. Tes rencontres et tes décisions peuvent changer la vie de ton personnage.",
     features: [
       ["Amis et famille", "Ouvre les fiches de tes proches, discute, propose une activité depuis le profil et retrouve les anniversaires. Les cadeaux, conversations et disputes peuvent faire évoluer un lien."],
-      ["Couple", "Les affinités et les choix ouvrent des histoires différentes. Tu peux te mettre en ménage, organiser un budget commun, te pacser, te marier ou traverser une séparation."],
+      ["Couple", "Les affinités et les choix ouvrent des histoires différentes. Tu peux te mettre en ménage, organiser un budget commun, te pacser, te marier ou décider de te séparer depuis la fiche du partenaire. Une liaison avec quelqu’un d’autre peut commencer pendant le couple et fragiliser la confiance."],
       ["Enfants", "Ton foyer peut accueillir jusqu’à cinq enfants. Choisis leur prénom, suis leurs activités et retrouve les frais, aides, modalités de garde ou pensions selon la situation."],
       ["Animal", "Si l’occasion se présente, adopte un compagnon et donne-lui un nom. Prévois ses dépenses et ses soins. Le profil permet de gérer son placement si tu ne peux plus le garder."],
-      ["Joueurs connectés", "Un compte permet de relier un contact par code, de choisir de partager la fiche de ton personnage et de proposer une sortie. Le code est à usage unique et valable 48 heures."],
+      ["Joueurs connectés", "Un compte permet de relier un contact par code, de choisir de partager la fiche de ton personnage et de proposer une sortie ou d’offrir un cadeau virtuel. Le code est à usage unique et valable 48 heures."],
     ],
     tip: "Tu veux inviter quelqu’un ? Ouvre Profil, puis choisis « Proposer une activité » dans la rubrique de la personne concernée.",
   },
@@ -94,6 +94,18 @@ export const gameGuide = [
 ] as const;
 
 export const gameUpdates = [
+  {
+    date: "2026-12-17",
+    label: "17 décembre 2026",
+    title: "Personnages, relations et décisions du quotidien",
+    changes: [
+      "Le tutoriel précède le choix du personnage. Le genre et le portrait sont sélectionnables séparément.",
+      "49 nouveaux portraits en pixel art rejoignent la galerie de costumes.",
+      "Les fiches des personnages donnent accès aux cadeaux et aux activités. Une liaison et une séparation se gèrent depuis les fiches concernées.",
+      "Les placements à taux fixe ont un plafond et versent leurs intérêts en fin d’année de jeu.",
+      "Les nouveaux événements de travail et du quotidien donnent davantage de choix sans dépense obligatoire.",
+    ],
+  },
   {
     date: "2026-12-14",
     label: "14 décembre 2026",

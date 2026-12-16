@@ -1,5 +1,6 @@
 import { ChildClub } from "./life-child-club";
 import { childCareer, childOrientation, childPhase } from "../lib/life-child-career";
+import { ContactActions, type ContactActionProps } from "./contact-actions";
 import { NpcCard } from "./npc-card";
 import { rentalPhotos, starterMotel } from "../lib/life-housing";
 import { MotelImage } from "./life-onboarding";
@@ -19,10 +20,11 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onChildClub, onNamePet, onPlacePet, onProperty, onInventory }: {
+export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onChildClub, onNamePet, onPlacePet, onProperty, onInventory, onGift, onChildOuting }: ContactActionProps & {
   life: LongLife; week: number; pet?: Pet; seed: number; country?: string; rent: number; startsAtMotel?: boolean; onNameChild?: (child: Child) => void; onChildClub?: (child: Child, id?: number) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
   onProperty?: () => void;
+  onChildOuting?: (id: string) => void;
   onInventory: () => void;
   onPlacePet?: () => void;
 }) {
@@ -70,6 +72,9 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
               </ul></details>}
             </section>}
             {level && age >= 6 && <p className="hint">{schoolResult(result)} · {result}/100</p>}
+            <ContactActions name={child.name} contact={"child-" + child.born} onGift={onGift}
+              onOuting={onChildOuting && age >= 4 && !child.unwell && life.custody?.findLast(rule => rule.children.includes(child.born))?.mode !== "other"
+                ? () => onChildOuting("child-" + child.born) : undefined}/>
             <ChildClub child={child} age={age} onChange={onChildClub ? id => onChildClub(child, id) : undefined}/>
             {onNameChild && <button type="button" className="text-button hint" onClick={() => onNameChild(child)}>Modifier le prénom</button>}
           </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteAnalytics } from "../components/site-analytics";
 import { Cookies } from "../components/cookies";
 import { description, legalLinks, navigation, publicSearch, siteUrl } from "../lib/site";
 import "./style.css";
@@ -25,5 +26,6 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
       <Link href="/" className="brand"><span className="brand-mark" aria-hidden="true" /> chumchoo<span className="dot">.</span></Link>
       <nav aria-label="Liens de pied de page">{legalLinks.map(([name, path]) => <Link key={path} href={path}>{name}</Link>)}<Cookies /></nav>
     </div></footer>
+    <SiteAnalytics/>
   </body></html>;
 }

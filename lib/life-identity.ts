@@ -7,6 +7,11 @@ export const genderLabels: Record<Gender, string> = {
   woman: "Femme", man: "Homme", transWoman: "Femme trans", transMan: "Homme trans", nonbinary: "Personne non binaire",
 };
 
+export function heroPronoun(gender: Gender) {
+  if (gender === "nonbinary") return "iel";
+  return gender === "man" || gender === "transMan" ? "il" : "elle";
+}
+
 export const nameStyles: Record<Gender, NameStyle> = {
   woman: "feminine", man: "masculine", transWoman: "feminine", transMan: "masculine", nonbinary: "mixed",
 };

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { everydayAvatarCount, playerAvatarCount, playerAvatarLabel } from "../lib/life-avatar";
 import { checkPlayerFirstName } from "../lib/life-custom-name";
+import { genderLabels, heroPronoun, type Gender } from "../lib/life-identity";
 import type { PlayerCharacter } from "../lib/life-game";
 import { GamePanel } from "./game-panel";
 import { LifePortrait } from "./life-portrait";
@@ -11,6 +12,7 @@ export function CharacterCreator({ onStart, onClose, pending }: {
   onStart: (character?: PlayerCharacter) => void; onClose: () => void; pending: boolean;
 }) {
   const [name, setName] = useState("");
+  const [gender, setGender] = useState<Gender | "">("");
   const [avatar, setAvatar] = useState<number>();
   const [costumes, setCostumes] = useState(true);
   const [error, setError] = useState("");
@@ -24,8 +26,7 @@ export function CharacterCreator({ onStart, onClose, pending }: {
       event.preventDefault();
       const result = name.trim() ? checkPlayerFirstName(name) : undefined;
       if (result?.error) { setError(result.error); return; }
-      if (!result?.name && avatar === undefined) { onStart(); return; }
-      onStart({ name: result?.name ?? "", avatar });
+      onStart({ name: result?.name ?? "", avatar, gender: gender || undefined });
     }}>
       <label>Prénom du personnage
         <input autoComplete="off" autoCapitalize="words" maxLength={48} value={name}
@@ -34,6 +35,12 @@ export function CharacterCreator({ onStart, onClose, pending }: {
       </label>
       <p className="hint">De 2 à 24 lettres. Les accents sont acceptés.</p>
       {error && <p role="alert" className="player-password-error">{error}</p>}
+      <label>Genre du personnage
+        <select value={gender} onChange={event => setGender(event.target.value as Gender | "")}>
+          <option value="">Au hasard</option>
+          {(Object.keys(genderLabels) as Gender[]).map(id => <option key={id} value={id}>{genderLabels[id]} · {heroPronoun(id)}</option>)}
+        </select>
+      </label>
       <fieldset className="avatar-picker">
         <legend>Portrait du personnage</legend>
         <div className="actions avatar-filters">

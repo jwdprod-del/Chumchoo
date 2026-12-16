@@ -272,7 +272,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     remainingSocial = rememberContact(remainingSocial, event.person, state.week, event.id.includes("work") ? "work" : "outing", true);
   }
   remainingSocial = assignUniqueSocialNames(remainingSocial, life.areaNames, life.countryCode);
-  const social = inAdventure ? { next: remainingSocial, notices: [] } : advanceSocial(remainingSocial, state.week, life.seed);
+  const social = inAdventure ? { next: remainingSocial, notices: [] } : advanceSocial(remainingSocial, state.week, life.seed, Boolean(remainingSocial.affair && !previousSocial.affair));
   const isolated = hasActiveRelationships(previousSocial) && !hasActiveRelationships(social.next);
   const aloneWeeks = social.next.weeksAlone ?? 0;
   const leave = leaveWeek(life, state, employed, onVacation, trip?.unpaidOnly);

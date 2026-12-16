@@ -8,7 +8,7 @@ import {
   insuranceTiers, riskLabels, type InsuranceKind, type Risk,
 } from "../lib/life-insurance";
 import { longState } from "../lib/life-long";
-import { adjustSavings, emptySavings, maxMonthlySavings, savingsKinds, savingsProducts, type SavingsKind } from "../lib/life-savings";
+import { adjustSavings, emptySavings, maxMonthlySavings, savingsKinds, savingsProducts, savingsRoom, type SavingsKind } from "../lib/life-savings";
 import { GamePanel } from "./game-panel";
 import { euros } from "./use-local";
 
@@ -65,18 +65,19 @@ function SavingsOffer({ kind, life, state, onSave }: {
   kind: SavingsKind; life: Life; state: AdultLife; onSave: (life: Life) => void;
 }) {
   const account = state.long?.savings?.[kind] ?? emptySavings;
-  const { label, rate, risk } = savingsProducts[kind];
+  const { label, rate, risk, cap } = savingsProducts[kind];
+  const maxDeposit = Math.min(Math.floor(life.cash * 100 + 1e-7), savingsRoom(kind, account.balance)) / 100;
   const annualRate = rate?.toLocaleString("fr-FR", { style: "percent", maximumFractionDigits: 2 });
   const [message, setMessage] = useState("");
   return <section className="card" aria-label={label}>
     <h3>{label} · {annualRate ? annualRate + " simulés/an" : "Cours variable"}</h3>
-    <p className="hint">{risk}</p>
+    <p className="hint">{risk}{cap !== null && " Plafond de " + euros.format(cap) + ". Intérêts crédités à la fin de chaque année de jeu, selon les soldes mensuels."}</p>
     <dl className="game-budget">
       <div><dt>Solde de l’épargne</dt><dd>{euros.format(account.balance / 100)}</dd></div>
       <div><dt>{rate === null ? "Gain ou perte dans le jeu" : "Intérêts gagnés"}</dt><dd>{euros.format(account.interest / 100)}</dd></div>
       <div><dt>Versement automatique</dt><dd>{euros.format(account.monthly / 100)} / mois</dd></div>
     </dl>
-    {life.cash >= .01 && <form className="player-form" onSubmit={event => {
+    {maxDeposit >= .01 && <form className="player-form" onSubmit={event => {
       event.preventDefault();
       const form = event.currentTarget;
       const deposit = Math.round(Number(new FormData(form).get("deposit")) * 100);
@@ -86,7 +87,7 @@ function SavingsOffer({ kind, life, state, onSave }: {
       form.reset();
       setMessage(euros.format(deposit / 100) + " transférés vers ce placement.");
     }}>
-      <label>Dépôt immédiat en euros<input name="deposit" type="number" step=".01" min=".01" max={Math.floor(life.cash * 100) / 100} required/></label>
+      <label>Dépôt immédiat en euros<input name="deposit" type="number" step=".01" min=".01" max={maxDeposit} required/></label>
       <button className="button outline">Placer cette somme</button>
     </form>}
     <form className="player-form" onSubmit={event => {
@@ -99,7 +100,7 @@ function SavingsOffer({ kind, life, state, onSave }: {
     }}>
       <label>Versement en euros
         <input type="number" name="monthly" key={account.monthly} defaultValue={account.monthly / 100}
-          min={0} step=".01" max={maxMonthlySavings} required/>
+          min={0} step=".01" max={cap === null ? maxMonthlySavings : Math.min(cap, maxMonthlySavings)} required/>
       </label>
       <button className="button outline">Enregistrer le versement</button>
     </form>

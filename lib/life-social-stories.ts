@@ -10,7 +10,7 @@ export function socialStory(context: AdultContext) {
   const social = socialState(state.social);
   const partner = social.partner?.status === "separated" ? undefined : social.partner;
   const temperament = socialTemperament(life.seed);
-  if (social.affair && week >= social.affair.due) {
+  if (social.affair && !social.affair.revealed && week >= social.affair.due) {
     const affair = social.affair;
     if (!partner) return event("affair-result", "Mettre fin à une histoire en suspens",
       "Ta relation a changé depuis cette aventure.", decide("Tourner la page", "Tu reprends ton quotidien.", {
@@ -19,7 +19,10 @@ export function socialStory(context: AdultContext) {
     return event("affair-result", "Ton partenaire découvre l’aventure",
       affair.person.name + " et toi avez gardé un secret. Ton partenaire te demande une explication.",
       decide("En parler franchement", "La confiance baisse et vous décidez d’en reparler.", {
-        stress: 10, resolve: () => ({ social: { ...social, affair: undefined, partner: reactToConflict(partner, week, -28, 2) } }),
+        stress: 10, resolve: () => ({ social: { ...social, affair: { ...affair, revealed: true }, partner: reactToConflict(partner, week, -28, 2) } }),
+      }),
+      decide("Mettre fin à l’aventure et rester en couple", "L’aventure se termine. La confiance reste à reconstruire.", {
+        resolve: () => ({ social: { ...social, affair: undefined, partner: reactToConflict(partner, week, -16, 1) } }),
       }),
       decide("Mettre fin à ma relation", "Vous vous séparez et devez réorganiser votre quotidien.", {
         well: -9, resolve: () => ({ social: { ...separatePartners(social, "Séparation après une aventure", week), affair: undefined } }),
@@ -41,7 +44,7 @@ export function socialStory(context: AdultContext) {
           ? { social: { ...clean, friends: clean.friends.map(friend => friend.person.seed === contact.seed ? reactToConflict(friend, week, -13, 1) : friend) },
             note: contact.name + " refuse, et votre amitié devient plus distante.", well: -3 }
           : { social: { ...clean, affair: { person: contact, due: week + 3 + Math.floor(draw(7447) * 9) } },
-            note: "Tu passes du temps avec " + contact.name + ". Cette aventure peut refaire surface.", well: 4, stress: 7 },
+            note: "Tu commences une liaison avec " + contact.name + ". Ton couple garde son statut.", well: 4, stress: 7 },
       }),
       decide(candidate ? "Ne pas faire d’avances" : "Refuser la proposition", "Tu poses une limite et prends du temps pour ton couple.", {
         well: 2, resolve: () => ({ social: { ...clean, partner: spendTime(partner, week, 5) } }),

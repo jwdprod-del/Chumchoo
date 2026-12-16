@@ -1,6 +1,7 @@
 import type { OutingTarget } from "../lib/life-planned-outing";
 import { LifeArt } from "./life-art";
 import { contactLabel, knownContacts } from "../lib/life-social-contacts";
+import { ContactActions, type ContactActionProps } from "./contact-actions";
 import { NpcCard } from "./npc-card";
 import { genderLabels } from "../lib/life-identity";
 import { courtshipLength } from "../lib/life-courtship";
@@ -31,10 +32,8 @@ export function ContactPortrait({ person, country, cell }: { person: Person; cou
 function ProfileFacts({ profile, playerSeed, age, country }: { profile: Person; playerSeed: number; age: number; country?: string }) {
   const { sign, temperament, traits } = persona(profile.seed);
   const match = affinity(playerSeed, profile.seed);
-  const { orientation } = socialIdentity(profile.seed, profile.meetingAge);
   return <dl className="social-facts">
     <div><dt>Âge</dt><dd>{age} ans</dd></div>
-    <div><dt>Orientation</dt><dd>{orientation}</dd></div>
     <div><dt>Genre</dt><dd>{genderLabels[personGender(profile, country)]}</dd></div>
     <div><dt>Signe astrologique</dt><dd>{sign}</dd></div>
     <div><dt>Tempérament</dt><dd>{temperament}</dd></div>
@@ -57,7 +56,7 @@ export function SelfProfile({ person, country }: { person: Person; country?: str
   </div>;
 }
 
-export function EncounterProfile({ person, playerSeed, week, social, country, onMeet }: { person: Person; playerSeed: number; week: number; social?: SocialState; country?: string; onMeet?: () => void }) {
+export function EncounterProfile({ person, playerSeed, week, social, country, onMeet, onGift, onOuting }: ContactActionProps & { person: Person; playerSeed: number; week: number; social?: SocialState; country?: string; onMeet?: () => void; onOuting?: () => void }) {
   const match = social?.partner?.person.seed === person.seed ? social.partner : social?.friends.find(friend => friend.person.seed === person.seed);
   const birth = match ? friendBirthday(match) : personBirthday(person, week);
   const age = ageAtWeek(birth, week);
@@ -66,14 +65,16 @@ export function EncounterProfile({ person, playerSeed, week, social, country, on
     portrait={<ContactPortrait person={person} country={country}/>} subtitle={age + " ans · " + sign + " · " + temperament}>
     <ProfileFacts profile={person} playerSeed={playerSeed} age={age} country={country}/>
     <p className="hint">Anniversaire · {birthdayLabel(birth)}</p>
+    <ContactActions contact={person.seed} name={person.name} onGift={onGift} onOuting={onOuting}/>
     {onMeet && <button className="button outline" type="button" onClick={onMeet}>Faire connaissance</button>}
   </NpcCard>;
 }
 
-function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach, onOuting, country }: {
+function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach, onOuting, onGift, onEnd, country }: ContactActionProps & {
   bond: SocialState["friends"][number]; title: string; playerSeed: number; week: number; social: SocialState; partner?: Partner; country?: string;
   onApproach?: (seed: number, kind: ApproachKind) => void;
   onOuting?: (target: OutingTarget) => void;
+  onEnd?: (seed: number) => void;
 }) {
   const { person, strength, since } = bond;
   const duration = week - since;
@@ -92,7 +93,9 @@ function PersonSlot({ bond, title, playerSeed, week, social, partner, onApproach
       {partner && <p className="hint">Salaire simulé · {euros.format(partnerSalary(person))}/mois. {sharesHousehold(partner) ? householdBudgetLabels[householdBudget(partner)] + "." : "Budgets séparés."}</p>}
       {partner?.engaged && partner.status !== "married" && <p>Vous êtes fiancés.</p>}
       {boundary && <p className="hint">{boundary.closed ? "Contact fermé après des refus répétés." : "Cette personne a déjà refusé une proposition."}</p>}
-      {onOuting && partner?.status !== "separated" && <button className="button outline" type="button" onClick={() => onOuting({ group: partner ? "partner" : "friends", contact: person.seed })}>Proposer une activité à {person.name}</button>}
+      {partner?.status !== "separated" && <ContactActions contact={person.seed} name={person.name} onGift={onGift}
+        onOuting={onOuting && (() => onOuting({ group: partner ? "partner" : "friends", contact: person.seed }))}
+        onEnd={onEnd && (() => onEnd(person.seed))} endLabel={partner ? undefined : "Mettre fin à l’amitié"}/>}
       {onApproach && actions.length > 0 && <div className="actions">
         {actions.map(kind => <button key={kind} className="button outline" type="button" onClick={() => onApproach(person.seed, kind)}>
           {boundary && boundary.kind === kind ? "Revenir sur sa réponse" : approachLabels[kind]}
@@ -106,28 +109,36 @@ function EmptySlot({ label }: { label: string }) {
   return <div className="social-slot social-empty"><span aria-hidden="true">＋</span><p>{label}</p></div>;
 }
 
-export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, country }: { playerSeed: number; week: number; stored?: SocialState; country?: string; onApproach?: (seed: number, kind: ApproachKind) => void; onOuting?: (target: OutingTarget) => void }) {
+export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, onGift, onEnd, country }: ContactActionProps & { playerSeed: number; week: number; stored?: SocialState; country?: string; onApproach?: (seed: number, kind: ApproachKind) => void; onOuting?: (target: OutingTarget) => void; onEnd?: (seed: number) => void }) {
   const state = socialState(stored);
-  const { partner, courtship, friends, history } = state;
+  const { partner, courtship, affair, friends, history } = state;
   const contacts = knownContacts(state).filter(item => item.person.seed !== partner?.person.seed && item.person.seed !== courtship?.person.seed && !friends.some(friend => friend.person.seed === item.person.seed));
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
       {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting({ group: "partner" })}>Proposer une activité à deux</button>}
-      {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} onOuting={onOuting} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
+      {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} onOuting={onOuting} onGift={onGift} onEnd={onEnd} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
         : courtship ? <NpcCard className="social-slot" name={courtship.person.name}
           portrait={<ContactPortrait person={courtship.person} country={country}/>}
           subtitle={"Flirt en cours · " + courtship.steps + "/" + courtshipLength + " rendez-vous"}>
           <ProfileFacts profile={courtship.person} playerSeed={playerSeed} age={ageAtWeek(personBirthday(courtship.person), week)} country={country}/>
           <p className="hint">Anniversaire · {birthdayLabel(personBirthday(courtship.person))}</p>
-          {onOuting && courtship.steps < courtshipLength && <button type="button" className="button outline" onClick={() => onOuting({ group: "partner", contact: courtship.person.seed })}>Proposer une activité pour le rendez-vous</button>}
+          <ContactActions contact={courtship.person.seed} name={courtship.person.name} onGift={onGift}
+            onOuting={onOuting && courtship.steps < courtshipLength ? () => onOuting({ group: "partner", contact: courtship.person.seed }) : undefined}
+            onEnd={onEnd && (() => onEnd(courtship.person.seed))}/>
         </NpcCard> : <EmptySlot label="Sans partenaire"/>}
+      {affair && <NpcCard className="social-slot" name={affair.person.name} portrait={<ContactPortrait person={affair.person} country={country}/>}
+        subtitle={affair.revealed ? "Liaison découverte" : "Liaison discrète"}>
+        <ContactActions contact={affair.person.seed} name={affair.person.name} onGift={onGift}
+          onOuting={onOuting && (() => onOuting({ group: "partner", contact: affair.person.seed }))}
+          onEnd={onEnd && (() => onEnd(affair.person.seed))} endLabel="Mettre fin à la liaison"/>
+      </NpcCard>}
     </section>
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
       {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting({ group: "friends" })}>Proposer une activité entre amis</button>}
       <div className="social-slots">
         {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
-          title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} onOuting={onOuting} country={country}/>)
+          title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} onOuting={onOuting} onGift={onGift} onEnd={onEnd} country={country}/>)
           : <EmptySlot label="De nouvelles amitiés se créent au fil des rencontres"/>}
       </div>
     </section>
@@ -138,6 +149,8 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, co
         <ProfileFacts profile={bond.person} playerSeed={playerSeed} age={ageAtWeek(friendBirthday(bond), week)} country={country}/>
         <p className="hint">{state.boundaries?.[bond.person.seed] ? "Respecte la réponse de cette personne."
           : bond.conversations >= 3 ? "Vous avez pris le temps de faire connaissance." : "Discutez à plusieurs reprises pour apprendre à vous connaître."}</p>
+        {!state.boundaries?.[bond.person.seed]?.closed && <ContactActions contact={bond.person.seed} name={bond.person.name}
+          onGift={onGift} onOuting={onOuting && (() => onOuting({ group: "friends", contact: bond.person.seed }))}/>}
         {onApproach && availableApproaches(state, bond, week, false).map(kind => <button key={kind} type="button" className="button outline"
           onClick={() => onApproach(bond.person.seed, kind)}>{approachLabels[kind]}</button>)}
       </NpcCard>)}</div>

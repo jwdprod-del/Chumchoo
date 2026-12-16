@@ -45,6 +45,26 @@ import { fantasyPetGift } from "./life-fantasy-pets";
 import { decide, event, pay, type AdultContext, type WeeklyEvent } from "./life-weekly-choice";
 import { relationshipOpportunity, socialEvent } from "./life-social-events";
 
+const everydayDecisions = [
+  ["park", "Le jardin en partage", "Le jardin du quartier manque de bénévoles samedi. Ton après-midi est déjà libre.", "Donner un coup de main une heure", "Tu apprends à semer et tu fais connaissance avec une voisine.", "Garder cet après-midi pour souffler", "Tu récupères un peu d’énergie."],
+  ["noise", "Du bruit dans l’escalier", "Des cartons encombrent le palier. On ne sait pas à qui ils appartiennent.", "Demander calmement au voisinage", "Vous trouvez la bonne personne et dégagez le passage.", "Laisser un mot dans le hall", "Tu signales le souci en évitant d’accuser quiconque."],
+  ["exam", "Réviser ensemble", "Une personne de ton entourage prépare un examen et cherche quelqu’un pour l’interroger.", "Préparer quelques questions", "Vous repérez les points à retravailler. Tu découvres aussi une nouvelle méthode de révision.", "Proposer de relire une seule fiche", "Tu aides sans bousculer ton programme."],
+  ["photo", "La photo du groupe", "Un ami veut publier une photo prise sans prévenir. Une personne dessus n’a pas donné son accord.", "Demander l’accord de tout le monde", "Le groupe choisit ensemble la photo qu’il veut partager.", "Proposer une autre photo", "Vous trouvez un souvenir à publier sans exposer la personne."],
+  ["password", "Une pause sans écran", "En fin de journée, les notifications s’accumulent au moment où tu voulais te reposer.", "Couper les notifications jusqu’à demain", "Tu retrouves un moment au calme.", "Répondre d’abord aux deux messages urgents", "Tu limites les réponses et le reste attend demain."],
+  ["stairs", "Le meuble dans la cage d’escalier", "Une personne qui emménage essaie de faire passer une commode dans un virage étroit.", "L’aider à mesurer le passage", "Vous trouvez le bon angle avant de déplacer le meuble.", "Tenir la porte et appeler du renfort", "Deux voisins se relaient pour donner un coup de main."],
+  ["library", "Un livre que tu n’aurais jamais choisi", "La médiathèque propose un échange de recommandations entre personnes qui lisent des choses différentes.", "Échanger une recommandation", "Tu repars avec une idée de lecture et un nouveau contact.", "Écouter les autres pour te faire une idée", "Tu notes un titre pour plus tard."],
+  ["club", "Une place dans une équipe", "Un club cherche quelqu’un pour compléter son équipe à la prochaine séance d’essai gratuite.", "Essayer avec eux", "L’équipe t’explique ses habitudes et tu te découvres une nouvelle activité.", "Venir regarder une séance", "Tu observes l’ambiance avant de te décider."],
+  ["party", "Deux invitations le même jour", "Deux proches t’invitent le même jour. Les horaires se chevauchent.", "Expliquer le conflit et proposer un autre moment", "Vous trouvez un deuxième créneau qui convient à tout le monde.", "Passer une courte visite aux deux", "Tu vois tout le monde, avec moins de temps pour discuter."],
+  ["weather", "Une balade sous la pluie", "Le temps change à la dernière minute, pendant que ton groupe s’apprête à partir marcher.", "Chercher un endroit couvert accessible à tous", "Le groupe trouve une solution et maintient son rendez-vous.", "Reporter la balade et prendre un moment pour toi", "La sortie attendra le retour du soleil."],
+  ["team", "Un désaccord chez les bénévoles", "Deux personnes veulent organiser la fête de quartier à des heures différentes.", "Faire expliquer les contraintes de chacun", "Le groupe trouve un horaire qui tient compte des deux avis.", "Prendre une petite tâche à part", "Tu contribues pendant que la discussion se poursuit."],
+  ["skill", "Une heure pour apprendre", "Un proche propose de t’apprendre quelque chose qu’il pratique depuis des années.", "Lui demander de te montrer une technique", "Tu essaies avec ses conseils et gagnes en confiance.", "Échanger une astuce chacun", "Vous repartez tous les deux avec une idée à essayer."],
+] as const;
+
+const decisions = everydayDecisions.map(([id, title, story, first, firstNote, second, secondNote], index) =>
+  event("daily-choice-" + id, title, story,
+    decide(first, firstNote, { ties: 2 + index % 4, skills: index % 3, exertion: index % 3 }),
+    decide(second, secondNote, { well: 3, stress: -2 })));
+
 const pass = decide("Garder mon argent", "Tu reportes la dépense et gardes de la marge pour la fin du mois.");
 type Desire = [id: string, title: string, story: string, item: string, cost: number, cheaper: string, alternative: number];
 const desires: Desire[] = [
@@ -234,7 +254,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (interrupt) return interrupt;
   const date = courtshipEvent(context);
   if (date) return date;
-  if (state.social?.pendingFlirt || state.social?.affair && state.social.affair.due <= week) {
+  if (state.social?.pendingFlirt || state.social?.affair && !state.social.affair.revealed && state.social.affair.due <= week) {
     const revelation = socialStory(context);
     if (revelation) return revelation;
   }
@@ -328,7 +348,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     lotteryOffer(context),
     karmaEvent(context),
   ].filter((item): item is WeeklyEvent => Boolean(item));
-  const pool = [...everyday, ...incidents, routine, localOuting(context)];
+  const pool = [...everyday, ...decisions, ...incidents, routine, localOuting(context)];
   if (week >= 4 && !state.followUps?.some(item => item.type === "found-property")) pool.push(envelopeEvent(context));
   if (!longState(state.long).home && longState(state.long).care !== "residence") pool.push(housing);
   if (!trip) pool.push(holidays(context));

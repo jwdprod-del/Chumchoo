@@ -15,3 +15,5 @@ export const gifts = shelves.flatMap(([section, base, names], group) => names.sp
   affinity: (["Jardinage", "Création", "Lecture", "Jeux", "Cuisine", "Création", "Voyage", "Musique", "Jeux"] as const)[group],
   quirky: section === "Bazar insolite",
 })));
+
+export const contactGiftChoices = gifts.filter(gift => gift.id % 20 < 2);

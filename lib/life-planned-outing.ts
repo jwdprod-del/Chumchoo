@@ -3,6 +3,7 @@ import { childAge, longState } from "./life-long";
 import { familyFor } from "./life-family";
 import { completeDate, courtshipLength } from "./life-courtship";
 import { outingImpact, plannedOutings } from "./life-outings";
+import { knownContacts } from "./life-social-contacts";
 import { socialState, spendTime } from "./life-social";
 import { decide, event, pay, type AdultContext } from "./life-weekly-choice";
 import type { AdultLife } from "./life-adult";
@@ -20,13 +21,17 @@ export function outingGuests(life: Life, state: AdultLife): OutingGuest[] {
   const social = socialState(state.social);
   const partner = social.partner?.status !== "separated" ? social.partner : undefined;
   const courtship = !partner && social.courtship && social.courtship.steps < courtshipLength ? social.courtship : undefined;
+  const affair = social.affair?.person;
+  const friendsAndContacts = new Map([...knownContacts(social), ...social.friends].map(bond => [bond.person.seed, bond]));
   const { parents, siblings } = familyFor(life).background;
   const long = longState(state.long);
   return [
     ...(partner ? [{ id: partner.person.seed, name: partner.person.name, type: "Partenaire", group: "partner" as const, since: partner.since }] : []),
     ...(courtship ? [{ id: courtship.person.seed, name: courtship.person.name, type: "Rendez-vous", group: "partner" as const, since: state.week }] : []),
-    ...social.friends.filter(bond => bond.person.seed !== courtship?.person.seed && bond.person.seed !== partner?.person.seed)
-      .map(bond => ({ id: bond.person.seed, name: bond.person.name, type: "Amitié", group: "friends" as const, since: bond.since })),
+    ...(affair ? [{ id: affair.seed, name: affair.name, type: "Liaison", group: "partner" as const, since: affair.metWeek ?? state.week }] : []),
+    ...[...friendsAndContacts.values()].filter(bond => ![courtship?.person.seed, partner?.person.seed, affair?.seed].includes(bond.person.seed)
+      && !social.boundaries?.[bond.person.seed]?.closed)
+      .map(bond => ({ id: bond.person.seed, name: bond.person.name, type: "conversations" in bond ? "Connaissance" : "Amitié", group: "friends" as const, since: bond.since })),
     ...parents.filter(parent => !parent.deceased && parent.deathWeek === undefined && !parent.incarcerated).map(parent => ({
       id: familyOutingId("parent", parent.portrait), name: parent.name, type: parent.role === "mother" ? "Mère" : "Père",
       group: "family" as const, since: parent.releasedWeek ?? 0,
@@ -106,7 +111,7 @@ export function plannedOutingEvent({ life, state, draw }: AdultContext) {
   const family = guest?.group === "family" && guest.type !== "Enfant" ? familyFor(life) : undefined;
   const partner = social.partner?.status !== "separated" && social.partner?.person.seed === plan.contact ? social.partner : undefined;
   const courtship = !social.partner && social.courtship?.person.seed === plan.contact && social.courtship.steps < courtshipLength ? social.courtship : undefined;
-  const bond = partner ?? social.friends.find(friend => friend.person.seed === plan.contact);
+  const bond = partner ?? social.friends.find(friend => friend.person.seed === plan.contact) ?? knownContacts(social).find(contact => contact.person.seed === plan.contact);
   if (!guest || !outingFitsGuest(outing.id, guest) || draw(47023) >= .64 + (bond?.strength ?? family?.bond ?? 65) / 300 + (family ? .08 : 0)) return event("planned-outing", "La sortie à deux est reportée",
     guest ? guest.name + " décline cette semaine. Tu peux maintenir ton activité en solo." : "Cette personne n’est plus disponible pour la sortie.", alone, skip);
 
@@ -118,6 +123,7 @@ export function plannedOutingEvent({ life, state, draw }: AdultContext) {
           ...social, partner: partner ? spendTime(partner, state.week, 8) : social.partner,
           courtship: courtship ? completeDate(courtship, state.week, 2) : social.courtship,
           friends: courtship ? social.friends : social.friends.map(friend => friend === bond ? spendTime(friend, state.week, 8) : friend),
+          contacts: social.contacts?.map(contact => contact === bond && !courtship ? spendTime(contact, state.week, 8) : contact),
         },
       }),
     }), skip), person: courtship?.person ?? bond?.person };

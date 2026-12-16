@@ -11,8 +11,8 @@ import type { AdultLife } from "./life-adult";
 import { localNames, traditionalNames } from "./life-names";
 import { newLandscape, type Landscape } from "./life-landscape";
 import { fallbackOrigins, type LifeOrigin } from "./life-origin";
-import { createPerson, generatedHeroGender } from "./life-social";
-import { nameStyles, namesForStyle, type Gender } from "./life-identity";
+import { createPerson, generatedHeroGender, personGender } from "./life-social";
+import { nameStyles, namesForStyle, heroPronoun, type Gender } from "./life-identity";
 import { luckFromSeed, type Luck } from "./life-luck";
 
 export const startingAge = 18;
@@ -63,11 +63,14 @@ function random(seed: number) {
 }
 
 export function eventText(text: string, life: Life) {
-  return text.replace(/\{(?:companion|friend)\}/g, (_token, offset: number) =>
+  return text.replace(/\{heroPronoun\}/g, (_token, offset: number) => {
+    const pronoun = heroPronoun(personGender(life, life.countryCode));
+    return offset && !text.slice(0, offset).trimEnd().endsWith("«") ? pronoun : pronoun[0].toUpperCase() + pronoun.slice(1);
+  }).replace(/\{(?:companion|friend)\}/g, (_token, offset: number) =>
     life.companion ?? life.friend ?? (offset === 0 ? "Quelqu’un" : "quelqu’un"));
 }
 
-export type PlayerCharacter = { name: string; avatar?: number };
+export type PlayerCharacter = { name: string; avatar?: number; gender?: Gender };
 
 export function startLife(seed: number, previous?: Life, origin?: LifeOrigin, character?: PlayerCharacter): Life {
   const draw = random(seed);
@@ -79,7 +82,7 @@ export function startLife(seed: number, previous?: Life, origin?: LifeOrigin, ch
   const { city, countryCode } = place;
   const classics = place.classics ?? traditionalNames[countryCode] ?? [];
   const areaNames = [...new Set([...(place.names ?? localNames[countryCode] ?? []), ...classics])];
-  const gender = generatedHeroGender(seed);
+  const gender = character?.gender ?? generatedHeroGender(seed);
   const style = nameStyles[gender];
   const exclusions = [previous?.name ?? "", previous?.companion ?? previous?.friend ?? ""];
   const preferred = draw(4) === 0 && classics.length ? classics : areaNames;

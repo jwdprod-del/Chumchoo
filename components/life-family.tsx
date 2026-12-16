@@ -1,4 +1,5 @@
 import { familyOutingId, type OutingContact } from "../lib/life-planned-outing";
+import { ContactActions, type ContactActionProps } from "./contact-actions";
 import { NpcCard } from "./npc-card";
 import { parentAge, parentBirthday } from "../lib/life-relatives";
 import { childhoodPlacement, familyFor, familyLabels, familySituations, parentalHelpLabel } from "../lib/life-family";
@@ -12,16 +13,17 @@ function LinkedRelative({ linked }: { linked: LinkedPlayer }) {
   const { profile } = linked;
   if (!profile) return null;
   const name = playerProfileName(profile);
+  function openLinkedProfile() {
+    const card = document.getElementById(linkedPlayerAnchor(linked.id));
+    if (!(card instanceof HTMLDetailsElement)) return;
+    card.open = true;
+    card.querySelector("summary")?.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "nearest" });
+  }
   return <li className="origin-linked-relative">
-    <LifePortrait seed={0} avatar={profile.avatar ?? undefined}/>
+    <button className="text-button" type="button" aria-label={"Ouvrir la fiche de " + name} onClick={openLinkedProfile}><LifePortrait seed={0} avatar={profile.avatar ?? undefined}/></button>
     <div><strong>{name}</strong><p className="hint">{relationshipLabel(linked.kind)} · Joueur lié</p>
-      <button type="button" className="text-button" onClick={() => {
-        const card = document.getElementById(linkedPlayerAnchor(linked.id));
-        if (!(card instanceof HTMLDetailsElement)) return;
-        card.open = true;
-        card.querySelector("summary")?.focus({ preventScroll: true });
-        card.scrollIntoView({ block: "nearest" });
-      }}>Ouvrir la fiche de {name}</button>
+      <button type="button" className="text-button" onClick={openLinkedProfile}>Ouvrir la fiche de {name}</button>
     </div>
   </li>;
 }
@@ -29,7 +31,7 @@ function LinkedRelative({ linked }: { linked: LinkedPlayer }) {
 const householdKinds = new Set(["partner", "marriage", "husband", "wife", "pacs", "cohabitant", "roommate"]);
 
 
-export function LifeFamily({ life, week, linked = [], onOuting }: {
+export function LifeFamily({ life, week, linked = [], onOuting, onGift }: ContactActionProps & {
   life: Life; week: number; linked?: LinkedPlayer[]; onOuting?: (contact?: OutingContact) => void;
 }) {
   const family = familyFor(life);
@@ -63,7 +65,9 @@ export function LifeFamily({ life, week, linked = [], onOuting }: {
             {parent.incarcerated && !parent.deceased && <p>En prison · date de sortie inconnue</p>}
             {!parent.deceased && parent.releasedWeek !== undefined && <p>Sortie de prison · à nouveau joignable</p>}
             <p>{familyLabels[parent.means]}</p>
-            {onOuting && !parent.deceased && parent.deathWeek === undefined && !parent.incarcerated && <button type="button" className="button outline" onClick={() => onOuting(familyOutingId("parent", parent.portrait))}>Proposer une activité à {parent.name}</button>}
+            {!parent.deceased && parent.deathWeek === undefined && !parent.incarcerated && <ContactActions name={parent.name}
+              contact={familyOutingId("parent", parent.portrait)} onGift={onGift}
+              onOuting={onOuting && (() => onOuting(familyOutingId("parent", parent.portrait)))}/>}
           </NpcCard>
         </li>;
       })}
@@ -81,7 +85,8 @@ export function LifeFamily({ life, week, linked = [], onOuting }: {
             <p>Anniversaire · {birthdayLabel(sibling.birthDate)}</p>
             {sibling.married && <p>{sister ? "Mariée" : "Marié"}</p>}
             <p>{age >= 18 ? sibling.occupation : sister ? "Étudiante" : "Étudiant"}</p>
-            {onOuting && <button type="button" className="button outline" onClick={() => onOuting(familyOutingId("sibling", sibling.portrait))}>Proposer une activité à {sibling.name}</button>}
+            <ContactActions name={sibling.name} contact={familyOutingId("sibling", sibling.portrait)} onGift={onGift}
+              onOuting={onOuting && (() => onOuting(familyOutingId("sibling", sibling.portrait)))}/>
           </NpcCard>
         </li>;
       })}
