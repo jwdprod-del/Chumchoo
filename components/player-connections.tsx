@@ -83,6 +83,8 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   const [data, setData] = useState<AccountData>({ links: [], profiles: [], proposals: [] });
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastEmail, setLastEmail] = useState("");
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [passwordIssue, setPasswordIssue] = useState<PasswordIssue>();
   const [authFormVersion, setAuthFormVersion] = useState(0);
   const [invite, setInvite] = useState("");
@@ -124,6 +126,7 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   async function action(run: () => Promise<void>, success: string, failure: string, refresh = true, authMode?: "login") {
     setBusy(true);
     setStatus("");
+    if (authMode) setNeedsConfirmation(false);
     try {
       await run();
       if (refresh) setData(await readAccount());
@@ -132,7 +135,8 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
       if (authMode && isAuthApiError(error) && error.code === "invalid_credentials") {
         setStatus("Adresse e-mail ou mot de passe incorrect. Tu peux utiliser « Mot de passe oublié » pour réinitialiser ton mot de passe.");
       } else if (authMode && isAuthApiError(error) && error.code === "email_not_confirmed") {
-        setStatus("Confirme ton adresse avec le lien reçu par e-mail, puis réessaie.");
+        setNeedsConfirmation(true);
+        setStatus("Ton adresse est en attente de confirmation. Ouvre le dernier lien reçu ou demande un nouvel e-mail.");
       } else {
         setStatus(failure);
       }
@@ -146,6 +150,7 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
     const form = new FormData(formElement);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
+    setLastEmail(email);
     if (needsNewPassword) {
       const issue = checkNewPassword(password, String(form.get("passwordConfirmation") ?? ""));
       setPasswordIssue(issue);
@@ -170,6 +175,18 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
       : "Connexion réussie.", "Impossible de terminer cette action. Vérifie les informations saisies ou réessaie dans quelques instants.", false, mode === "login" ? mode : undefined);
   }
 
+  function resendConfirmation(form: HTMLFormElement | null) {
+    const email = form?.elements.namedItem("email");
+    if (busy || !(email instanceof HTMLInputElement) || !email.reportValidity()) return;
+    void action(async () => {
+      const { error } = await database().auth.resend({
+        type: "signup", email: email.value.trim(), options: { emailRedirectTo: window.location.origin + "/compte" },
+      });
+      if (error) throw error;
+    }, "Si cette adresse est en attente de confirmation, tu recevras un nouveau lien par e-mail.",
+    "Impossible de renvoyer le lien pour le moment. Vérifie ton adresse ou réessaie dans quelques instants.", false);
+  }
+
   function call(name: string, args: Record<string, string | boolean>, success: string, failure: string) {
     void action(async () => {
       const { error } = await database().rpc(name, args);
@@ -189,7 +206,7 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
   if (!player || mode === "recovery") return <section className="card">
     {mode !== "signup" && <h2>{mode === "recovery" ? "Réinitialiser mon mot de passe" : "Connexion Chumchoo"}</h2>}
     <form key={mode + authFormVersion} onSubmit={authenticate} onInput={() => setPasswordIssue(undefined)} className="player-form player-auth-form">
-      {!player && <label>Adresse e-mail<input name="email" type="email" autoComplete="email" required/></label>}
+      {!player && <label>Adresse e-mail<input name="email" type="email" autoComplete="email" defaultValue={mode === "signup" ? "" : lastEmail} required/></label>}
       {(mode !== "recovery" || player) && <PasswordField name="password"
         label={mode === "recovery" ? "Nouveau mot de passe" : "Mot de passe"} newPassword={needsNewPassword}
         hint={needsNewPassword ? `Au moins ${minimumPasswordLength} caractères, dont une majuscule, une minuscule, un chiffre et un caractère spécial (comme !, ? ou #).` : undefined}
@@ -198,6 +215,8 @@ export function PlayerConnections({ life, played, onPlay, signupPage = false }: 
         error={passwordIssue?.field === "passwordConfirmation" ? passwordIssue.message : undefined}/>}
       {mode === "signup" && <p className="hint">Tu recevras un lien pour confirmer ton adresse e-mail.</p>}
       <button className="button primary" disabled={busy}>{mode === "signup" ? "Créer mon compte" : mode === "recovery" ? "Valider" : "Me connecter"}</button>
+      {mode === "login" && needsConfirmation && <button type="button" className="button outline" disabled={busy}
+        onClick={event => resendConfirmation(event.currentTarget.form)}>Renvoyer le lien de confirmation</button>}
     </form>
     <div className="actions">
       {mode === "login" && <Link className="button outline" href="/inscription">Créer un compte</Link>}
