@@ -19,19 +19,17 @@ import { LifeFamilyPhoto } from "./life-family-photo";
 import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
+import type { InventorySection } from "../lib/life-inventory";
+import { NewItemsBadge } from "./character-profile";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, country, onNameChild, onChildClub, onNamePet, onPlacePet, onGift, onChildOuting }: ContactActionProps & {
-  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; onNameChild?: (child: Child) => void; onChildClub?: (child: Child, id?: number) => void; onNamePet?: (pet: Pet) => void;
-  memorial?: AdultLife["petMemorial"];
+export function LifeChildren({ life, week, seed, country, onNameChild, onChildClub, onGift, onChildOuting }: ContactActionProps & {
+  life: LongLife; week: number; seed: number; country?: string;
+  onNameChild?: (child: Child) => void; onChildClub?: (child: Child, id?: number) => void;
   onChildOuting?: (id: string) => void;
-  onPlacePet?: () => void;
 }) {
-  const { transport, children, arrival, care } = life;
-  const petInfo = pet ? petCatalog[pet.kind] : undefined;
-  const fantasy = pet && isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
-  const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
-  return <section className="social-panel" aria-label="Famille et quotidien">
-    <h3>Enfants et animaux</h3>
+  const { children, arrival } = life;
+  return <section aria-label="Enfants">
+    <h4>Enfants</h4>
     <div className="social-slots">
       {children.map(child => {
         const age = childAge(child, week);
@@ -72,9 +70,21 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, onName
           </div>
         </NpcCard>;
       })}
-      {children.length < 5 && <div className="social-slot social-empty">
-        <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Case enfant disponible"}</p>
+      {(arrival !== undefined || !children.length) && <div className="social-slot social-empty">
+        <p>{arrival !== undefined ? "Arrivée prévue dans " + Math.max(0, arrival - week) + " sem." : "Tu n’as pas encore d’enfant."}</p>
       </div>}
+    </div>
+  </section>;
+}
+
+export function LifePets({ pet, memorial, seed, week, onNamePet, onPlacePet }: {
+  pet?: Pet; memorial?: AdultLife["petMemorial"]; seed: number; week: number;
+  onNamePet?: (pet: Pet) => void; onPlacePet?: () => void;
+}) {
+  const petInfo = pet ? petCatalog[pet.kind] : undefined;
+  const fantasy = pet && isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
+  const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
+  return <div className="social-slots">
       {pet && petInfo && <div className="social-slot household-pet">
         <LifeFamilyPhoto album={fantasy ? "fantastiques" : petInfo.setup ? "nouveaux-animaux" : "animaux"}
           cell={petInfo.cell + (petInfo.setup ? 0 : hash(seed ^ (pet.portraitSeed ?? 0)) % 3)}/>
@@ -91,8 +101,13 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, onName
       {!pet && memorial && <div className="social-slot social-empty household-pet">
         <p>En souvenir de <strong>{memorial.name}</strong>{memorial.oldAge ? " · Parti de vieillesse" : ""}</p>
       </div>}
-    </div>
-    <details><summary>Forme et habitudes du quotidien</summary><dl className="social-facts">
+      {!pet && !memorial && <p className="hint">Tu n’as pas encore d’animal de compagnie.</p>}
+    </div>;
+}
+
+export function LifeDailyHabits({ life }: { life: LongLife }) {
+  const { transport, care } = life;
+  return <details><summary>Forme et habitudes du quotidien</summary><dl className="social-facts">
       <div><dt>Tenue</dt><dd>{life.clothes}/100{life.warnedAt !== undefined ? " · rappel au travail" : ""}</dd></div>
       <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
       <div><dt>Tabac</dt><dd>{habitLabel(life.tobacco)}</dd></div>
@@ -104,13 +119,12 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, onName
       {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
       {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}
       {life.yetiFriend && <div><dt>Ami de voyage</dt><dd>Le Yéti</dd></div>}
-    </dl></details>
-  </section>;
+    </dl></details>;
 }
 
-
-export function LifeHousingProfile({ life, rent, startsAtMotel, onInventory, onFurniture, onClothing, onProperty }: {
+export function LifeHousingProfile({ life, rent, startsAtMotel, unread, onInventory, onFurniture, onClothing, onProperty }: {
   life: LongLife; rent: number; startsAtMotel?: boolean; onInventory: () => void;
+  unread: Record<InventorySection, number>;
   onFurniture?: () => void; onClothing?: () => void; onProperty?: () => void;
 }) {
   const { home, care } = life;
@@ -148,9 +162,9 @@ export function LifeHousingProfile({ life, rent, startsAtMotel, onInventory, onF
       })}</ul> : <p className="hint">Aucun bien immobilier détenu pour le moment.</p>}
     </section>
     <div className="actions">
-      {onClothing && <button className="button outline" type="button" onClick={onClothing}>Penderie</button>}
-      {onFurniture && <button className="button outline" type="button" onClick={onFurniture}>Mobilier</button>}
-      <button className="button outline" type="button" onClick={onInventory}>Inventaire</button>
+      {onClothing && <button className="button outline inventory-badged-button" type="button" onClick={onClothing}>Penderie <NewItemsBadge count={unread.wardrobe}/></button>}
+      {onFurniture && <button className="button outline inventory-badged-button" type="button" onClick={onFurniture}>Mobilier <NewItemsBadge count={unread.furniture}/></button>}
+      <button className="button outline inventory-badged-button" type="button" onClick={onInventory}>Inventaire <NewItemsBadge count={unread.objects}/></button>
     </div>
   </>;
 }

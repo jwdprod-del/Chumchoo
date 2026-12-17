@@ -6,8 +6,14 @@ export function CountryFlag({ country }: { country?: string }) {
   return code && /^[a-z]{2}$/.test(code) ? <span className={"fi fi-" + code + " character-flag"} aria-hidden="true"/> : null;
 }
 
-export function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
-  return <details className="character-section"><summary>{title}</summary><div>{children}</div></details>;
+export function NewItemsBadge({ count }: { count: number }) {
+  return count > 0 ? <span className="inventory-new-badge"><span aria-hidden="true">{count}</span>
+    <span className="sr-only">{count === 1 ? "1 nouvel objet" : count + " nouveaux objets"}</span>
+  </span> : null;
+}
+
+export function ProfileSection({ title, children, unread = 0 }: { title: string; children: ReactNode; unread?: number }) {
+  return <details className="character-section"><summary>{title} <NewItemsBadge count={unread}/></summary><div>{children}</div></details>;
 }
 
 export function CharacterDevelopmentProfile({ development }: { development?: CharacterDevelopment }) {

@@ -60,8 +60,9 @@ import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
 import { LifeArrival, LifeStartTutorial, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
-import { CharacterDevelopmentProfile, CountryFlag, ProfileSection } from "./character-profile";
-import { LifeHousehold, LifeHousingProfile } from "./life-household";
+import { CharacterDevelopmentProfile, CountryFlag, NewItemsBadge, ProfileSection } from "./character-profile";
+import { LifeChildren, LifeDailyHabits, LifeHousingProfile, LifePets } from "./life-household";
+import { equipmentKey, inventoryEntries, trackInventory, type InventoryKey, type InventorySection } from "../lib/life-inventory";
 import { LifeNameDialog } from "./life-name-dialog";
 import { LifeTimeline, NeedsPanel, RecoveryChoices, SkillGuide, TrainingPanel } from "./life-care";
 import { careAction, criticalGauges, needsFor, type RecoveryAction } from "../lib/life-needs";
@@ -116,7 +117,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe" | "owned-furniture";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -128,7 +129,7 @@ function LifeGameSession({ player }: { player?: string }) {
   const router = useRouter();
   const quitCheckpoint = useRef<Life | null | undefined>(undefined);
   const [quitError, setQuitError] = useState("");
-  const { value: savedLife, ready, save, error } = useLocal<Life | null>(player ? keys.life + ":" + player : keys.life, null);
+  const { value: savedLife, ready, save: storeLife, error } = useLocal<Life | null>(player ? keys.life + ":" + player : keys.life, null);
   const guest = useLocal<Life | null>(keys.life, null);
   const [creating, setCreating] = useState(false);
   const [showStartTutorial, setShowStartTutorial] = useState(false);
@@ -169,6 +170,11 @@ function LifeGameSession({ player }: { player?: string }) {
   const latestLife = useRef(savedLife);
   latestLife.current = savedLife;
   const seed = savedLife?.seed;
+  function save(next: Life, replacement?: InventoryKey) {
+    const updated = latestLife.current ? trackInventory(latestLife.current, next, replacement) : next;
+    latestLife.current = updated;
+    return storeLife(updated);
+  }
   function reconcileGifts(rows: SocialAction[], expectedSeed: number) {
     const current = latestLife.current;
     if (!player || !current || current.seed !== expectedSeed) return;
@@ -176,7 +182,7 @@ function LifeGameSession({ player }: { player?: string }) {
       const profile = inbox.contacts.find(contact => contact.id === id)?.profile;
       return profile ? playerProfileName(profile) : "un contact lié";
     });
-    if (next !== current && save(next)) latestLife.current = next;
+    if (next !== current) save(next);
   }
   useEffect(() => {
     if (!player || seed === undefined || !inbox.revision) return;
@@ -280,7 +286,7 @@ function LifeGameSession({ player }: { player?: string }) {
     setBirthdayNoticeWeek(undefined);
     setContactBirthdayWeek(undefined);
     closeAllPanels();
-    save(restored);
+    storeLife(restored);
   }
 
   async function resumeSlot(slot: number) {
@@ -347,6 +353,11 @@ function LifeGameSession({ player }: { player?: string }) {
   const birth = life.birthDate ?? birthDateFor(life.seed, life.age, adult.week);
   const birthday = Boolean(event && !inCustody(adult) && !adult.adventure && event.id !== "adventure-start" && isBirthdayWeek(birth, adult.week));
   const long = longState(adult.long);
+  const inventory = inventoryEntries(life);
+  const unreadInventory = new Set((life.unreadInventory ?? []).filter(key => inventory.has(key)));
+  const inventoryCounts: Record<InventorySection, number> = { furniture: 0, wardrobe: 0, objects: 0 };
+  for (const key of unreadInventory) inventoryCounts[inventory.get(key)!]++;
+  const initialInventory = panel === "owned-furniture" ? "furniture" : panel === "wardrobe" ? "wardrobe" : panel === "inventory" ? "objects" : undefined;
   const needs = needsFor(adult);
   const retired = life.age >= retirementAge;
   const detained = inCustody(adult);
@@ -496,7 +507,7 @@ function LifeGameSession({ player }: { player?: string }) {
     setBudgetMessage("");
     setJournalLimit(24);
     closeAllPanels();
-    save(restart);
+    storeLife(restart);
   }
 
   function openTab(tab: "profile" | "budget" | "training" | "journal" | "tools") {
@@ -511,9 +522,10 @@ function LifeGameSession({ player }: { player?: string }) {
     <GameLandscapeBanner seed={life.seed} landscape={sceneLandscape}>
         <header className="game-hud">
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
-            aria-label={"Ouvrir le profil de " + life.name} onClick={() => openTab("profile")}>
+            aria-label={"Ouvrir le profil de " + life.name + (unreadInventory.size ? " · " + unreadInventory.size + " " + (unreadInventory.size === 1 ? "nouvel objet" : "nouveaux objets") : "")} onClick={() => openTab("profile")}>
             <LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/><span><strong>{life.name}</strong>
               <small>{life.age} ans · {calendarMonthLabel(when.month)} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
+            <NewItemsBadge count={unreadInventory.size}/>
           </button>
           <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => openPanel("karma")}/></span>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
@@ -632,7 +644,7 @@ function LifeGameSession({ player }: { player?: string }) {
       </dialog>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
-      <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => openTab("profile")}><span aria-hidden="true">◉</span>Profil</button>
+      <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => openTab("profile")}><span aria-hidden="true">◉</span>Profil <NewItemsBadge count={unreadInventory.size}/></button>
       <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => openTab("budget")}><span aria-hidden="true">€</span>Budget</button>
       <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => openTab("training")}><span aria-hidden="true">✦</span>Compétences</button>
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => openTab("journal")}><span aria-hidden="true">≡</span>Journal</button>
@@ -654,7 +666,7 @@ function LifeGameSession({ player }: { player?: string }) {
           else setQuitError("Impossible d’enregistrer la partie dans ce navigateur.");
         }}>Sauvegarder et quitter</button>
         <button type="button" className="button outline" onClick={() => {
-          if (save(quitCheckpoint.current ?? null, true)) router.push("/");
+          if (storeLife(quitCheckpoint.current ?? null, true)) router.push("/");
           else setQuitError("Impossible de restaurer la partie précédente dans ce navigateur.");
         }}>Quitter sans sauvegarder</button>
         <button type="button" className="text-button" onClick={closePanel}>Continuer à jouer</button>
@@ -678,28 +690,13 @@ function LifeGameSession({ player }: { player?: string }) {
         <CharacterDevelopmentProfile development={adult.development}/>
         <ProfileSection title="Famille">
       <LifeFamily life={life} week={adult.week} linked={linkedFamily} onGift={dailyActions ? giveGift : undefined} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
-      <LifeHousehold country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
-        onGift={dailyActions ? giveGift : undefined}
-        onChildOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}
-        onChildClub={dailyActions ? (child, club) => save(changeChildClub(life, adult, child.born, club)) : undefined}
-        onPlacePet={dailyActions ? () => openPanel("pet") : undefined}
-        onNameChild={onAdventure ? undefined : child => { setNameDialog({
-          title: "Modifier le prénom de l’enfant", label: "Prénom de l’enfant", initial: child.name,
-          onSave: name => save({ ...life, adult: { ...adult, long: {
-            ...long, children: long.children.map(item => item.born === child.born ? { ...item, name } : item),
-          } } }),
-        }); }}
-        onNamePet={onAdventure ? undefined : pet => { setNameDialog({
-          title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
-          onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
-        }); }}/>
         </ProfileSection>
-        <ProfileSection title="Logement">
-          <LifeHousingProfile life={long} rent={life.rent} startsAtMotel={life.startsAtMotel}
-            onInventory={() => openPanel("inventory")} onFurniture={() => openPanel("furniture")}
+        <ProfileSection title="Logement" unread={unreadInventory.size}>
+          <LifeHousingProfile life={long} rent={life.rent} startsAtMotel={life.startsAtMotel} unread={inventoryCounts}
+            onInventory={() => openPanel("inventory")} onFurniture={() => openPanel("owned-furniture")}
             onClothing={() => openPanel("wardrobe")} onProperty={dailyActions ? () => openPanel("property") : undefined}/>
         </ProfileSection>
-        <ProfileSection title="Amis, couple et relations de travail">
+        <ProfileSection title="Couple, enfants, amis et relations de travail">
       <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
         onOuting={outingAvailable ? showOutings : undefined}
         onGift={dailyActions ? giveGift : undefined}
@@ -709,13 +706,33 @@ function LifeGameSession({ player }: { player?: string }) {
             if (next === life) return;
             save(next);
             closeAllPanels();
-          } : undefined}/>
+          } : undefined}>
+        <LifeChildren life={long} week={adult.week} seed={life.seed} country={life.countryCode}
+          onGift={dailyActions ? giveGift : undefined}
+          onChildOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}
+          onChildClub={dailyActions ? (child, club) => save(changeChildClub(life, adult, child.born, club)) : undefined}
+          onNameChild={onAdventure ? undefined : child => { setNameDialog({
+            title: "Modifier le prénom de l’enfant", label: "Prénom de l’enfant", initial: child.name,
+            onSave: name => save({ ...life, adult: { ...adult, long: {
+              ...long, children: long.children.map(item => item.born === child.born ? { ...item, name } : item),
+            } } }),
+          }); }}/>
+      </SocialPanel>
       <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onSocialAction={player ? openSms : undefined} onLinkedProfiles={setLinkedFamily} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
         const next = planSharedOuting(life, adult, id, guest, outing);
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>
         </ProfileSection>
+        <ProfileSection title="Animaux">
+          <LifePets pet={adult.pet} memorial={adult.petMemorial} seed={life.seed} week={adult.week}
+            onPlacePet={dailyActions ? () => openPanel("pet") : undefined}
+            onNamePet={onAdventure ? undefined : pet => { setNameDialog({
+              title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
+              onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
+            }); }}/>
+        </ProfileSection>
         <ProfileSection title="Travail, santé et quotidien">
+      <LifeDailyHabits life={long}/>
       <section className="card">
         <h3>Parcours professionnel</h3>
         {retired || adult.work.status === "looking"
@@ -1027,24 +1044,29 @@ function LifeGameSession({ player }: { player?: string }) {
         setBudgetMessage("Séjour réservé. Tu peux confirmer le départ dans la fenêtre de la semaine.");
         closePanel();
       }}/>}
-    {(panel === "furniture" || panel === "inventory" || panel === "clothing" || panel === "wardrobe") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
-      onVehicles={panel === "inventory" && ownsVehicle(long.transport) ? () => openPanel("vehicles") : undefined}
+    {(panel === "furniture" || panel === "clothing" || initialInventory) && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
+      onVehicles={initialInventory && ownsVehicle(long.transport) ? () => openPanel("vehicles") : undefined}
       onRepair={dailyActions ? () => {
         const next = payWardrobeRepair(life, adult);
         if (next !== life) { audio.play("confirm"); save(next); }
       } : undefined}
-      wardrobe={long} clothing={panel === "clothing"} received={panel === "inventory" || panel === "wardrobe" ? adult.receivedGifts : undefined}
-      onSellGift={dailyActions && (panel === "inventory" || panel === "wardrobe") ? key => {
+      wardrobe={long} clothing={panel === "clothing"} received={initialInventory ? adult.receivedGifts : undefined}
+      unread={unreadInventory} counts={inventoryCounts} onConsult={key => {
+        const current = latestLife.current;
+        if (!current?.unreadInventory?.includes(key)) return;
+        save({ ...current, unreadInventory: current.unreadInventory.filter(item => item !== key) });
+      }}
+      onSellGift={dailyActions && initialInventory ? key => {
         const next = sellReceivedGift(life, adult, key);
         if (next !== life) save(next);
       } : undefined}
-      inventory={panel === "inventory" || panel === "wardrobe"} initialWardrobe={panel === "wardrobe"} onShop={dailyActions && panel === "inventory" ? () => openPanel("furniture") : undefined}
-      onClothingShop={dailyActions && (panel === "inventory" || panel === "wardrobe") ? () => openPanel("clothing") : undefined}
+      initialSection={initialInventory} onShop={dailyActions && initialInventory ? () => openPanel("furniture") : undefined}
+      onClothingShop={dailyActions && initialInventory ? () => openPanel("clothing") : undefined}
       onClose={closePanel} onTrade={dailyActions ? (id, mode) => {
         const next = tradeFurniture(life, adult, id, mode);
         if (next !== life) {
           audio.play("confirm");
-          save(next);
+          save(next, mode === "sell" ? undefined : equipmentKey(id));
         }
       } : undefined}/>}
     {(openAccount || panel === "account") && <ChooseBank life={life} state={adult} onChoose={id => {

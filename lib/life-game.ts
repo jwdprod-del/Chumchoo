@@ -15,12 +15,14 @@ import { fallbackOrigins, type LifeOrigin } from "./life-origin";
 import { createPerson, generatedHeroGender, personGender } from "./life-social";
 import { nameStyles, namesForStyle, heroPronoun, type Gender } from "./life-identity";
 import { luckFromSeed, type Luck } from "./life-luck";
+import type { InventoryKey } from "./life-inventory";
 
 export const startingAge = 18;
 export { lastAge } from "./life-long";
 
 export type Life = {
   accountGiftEvents?: string[];
+  unreadInventory?: InventoryKey[];
   exploration?: Exploration;
   seed: number;
   luck?: Luck;

@@ -870,6 +870,10 @@ body:has(.game-shell) .game-extra { display: none; }
 .character-section { border: 1px solid #d9c9ed; border-radius: .75rem; background: #fcf9ff; }
 .character-section > summary { cursor: pointer; font-weight: 750; padding: .85rem .9rem; }
 .character-section > div { padding: .1rem .85rem .85rem; }
+.inventory-new-badge { display: inline-flex; min-width: 1.18rem; min-height: 1.18rem; align-items: center; justify-content: center; flex: none; margin-inline-start: .25rem; padding: 0 .24rem; border-radius: 2rem; background: #b3203a; color: #fff; line-height: 1.1; font-size: .72rem; font-weight: 800; vertical-align: middle; }
+.inventory-badged-button { gap: .3rem; }
+.inventory-item-details > summary { cursor: pointer; font-weight: 750; padding-block: .35rem; }
+.inventory-item-details > p { margin-block: .35rem .65rem; }
 .character-colors { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; padding: 0; }
 .character-colors li { display: grid; justify-items: center; text-align: center; gap: .35rem; }
 .character-colors li[data-color="red"] { --profile-color: #b83254; }

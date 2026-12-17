@@ -1,4 +1,5 @@
 import type { OutingTarget } from "../lib/life-planned-outing";
+import type { ReactNode } from "react";
 import { LifeArt } from "./life-art";
 import { contactLabel, knownContacts } from "../lib/life-social-contacts";
 import { ContactActions, type ContactActionProps } from "./contact-actions";
@@ -111,7 +112,7 @@ function EmptySlot({ label }: { label: string }) {
   return <div className="social-slot social-empty"><span aria-hidden="true">＋</span><p>{label}</p></div>;
 }
 
-export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, onGift, onEnd, country }: ContactActionProps & { playerSeed: number; week: number; stored?: SocialState; country?: string; onApproach?: (seed: number, kind: ApproachKind) => void; onOuting?: (target: OutingTarget) => void; onEnd?: (seed: number) => void }) {
+export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, onGift, onEnd, country, children }: ContactActionProps & { playerSeed: number; week: number; stored?: SocialState; country?: string; children?: ReactNode; onApproach?: (seed: number, kind: ApproachKind) => void; onOuting?: (target: OutingTarget) => void; onEnd?: (seed: number) => void }) {
   const state = socialState(stored);
   const { partner, courtship, affair, friends, history } = state;
   const contacts = knownContacts(state).filter(item => item.person.seed !== partner?.person.seed && item.person.seed !== courtship?.person.seed && !friends.some(friend => friend.person.seed === item.person.seed));
@@ -135,6 +136,7 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, on
           onEnd={onEnd && (() => onEnd(affair.person.seed))} endLabel="Mettre fin à la liaison"/>
       </NpcCard>}
     </section>
+    {children}
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
       <div className="social-slots">
         {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
