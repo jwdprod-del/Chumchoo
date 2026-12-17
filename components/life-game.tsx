@@ -64,7 +64,7 @@ import { LifeArrival, LifeStartTutorial, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
 import { CharacterDevelopmentProfile, CountryFlag, NewItemsBadge, ProfileSection } from "./character-profile";
 import { LifeChildren, LifeDailyHabits, LifeHousingProfile, LifePets } from "./life-household";
-import { equipmentKey, inventoryEntries, trackInventory, type InventoryKey, type InventorySection } from "../lib/life-inventory";
+import { consultInventory, equipmentKey, inventoryEntries, trackInventory, type InventoryKey, type InventorySection } from "../lib/life-inventory";
 import { LifeNameDialog } from "./life-name-dialog";
 import { LifeTimeline, NeedsPanel, RecoveryChoices, SkillGuide, TrainingPanel } from "./life-care";
 import { careAction, criticalGauges, needsFor, type RecoveryAction } from "../lib/life-needs";
@@ -86,7 +86,7 @@ import { placePet } from "../lib/life-pet-placement";
 import { PropertyMarket } from "./life-property";
 import { tradeProperty } from "../lib/life-property";
 import { petNamePrompt } from "../lib/life-pets";
-import { KarmaBadge, KarmaRecord } from "./life-karma";
+import { KarmaBadge } from "./life-karma";
 import { ProfileTransport } from "./life-transport";
 import { inCustody, reentryPenalty, sentenceLength, stopRiskyPath } from "../lib/life-justice";
 import { hasLuck } from "../lib/life-luck";
@@ -120,7 +120,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe" | "owned-furniture" | "cards";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "pet" | "loans" | "vehicles" | "needs" | "training" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe" | "owned-furniture" | "cards";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -168,6 +168,18 @@ function LifeGameSession({ player }: { player?: string }) {
   const [outingTarget, setOutingTarget] = useState<OutingTarget>({ group: "solo" });
   const [panels, setPanels] = useState<GameWindow[]>([]);
   const panel = panels.at(-1);
+  const [profileJump, setProfileJump] = useState<"attitude" | "journal">();
+  useEffect(() => {
+    if (panel !== "profile" || !profileJump) return;
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById("profil-" + profileJump);
+      if (!(section instanceof HTMLDetailsElement)) return;
+      section.open = true;
+      section.querySelector("summary")?.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [panel, profileJump]);
   const inbox = usePlayerMessages(player);
   const [smsContact, setSmsContact] = useState<string>();
   const [smsAction, setSmsAction] = useState<SocialActionKind>();
@@ -514,7 +526,8 @@ function LifeGameSession({ player }: { player?: string }) {
     storeLife(restart);
   }
 
-  function openTab(tab: "profile" | "budget" | "training" | "journal" | "tools") {
+  function openTab(tab: "profile" | "budget" | "training" | "tools", jump?: "attitude" | "journal") {
+    if (tab === "profile") setProfileJump(jump);
     audio.play("tab");
     setPanels([tab]);
   }
@@ -531,7 +544,7 @@ function LifeGameSession({ player }: { player?: string }) {
               <small>{life.age} ans · {calendarMonthLabel(when.month)} · Sem. {when.weekInMonth}/{weeksPerMonth}</small></span>
             <NewItemsBadge count={unreadInventory.size}/>
           </button>
-          <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => openPanel("karma")}/></span>
+          <span id="game-tour-karma"><KarmaBadge score={adult.karma ?? 0} onClick={() => openTab("profile", "attitude")}/></span>
           <div className="game-hud-balance"><small>Solde</small><strong>{money(life.cash)}</strong></div>
           <button type="button" id="game-tour-quit" className="button outline" aria-haspopup="dialog"
             onClick={() => { setQuitError(""); openPanel("quit"); }}>Quitter</button>
@@ -552,7 +565,7 @@ function LifeGameSession({ player }: { player?: string }) {
         }}>Couper les ponts avec {justiceFile.contact?.name ?? "ce contact"}</button>}
         {event ? <>
           <p>{resultEvent ? "Ouvre le résultat pour découvrir la réponse." : eventText(event.story, life)}</p>
-          {event.memory && <button type="button" className="text-button game-story-memory" onClick={() => openPanel("journal")}>
+          {event.memory && <button type="button" className="text-button game-story-memory" onClick={() => openTab("profile", "journal")}>
             Ça remonte à tes {event.memory.age} ans · {event.memory.title}
           </button>}
           {adventure && <>
@@ -653,7 +666,6 @@ function LifeGameSession({ player }: { player?: string }) {
       <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => openTab("profile")}><span aria-hidden="true">◉</span>Profil <NewItemsBadge count={unreadInventory.size}/></button>
       <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => openTab("budget")}><span aria-hidden="true">€</span>Budget</button>
       <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => openTab("training")}><span aria-hidden="true">✦</span>Compétences</button>
-      <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => openTab("journal")}><span aria-hidden="true">≡</span>Journal</button>
       <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => openTab("tools")}><span aria-hidden="true">⊞</span>Outils</button>
       {player && <MessageButton unread={inbox.unread} onClick={() => openSms()} dock/>}
     </nav>
@@ -693,7 +705,7 @@ function LifeGameSession({ player }: { player?: string }) {
         <section className="character-overview" aria-label="Identité et caractère">
           <SelfProfile person={life} country={life.countryCode}/>
         </section>
-        <CharacterDevelopmentProfile development={adult.development}/>
+        <CharacterDevelopmentProfile development={adult.development} adult={adult}/>
         <ProfileSection title="Projets de vie">
           <LifePlanner life={life} adult={adult} actions={dailyActions ? {
             onEdit: (kind, patch) => {
@@ -806,7 +818,6 @@ function LifeGameSession({ player }: { player?: string }) {
         {dailyActions && <button className="text-button" onClick={() => openPanel("phones")}>Boutique et réparations</button>}</section>}
       {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
       {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
-      <KarmaRecord adult={adult}/>
       <div className="game-meter">
         <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
         <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
@@ -816,6 +827,25 @@ function LifeGameSession({ player }: { player?: string }) {
         <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
       </div>)}
       {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
+        </ProfileSection>
+        <ProfileSection id="profil-journal" title="Journal de la partie">
+          {rememberedChoice && <article className="card">
+            <h3>Le souvenir qui refait surface</h3>
+            <p><strong>{rememberedChoice.age} ans · {rememberedChoice.event}</strong></p>
+            <p>{eventText(rememberedChoice.note, life)}</p>
+          </article>}
+          <button type="button" className="button outline" onClick={() => openPanel("recap")}>Ma rétrospective</button>
+          {!last && <p>Les conséquences de tes décisions apparaîtront ici.</p>}
+          {life.replay && <LifeComparison replay={life.replay}/>}
+          {last && <section className="card game-feedback" aria-label="Conséquence du dernier choix">
+            <p><strong>{last.week === undefined ? last.age + " ans" : calendarMonthLabel(calendar(last.week).month) + " · Semaine " + calendar(last.week).weekInMonth} · {last.event}</strong></p><p>{eventText(last.note, life)}</p>
+            <p className="hint">Variation du solde · {last.change > 0 ? "+" : ""}{money(last.change)}</p>
+          </section>}
+          {life.journal.length > 1 && <section aria-label="Décisions récentes">
+            <h3>Décisions récentes</h3>
+            <ol className="game-journal">{life.journal.slice(0, journalLimit).map((entry, index) => <li key={index}><strong>{entry.age} ans · {entry.event}</strong><p>{eventText(entry.note, life)} Variation de la réserve · {entry.change > 0 ? "+" : ""}{money(entry.change)}.</p></li>)}</ol>
+            {life.journal.length > journalLimit && <button type="button" className="button outline" onClick={() => setJournalLimit(journalLimit + 24)}>Voir les décisions précédentes</button>}
+          </section>}
         </ProfileSection>
         <ProfileSection title="Courriers et repères personnels">
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
@@ -862,17 +892,6 @@ function LifeGameSession({ player }: { player?: string }) {
           {!player && <Link className="button outline" href="/compte">Me connecter</Link>}
         </footer>
       </div>
-    </GamePanel>}
-    {panel === "karma" && <GamePanel title="Mes choix et leurs conséquences" onClose={closePanel}>
-      {long.phone && <section className="card"><h3>Mon téléphone</h3><LifeArt sheet="telephones" index={long.phone.model} size="tile"/><p>{phoneCatalog[long.phone.model]?.[0]}{long.phone.broken ? " · en panne" : ""}</p>
-        {dailyActions && <button className="text-button" onClick={() => openPanel("phones")}>Boutique et réparations</button>}</section>}
-      {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
-      {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
-      <KarmaRecord adult={adult}/>
-      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onSocialAction={player ? openSms : undefined} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
-        const next = planSharedOuting(life, adult, id, guest, outing);
-        if (next !== life) { save(next); closeAllPanels(); }
-      } : undefined}/>
     </GamePanel>}
     {panel === "gifts" && event?.giftOptions && <GiftChoices key={adult.week} event={event} life={life} onChoose={index => {
       closePanel();
@@ -1052,24 +1071,6 @@ function LifeGameSession({ player }: { player?: string }) {
       }}/>
     </GamePanel>}
     {panel === "recap" && <RecapPanel life={life} state={adult} onClose={closePanel} onReplay={sameStart}/>}
-    {panel === "journal" && <GamePanel title="Journal de la partie" onClose={closePanel}>
-      {rememberedChoice && <article className="card">
-        <h3>Le souvenir qui refait surface</h3>
-        <p><strong>{rememberedChoice.age} ans · {rememberedChoice.event}</strong></p>
-        <p>{eventText(rememberedChoice.note, life)}</p>
-      </article>}
-      <button type="button" className="button outline" onClick={() => openPanel("recap")}>Ma rétrospective</button>
-      {!last && <p>Les conséquences de tes décisions apparaîtront ici.</p>}
-      {life.replay && <LifeComparison replay={life.replay}/>}
-      {last && <section className="card game-feedback" aria-label="Conséquence du dernier choix">
-        <p><strong>{last.week === undefined ? last.age + " ans" : calendarMonthLabel(calendar(last.week).month) + " · Semaine " + calendar(last.week).weekInMonth} · {last.event}</strong></p><p>{eventText(last.note, life)}</p>
-        <p className="hint">Variation du solde · {last.change > 0 ? "+" : ""}{money(last.change)}</p>
-      </section>}
-      {life.journal.length > 1 && <details className="card"><summary>Journal de {life.name} · {Math.min(life.journal.length, journalLimit)} décisions récentes</summary>
-        <ol className="game-journal">{life.journal.slice(0, journalLimit).map((entry, index) => <li key={index}><strong>{entry.age} ans · {entry.event}</strong><p>{eventText(entry.note, life)} Variation de la réserve · {entry.change > 0 ? "+" : ""}{money(entry.change)}.</p></li>)}</ol>
-        {life.journal.length > journalLimit && <button type="button" className="button outline" onClick={() => setJournalLimit(journalLimit + 24)}>Voir les décisions précédentes</button>}
-      </details>}
-    </GamePanel>}
     {panel === "pet" && adult.pet && <GamePanel title="Gérer mon animal" onClose={closePanel}>
       <PetPlacementMenu pet={adult.pet} social={adult.social} onPlace={action => {
         const result = placePet(life, adult, action);
@@ -1108,10 +1109,11 @@ function LifeGameSession({ player }: { player?: string }) {
         if (next !== life) { audio.play("confirm"); save(next); }
       } : undefined}
       wardrobe={long} clothing={panel === "clothing"} received={initialInventory ? adult.receivedGifts : undefined}
-      unread={unreadInventory} counts={inventoryCounts} onConsult={key => {
+      unread={unreadInventory} counts={inventoryCounts} onConsult={keys => {
         const current = latestLife.current;
-        if (!current?.unreadInventory?.includes(key)) return;
-        save({ ...current, unreadInventory: current.unreadInventory.filter(item => item !== key) });
+        if (!current) return;
+        const next = consultInventory(current, keys);
+        if (next !== current) save(next);
       }}
       onSellGift={dailyActions && initialInventory ? key => {
         const next = sellReceivedGift(life, adult, key);

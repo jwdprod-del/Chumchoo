@@ -525,8 +525,6 @@ body:has(.game-shell) .game-extra { display: none; }
 .gift-thumbnail > :is(.gift-image, .furniture-photo, .life-art-card) {
   display: block; width: 100%; height: 100%; margin: 0; border-radius: .45rem;
 }
-.received-gift-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .75rem; }
-.received-gift-card .button { white-space: normal; }
 
 .training-progress { display: flex; align-items: center; gap: .9rem; }
 .training-progress > div:last-child { flex: 1; min-width: 0; }
@@ -868,8 +866,12 @@ body:has(.game-shell) .game-extra { display: none; }
 .character-section > div { padding: .1rem .85rem .85rem; }
 .inventory-new-badge { display: inline-flex; min-width: 1.18rem; min-height: 1.18rem; align-items: center; justify-content: center; flex: none; margin-inline-start: .25rem; padding: 0 .24rem; border-radius: 2rem; background: #b3203a; color: #fff; line-height: 1.1; font-size: .72rem; font-weight: 800; vertical-align: middle; }
 .inventory-badged-button { gap: .3rem; }
-.inventory-item-details > summary { cursor: pointer; font-weight: 750; padding-block: .35rem; }
-.inventory-item-details > p { margin-block: .35rem .65rem; }
+.inventory-item { --item-icon: clamp(3rem, 17vw, 4.5rem); display: grid; grid-template-columns: var(--item-icon) minmax(0, 1fr); align-items: start; gap: .7rem; }
+.inventory-item-details > summary { cursor: pointer; font-weight: 750; padding-block: .2rem; }
+.inventory-item .gift-thumbnail { width: var(--item-icon); height: var(--item-icon); }
+.inventory-item-content p { margin-block: .28rem .5rem; }
+.inventory-item-action .button { margin-top: .35rem; white-space: normal; }
+.inventory-clear { display: block; }
 .character-colors { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; padding: 0; }
 .character-colors li { display: grid; justify-items: center; text-align: center; gap: .35rem; }
 .character-colors li[data-color="red"] { --profile-color: #b83254; }

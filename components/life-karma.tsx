@@ -4,7 +4,7 @@ import { euros } from "./use-local";
 
 export function KarmaBadge({ score, onClick }: { score: number; onClick: () => void }) {
   const display = score > 0 ? "+" + score : String(score);
-  return <button className="game-karma-badge" type="button" aria-haspopup="dialog" aria-label={"Karma " + display + ", consulter mon profil"}
+  return <button className="game-karma-badge" type="button" aria-haspopup="dialog" aria-label={"Karma " + display + ", ouvrir Attitude et Karma"}
     data-karma={Math.sign(score)} onClick={onClick}><span aria-hidden="true">✦</span> {display}</button>;
 }
 

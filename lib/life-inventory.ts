@@ -19,6 +19,17 @@ export function equipmentSection(id: number): InventorySection | undefined {
   return furnitureCatalog[id].category === "vêtements" ? "wardrobe" : "furniture";
 }
 
+export function ownedEquipmentIn(owned: readonly number[], section: InventorySection) {
+  const ids = new Set(owned);
+  return furnitureCatalog.filter(item => ids.has(item.id) && equipmentSection(item.id) === section);
+}
+
+export function consultInventory(life: Life, keys: Iterable<InventoryKey>): Life {
+  const seen = new Set(keys);
+  const unreadInventory = life.unreadInventory?.filter(key => !seen.has(key));
+  return unreadInventory?.length === life.unreadInventory?.length ? life : { ...life, unreadInventory };
+}
+
 export function giftSection(gift: ReceivedGift): InventorySection {
   if (isWardrobeGift(gift)) return "wardrobe";
   return gift.kind === "equipment" || giftDetails(gift)?.category === "Maison" ? "furniture" : "objects";

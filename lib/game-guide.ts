@@ -5,7 +5,7 @@ export const gameGuide = [
     features: [
       ["Profil", "Retrouve tes origines, ton âge, ton anniversaire, tes traits, ton signe, tes proches, ton travail et ton foyer. Les décors peuvent changer selon le pays. Tu peux couper la musique et les sons dans le profil."],
       ["Calendrier", "Quatre semaines font un mois de jeu. Les durées de travail, de formation ou de relation se lisent en semaines, en mois ou en années selon leur longueur."],
-      ["Journal", "Relis tes décisions, leurs conséquences, tes messages et les souvenirs qui refont surface. La rétrospective réunit les moments marquants de ta vie."],
+      ["Journal", "Dans le profil, déplie Journal de la partie pour relire tes décisions, leurs conséquences et les souvenirs qui refont surface. La rétrospective réunit les moments marquants de ta vie."],
       ["Avance rapide", "Traverse les semaines tranquilles. Le jeu s’arrête quand un choix important demande ton avis."],
       ["Rejouer", "Tire un nouveau personnage ou repars avec les mêmes conditions pour comparer deux parcours. Lis le tutoriel, puis choisis un prénom, un genre et un portrait ou tire-les au hasard."],
       ["Sauvegarder et reprendre", "Dans le profil en jeu, sauvegarde dans l’un des dix emplacements de ton compte. Retrouve tes parties depuis Mon espace sur un autre appareil."],

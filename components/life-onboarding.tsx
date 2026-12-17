@@ -16,7 +16,7 @@ const steps = [
   { target: "#game-tour-profile", title: "Profil", text: "Retrouve ta famille, tes amis, ton couple, ton logement et tes biens. C’est aussi ici que tu peux relire tes courriers, tes e-mails et les conversations de quartier. Depuis cette icône, tu peux aussi ouvrir Audio du jeu pour couper la musique ou les effets." },
   { target: "#game-tour-budget", title: "Budget", text: "Suis ton solde, ton loyer, tes crédits et tes revenus. Toutes les quatre semaines, le bilan du mois récapitule la paie et les charges. Tu peux aussi revoir tes dépenses." },
   { target: "#game-tour-tools", title: "Outils", text: "Change de métier, prépare une formation, entraîne-toi, consulte les annonces ou passe un permis. Après une adoption, le bouton Animal apparaît dans la barre du bas." },
-  { target: "#game-tour-journal", title: "Journal", text: "Relis tes décisions et leurs conséquences, même si une aventure a changé le cours de ta partie." },
+  { target: "#game-tour-profile", title: "Journal", text: "Retrouve le Journal dans le profil pour relire tes décisions et leurs conséquences." },
   { target: "#game-tour-karma", title: "Karma", text: "Cette pastille donne accès au karma et aux conséquences de tes actes. Tu y retrouveras aussi ton casier si ton personnage en a un." },
   { target: "#game-tour-quit", title: "Quitter", text: "Ce bouton te ramène à l’accueil. Les décisions déjà enregistrées restent dans ce navigateur et tu peux reprendre ta partie en revenant ici." },
 ];
