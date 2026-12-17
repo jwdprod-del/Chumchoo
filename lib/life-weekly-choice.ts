@@ -1,3 +1,4 @@
+import type { BehaviorImpact, CharacterDevelopment } from "./life-character-development";
 import type { OutingContact, OutingTarget } from "./life-planned-outing";
 import type { WorkImpact, WorkRecord } from "./life-work-performance";
 import type { Conversation } from "./life-conversations";
@@ -19,6 +20,8 @@ export type Correspondence = { id: string; title: string; note: string; week: nu
 
 export type AdultContext = { life: Life; state: AdultLife; month: number; draw: (salt: number) => number };
 type Effects = {
+  behavior?: BehaviorImpact;
+  simulatedCare?: CharacterDevelopment["health"] | null;
   cost?: number; income?: number; taxableIncome?: number; label?: string; note?: string;
   spendEntries?: Entry[];
   missedPay?: boolean;
@@ -54,6 +57,7 @@ export type ChoiceImpact = {
   risk?: string;
 };
 export type WeeklyChoice = ChoiceImpact & {
+  behavior?: BehaviorImpact;
   label: string; note: string; detail?: string; cost?: number; expense?: string; essential?: boolean;
   work?: WorkImpact;
   employerOccupation?: string;

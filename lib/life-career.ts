@@ -98,6 +98,7 @@ export function firstOccupation(seed: number, levels: SkillLevels, previous?: st
 
 export function canApply(life: Life, career: Career, role: Occupation, state = life.adult) {
   if (life.jobId === role.id) return true;
+  if ((state?.development?.habits.anger ?? 0) >= 60 && /responsable|chef d’équipe|manager|directeur|encadrant/i.test(role.title)) return false;
   const permit = requiredLicense(role);
   if (permit) return Boolean(state?.long?.licenses?.includes(permit));
   if (career.qualifications.includes(role.id)) return true;

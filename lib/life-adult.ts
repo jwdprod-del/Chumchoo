@@ -1,3 +1,4 @@
+import { recordBehavior, type CharacterDevelopment } from "./life-character-development";
 import type { MysteryProgress } from "./life-mystery-missions";
 import type { OutingContact } from "./life-planned-outing";
 import { isFamilyContact, rememberContact } from "./life-social-contacts";
@@ -50,6 +51,7 @@ export type { Trip } from "./life-holidays";
 export type Entry = { label: string; amount: number };
 export type Statement = { month: number; opening: number; entries: Entry[]; closing: number; notices?: string[]; partner?: { income: number; contribution: number; extra: number } };
 export type AdultLife = {
+  development?: CharacterDevelopment;
   jobStartedWeek?: number;
   lastSeniorityAward?: number;
   workRecord?: WorkRecord;
@@ -227,6 +229,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const when = calendar(state.week);
   const context: AdultContext = { life, state, month: when.month, draw: salt => randomBetween(life.seed, state.week, salt) };
   const effect = choice.resolve?.(context, naming?.name ?? numbers?.join(",") ?? letter?.text ?? (choice.dialoguePrompt ? enteredValue : ""));
+  const behavior = recordBehavior(context, event, choice, option, effect);
   const detained = inCustody(state);
   const enteringPrison = !detained && effect?.justice?.case?.stage === "custody";
   const inAdventure = Boolean(effect?.adventure ?? state.adventure);
@@ -329,7 +332,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const career = careerState(effect?.career ?? state.career);
   const completed = !frozen && !effect?.ended && advanceTraining(career, state.week + 1);
   const adult: AdultLife = {
-    ...state, workRecord, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek,
+    ...state, development: behavior.development, workRecord, jobStartedWeek: hired ? state.week + 1 : state.jobStartedWeek,
     lastSeniorityAward: hired ? undefined : effect?.lastSeniorityAward ?? state.lastSeniorityAward,
     commuteAbsences, leaveUnits: leave.units, leaveThisMonth,
     correspondence: effect?.correspondence ? [effect.correspondence, ...(state.correspondence ?? [])] : state.correspondence,
@@ -341,7 +344,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     career: completed ? completed.career : career, week: state.week + 1, spend, work, wages, benefits, pension, partnerWages, partnerContribution, sharedCosts, social: social.next, pet, trip: returning ? trip?.resume : trip, stress,
     highStressWeeks: stress >= highStress ? (state.highStressWeeks ?? 0) + 1 : 0,
     needs, practice: practice.practice,
-    karma: karmaScore((state.karma ?? 0) + (effect?.karma ?? choice.karma ?? 0)),
+    karma: karmaScore((state.karma ?? 0) + (effect?.karma ?? choice.karma ?? 0) + behavior.karma),
     riskySkill: score((state.riskySkill ?? 0) + (effect?.riskySkill ?? 0)),
     health: effect?.health ?? state.health, ended: effect?.ended ?? (collapsed ? "life" : undefined),
     ending: effect?.ending ?? (collapsed ? "Épuisement après une longue période sans récupération" : undefined),
@@ -454,7 +457,7 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
   const next: Life = {
     ...nextLife, adult, age, cash, well, skills: score(life.skills + (choice.skills ?? 0) + practice.gain),
     ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (effect?.ties ?? choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
-    journal: [{ age: life.age, week: state.week, eventId: event.id, event: event.title, note, choice: event.id === "debt" && effect?.needsCap !== undefined ? "Travailler de nuit" : choice.label, pivotal, change: cash - life.cash }, ...life.journal],
+    journal: [{ age: life.age, week: state.week, eventId: event.id, event: event.title, note: note + behavior.warning, choice: event.id === "debt" && effect?.needsCap !== undefined ? "Travailler de nuit" : choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
   return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next) });
 }

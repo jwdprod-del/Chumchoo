@@ -1,0 +1,34 @@
+import { type ReactNode } from "react";
+import { colors, habits, colorShares, type CharacterDevelopment, type Habit } from "../lib/life-character-development";
+
+export function CountryFlag({ country }: { country?: string }) {
+  const code = country?.toLowerCase();
+  return code && /^[a-z]{2}$/.test(code) ? <span className={"fi fi-" + code + " character-flag"} aria-hidden="true"/> : null;
+}
+
+export function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
+  return <details className="character-section"><summary>{title}</summary><div>{children}</div></details>;
+}
+
+export function CharacterDevelopmentProfile({ development }: { development?: CharacterDevelopment }) {
+  const shares = colorShares(development);
+  const started = shares.some(([, percentage]) => percentage > 0);
+  return <>
+    <ProfileSection title="Profil couleur">
+      <p className="hint">Les choix de ton personnage font évoluer ce profil de jeu inspiré du DISC.</p>
+      {started ? <ul className="character-colors">{shares.map(([color, percentage]) => <li key={color} data-color={color}>
+        <span className="character-color-ring" style={{ background: "conic-gradient(var(--profile-color) " + percentage + "%, #e8e1f1 0)" }}>
+          <strong>{percentage} %</strong>
+        </span>
+        <span><strong>{colors[color].name}</strong> · {colors[color].tendency}</span>
+      </li>)}</ul> : <p>Les premières tendances apparaîtront au fil des décisions.</p>}
+    </ProfileSection>
+    <ProfileSection title="Habitudes et karma">
+      <p className="hint">Ces sept tendances évoluent au fil de la partie. Tes décisions peuvent les atténuer ou les renforcer.</p>
+      <dl className="character-habits">{(Object.keys(habits) as Habit[]).map(key => {
+        const value = development?.habits[key] ?? 0;
+        return <div key={key}><dt>{habits[key]}</dt><dd><meter aria-label={habits[key]} value={value} min={0} max={100}/><span>{value}/100</span></dd></div>;
+      })}</dl>
+    </ProfileSection>
+  </>;
+}

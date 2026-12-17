@@ -49,7 +49,9 @@ function ProfileFacts({ profile, playerSeed, age, country }: { profile: Person; 
 export function SelfProfile({ person, country }: { person: Person; country?: string }) {
   const { sign, temperament, traits } = persona(person.seed);
   return <div className="social-self">
-    <p><strong>{sign}</strong> · {temperament} · {genderLabels[personGender(person, country)]}</p>
+    <p><strong>Genre</strong> · {genderLabels[personGender(person, country)]}</p>
+    <p><strong>Orientation du personnage</strong> · {socialIdentity(person.seed, person.meetingAge).orientation}</p>
+    <p><strong>Signe</strong> · {sign} · {temperament}</p>
     <p><strong>Vie sociale</strong> · {socialTemperament(person.seed).label}</p>
     <p><strong>Hobbies</strong> · {hobbiesFor(person.seed).join(", ")}</p>
     <p className="hint">Traits associés au signe · {traits.join(", ")}</p>
@@ -116,7 +118,6 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, on
   return <section className="social-panel" aria-label="Vie sociale">
     <h3>Vie sociale</h3>
     <section aria-label="Vie de couple"><h4>Vie de couple</h4>
-      {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting({ group: "partner" })}>Proposer une activité à deux</button>}
       {partner ? <PersonSlot bond={partner} partner={partner} social={state} onApproach={onApproach} onOuting={onOuting} onGift={onGift} onEnd={onEnd} title={coupleLabels[partner.status]} week={week} playerSeed={playerSeed} country={country}/>
         : courtship ? <NpcCard className="social-slot" name={courtship.person.name}
           portrait={<ContactPortrait person={courtship.person} country={country}/>}
@@ -135,7 +136,6 @@ export function SocialPanel({ playerSeed, week, stored, onApproach, onOuting, on
       </NpcCard>}
     </section>
     <section aria-label="Amitiés"><h4>Amitiés · {friends.length}/{friendLimit}</h4>
-      {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting({ group: "friends" })}>Proposer une activité entre amis</button>}
       <div className="social-slots">
         {friends.length ? friends.map(friend => <PersonSlot key={friend.person.seed} bond={friend}
           title={friend.source === "work" ? "Amitié au travail" : friend.source === "neighbor" ? "Amitié de voisinage" : friend.source === "outing" ? "Amitié née d’une sortie" : "Amitié"} week={week} playerSeed={playerSeed} social={state} onApproach={onApproach} onOuting={onOuting} onGift={onGift} onEnd={onEnd} country={country}/>)

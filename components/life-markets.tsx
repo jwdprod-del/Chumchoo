@@ -57,14 +57,14 @@ export function ReceivedGiftThumbnail({ kind, id }: Pick<ReceivedGift, "kind" | 
   </div>;
 }
 
-export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardrobe, received = [], onTrade, onRepair, onSellGift, onShop, onClothingShop, onVehicles, onClose }: {
-  wardrobe?: LongLife; onRepair?: () => void; clothing?: boolean; received?: ReceivedGift[]; onVehicles?: () => void; onSellGift?: (key: string) => void;
+export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardrobe, initialWardrobe = false, received = [], onTrade, onRepair, onSellGift, onShop, onClothingShop, onVehicles, onClose }: {
+  initialWardrobe?: boolean; wardrobe?: LongLife; onRepair?: () => void; clothing?: boolean; received?: ReceivedGift[]; onVehicles?: () => void; onSellGift?: (key: string) => void;
   cash: number; owned: number[]; loans?: PersonalLoan[]; inventory: boolean; onTrade?: (id: number, mode: "cash" | "loan" | "sell") => void; onShop?: () => void; onClothingShop?: () => void; onClose: () => void;
 }) {
   const [category, setCategory] = useState("");
-  const [inventorySection, setInventorySection] = useState<"objects" | "wardrobe">("objects");
+  const [inventorySection, setInventorySection] = useState<"objects" | "wardrobe">(initialWardrobe ? "wardrobe" : "objects");
   const inWardrobe = inventory && inventorySection === "wardrobe";
-  const displayedGifts = received.filter(gift => !inWardrobe || isWardrobeGift(gift));
+  const displayedGifts = received.filter(gift => inWardrobe === isWardrobeGift(gift));
   const catalog = clothing || inWardrobe ? clothingCatalog : furnitureCatalog;
   const categories = [...new Set(catalog.flatMap(item => clothing ? item.tier ?? [] : item.category))];
   const items = catalog.filter(item => inventory ? owned.includes(item.id) && item.id !== 1 && (inWardrobe || item.category !== "vêtements")
@@ -103,7 +103,7 @@ export function FurnitureMarket({ cash, owned, loans, inventory, clothing, wardr
           <ReceivedGiftThumbnail kind={gift.kind} id={gift.id}/>
           <div>
             <h4>{details.name}</h4>
-            <p>De la part de {gift.from} · Revente {euros.format(details.resale)}</p>
+            <p>{details.category} · De la part de {gift.from} · Revente {euros.format(details.resale)}</p>
             {onSellGift && <button className="button outline" type="button" onClick={() => onSellGift(gift.key)}>Revendre ce cadeau</button>}
           </div>
         </article>;

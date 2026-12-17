@@ -18,10 +18,10 @@ const shelves = new Map(gifts.map(gift => [gift.id, gift]));
 export function giftDetails(gift: ReceivedGift) {
   if (gift.kind === "equipment") {
     const item = furnitureCatalog[gift.id];
-    return item && { name: item.name, resale: item.resale };
+    return item && { name: item.name, resale: item.resale, category: item.category };
   }
   const item = shelves.get(gift.id);
-  return item && { name: item.name, resale: Math.floor(item.cost * .6) };
+  return item && { name: item.name, resale: Math.floor(item.cost * .6), category: item.section };
 }
 
 export function isWardrobeGift(gift: ReceivedGift) {

@@ -17,6 +17,8 @@ function LinkedRelative({ linked }: { linked: LinkedPlayer }) {
     const card = document.getElementById(linkedPlayerAnchor(linked.id));
     if (!(card instanceof HTMLDetailsElement)) return;
     card.open = true;
+    const section = card.closest("details.character-section");
+    if (section instanceof HTMLDetailsElement) section.open = true;
     card.querySelector("summary")?.focus({ preventScroll: true });
     card.scrollIntoView({ block: "nearest" });
   }
@@ -47,7 +49,6 @@ export function LifeFamily({ life, week, linked = [], onOuting, onGift }: Contac
   const linkedParents = parentsView.items.some(item => item.linked) || extraParents.length > 0;
   return <section className="game-family-panel" aria-labelledby="origin-family-title">
     <h3 id="origin-family-title">Famille d’origine</h3>
-    {onOuting && <button type="button" className="button outline game-market-link" aria-haspopup="dialog" onClick={() => onOuting()}>Proposer une activité en famille</button>}
     {!linkedParents && <p className="hint">{familySituations[situation]}{childhoodPlacement(startingParents) && " · Placement pendant l’enfance"}</p>}
     <ul className="origin-parents">
       {parentsView.items.map(({ relative: parent, linked }) => {

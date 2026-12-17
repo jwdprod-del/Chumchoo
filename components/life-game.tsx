@@ -22,9 +22,11 @@ import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-ph
 import { travelRestricted } from "../lib/life-justice";
 import type { LinkedPlayer } from "../lib/player-relationships";
 import { IncomingPlayerMessage, MessageButton, PlayerMessages } from "./player-messages";
+import { applyAccountGifts, type SocialAction, type SocialActionKind } from "../lib/player-social-actions";
+import { playerProfileName } from "../lib/player-relationships";
 import { usePlayerMessages } from "./use-player-messages";
 import { PlayerConnections } from "./player-connections";
-import { usePlayerSession } from "./player-session";
+import { playerDatabase, usePlayerSession } from "./player-session";
 import { PlayerSaveSlots, readPlayerLife } from "./player-save-slots";
 import { CharacterCreator } from "./character-creator";
 import { LifeBirthdays } from "./life-birthdays";
@@ -58,7 +60,8 @@ import { chooseProject, startYearAbroad } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
 import { LifeArrival, LifeStartTutorial, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
-import { LifeHousehold } from "./life-household";
+import { CharacterDevelopmentProfile, CountryFlag, ProfileSection } from "./character-profile";
+import { LifeHousehold, LifeHousingProfile } from "./life-household";
 import { LifeNameDialog } from "./life-name-dialog";
 import { LifeTimeline, NeedsPanel, RecoveryChoices, SkillGuide, TrainingPanel } from "./life-care";
 import { careAction, criticalGauges, needsFor, type RecoveryAction } from "../lib/life-needs";
@@ -113,7 +116,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -162,9 +165,46 @@ function LifeGameSession({ player }: { player?: string }) {
   const panel = panels.at(-1);
   const inbox = usePlayerMessages(player);
   const [smsContact, setSmsContact] = useState<string>();
+  const [smsAction, setSmsAction] = useState<SocialActionKind>();
+  const latestLife = useRef(savedLife);
+  latestLife.current = savedLife;
+  const seed = savedLife?.seed;
+  function reconcileGifts(rows: SocialAction[], expectedSeed: number) {
+    const current = latestLife.current;
+    if (!player || !current || current.seed !== expectedSeed) return;
+    const next = applyAccountGifts(current, adultState(current), player, rows, id => {
+      const profile = inbox.contacts.find(contact => contact.id === id)?.profile;
+      return profile ? playerProfileName(profile) : "un contact lié";
+    });
+    if (next !== current && save(next)) latestLife.current = next;
+  }
+  useEffect(() => {
+    if (!player || seed === undefined || !inbox.revision) return;
+    let active = true;
+    async function reconcile() {
+      const rows: SocialAction[] = [];
+      const db = playerDatabase();
+      let cursor: string | undefined;
+      do {
+        let query = db.from("player_messages").select("id,sender,recipient,action_kind,action_code,action_status,action_price,source_seed,target_seed")
+          .eq("action_kind", "gift").or("and(sender.eq." + player + ",source_seed.eq." + seed + "),and(recipient.eq." + player + ",target_seed.eq." + seed + ")")
+          .order("id").limit(300);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
+        if (error || !active) return;
+        const batch = data as SocialAction[];
+        rows.push(...batch);
+        cursor = batch.length === 300 ? batch.at(-1)?.id : undefined;
+      } while (cursor);
+      if (active && seed !== undefined) reconcileGifts(rows, seed);
+    }
+    void reconcile();
+    return () => { active = false; };
+  }, [player, seed, inbox.revision]);
   const [dismissedSms, setDismissedSms] = useState<string>();
-  function openSms(contact?: string) {
+  function openSms(contact?: string, action?: SocialActionKind) {
     setSmsContact(contact);
+    setSmsAction(action);
     if (inbox.newest?.unread_id) setDismissedSms(inbox.newest.unread_id);
     openPanel("sms");
   }
@@ -275,7 +315,9 @@ function LifeGameSession({ player }: { player?: string }) {
   }}/> : creating && <CharacterCreator pending={pending} onClose={() => setCreating(false)} onStart={newGame}/>;
   if (!ready || !tourReady || loadingSlot) return <p role="status">Chargement de la partie…</p>;
 
-  const smsPanel = panel === "sms" && player && <PlayerMessages player={player} inbox={inbox} contactId={smsContact} onContact={setSmsContact} onClose={closePanel}/>;
+  const smsPanel = panel === "sms" && player && <PlayerMessages player={player} inbox={inbox} contactId={smsContact} onContact={id => { setSmsContact(id); setSmsAction(undefined); }} onClose={closePanel}
+    action={smsAction} character={life && adult && !adult.ended ? { seed: life.seed, cash: life.cash } : undefined}
+    onGiftSent={gift => { if (gift.source_seed !== null) reconcileGifts([gift], gift.source_seed); }}/>;
   const smsPopup = player && !creating && !showStartTutorial && !panel && inbox.newest?.unread_id && inbox.newest.unread_id !== dismissedSms &&
     <IncomingPlayerMessage inbox={inbox} onReply={openSms} onDismiss={() => setDismissedSms(inbox.newest.unread_id ?? undefined)}/>;
 
@@ -625,51 +667,21 @@ function LifeGameSession({ player }: { player?: string }) {
       <PlayerSaveSlots player={player} life={life} onResume={resumeSlot} onSaved={snapshot => { quitCheckpoint.current = snapshot; }}/>
     </GamePanel>}
     {panel === "profile" && <GamePanel title="Profil du personnage" onClose={closePanel}>
-      <div className="game-identity"><LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/><div><h2>{life.name}</h2><p>{life.age} ans · {life.city}, {origin.country} <span aria-hidden="true">{origin.flag}</span></p></div></div>
-      <fieldset className="life-audio-settings" disabled={!audio.ready}>
-        <legend>Audio du jeu</legend>
-        <label><span>♫ <strong>Musique d’ambiance</strong></span><input type="checkbox" role="switch" checked={audio.music} onChange={event => audio.setMusic(event.target.checked)}/></label>
-        <label><span>♪ <strong>Effets sonores</strong></span><input type="checkbox" role="switch" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/></label>
-      </fieldset>
-      <div className="actions">
-        {player ? <button className="button primary" type="button" onClick={() => openPanel("saves")}>Sauvegarder ou reprendre</button>
-          : <Link className="button outline" href="/compte">Me connecter pour sauvegarder sur mon compte</Link>}
-      </div>
-      {player && <MessageButton unread={inbox.unread} onClick={() => openSms()}/>}
-      <SelfProfile person={life} country={life.countryCode}/>
-      {outingAvailable && <button type="button" className="button outline" aria-haspopup="dialog" onClick={() => showOutings({ group: "all" })}>Proposer une activité</button>}
-      <CorrespondenceArchive records={adult.correspondence ?? []}/>
-      {!!adult.mystery?.completed?.length && <section className="card">
-        <h3>Artefacts du contact mystère</h3>
-        <ul>{adult.mystery.completed.map(id => {
-          const mission = missionFor(id);
-          return mission && <li key={id}>{mission.artifact} · {missionArtifactEffect(mission)} à l’obtention</li>;
-        })}</ul>
-      </section>}
-      <dl className="game-budget">
-        <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
-        <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
-      </dl>
-      <button className="button outline" type="button" aria-haspopup="dialog" onClick={() => openPanel("birthdays")}>Calendrier des anniversaires</button>
-      {life.startsAtMotel && <details className="card">
-        <summary>Mon histoire avant 18 ans</summary>
-        {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      </details>}
+      <div className="character-profile">
+        <header className="character-identity"><LifePortrait seed={life.seed} gender={gender} avatar={life.avatar}/>
+          <div><h2>{life.name}</h2><p>{life.age} ans · <CountryFlag country={life.countryCode ?? "FR"}/> {life.city}, {origin.country}</p></div>
+          {player && <MessageButton unread={inbox.unread} onClick={() => openSms()}/>}
+        </header>
+        <section className="character-overview" aria-label="Identité et caractère">
+          <SelfProfile person={life} country={life.countryCode}/>
+        </section>
+        <CharacterDevelopmentProfile development={adult.development}/>
+        <ProfileSection title="Famille">
       <LifeFamily life={life} week={adult.week} linked={linkedFamily} onGift={dailyActions ? giveGift : undefined} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
-      <div className="game-meter">
-        <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
-        <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
-      </div>
-      {meters.map(([label, key]) => <div className="game-meter" key={key}>
-        <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
-        <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
-      </div>)}
-      {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
-      <LifeHousehold rent={life.rent} startsAtMotel={life.startsAtMotel} country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
-        onInventory={() => openPanel("inventory")} onGift={dailyActions ? giveGift : undefined}
+      <LifeHousehold country={life.countryCode} life={long} week={adult.week} pet={adult.pet} memorial={adult.petMemorial} seed={life.seed}
+        onGift={dailyActions ? giveGift : undefined}
         onChildOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}
         onChildClub={dailyActions ? (child, club) => save(changeChildClub(life, adult, child.born, club)) : undefined}
-        onProperty={dailyActions ? () => openPanel("property") : undefined}
         onPlacePet={dailyActions ? () => openPanel("pet") : undefined}
         onNameChild={onAdventure ? undefined : child => { setNameDialog({
           title: "Modifier le prénom de l’enfant", label: "Prénom de l’enfant", initial: child.name,
@@ -681,6 +693,29 @@ function LifeGameSession({ player }: { player?: string }) {
           title: petNamePrompt(pet.kind), label: "Nom de l’animal", initial: pet.name,
           onSave: name => save({ ...life, adult: { ...adult, pet: { ...pet, name } } }),
         }); }}/>
+        </ProfileSection>
+        <ProfileSection title="Logement">
+          <LifeHousingProfile life={long} rent={life.rent} startsAtMotel={life.startsAtMotel}
+            onInventory={() => openPanel("inventory")} onFurniture={() => openPanel("furniture")}
+            onClothing={() => openPanel("wardrobe")} onProperty={dailyActions ? () => openPanel("property") : undefined}/>
+        </ProfileSection>
+        <ProfileSection title="Amis, couple et relations de travail">
+      <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
+        onOuting={outingAvailable ? showOutings : undefined}
+        onGift={dailyActions ? giveGift : undefined}
+        onEnd={dailyActions ? seed => save(endContactRelationship(life, adult, seed)) : undefined}
+        onApproach={dailyActions ? (seed, kind) => {
+            const next = queueApproach(life, adult, seed, kind);
+            if (next === life) return;
+            save(next);
+            closeAllPanels();
+          } : undefined}/>
+      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onSocialAction={player ? openSms : undefined} onLinkedProfiles={setLinkedFamily} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+        const next = planSharedOuting(life, adult, id, guest, outing);
+        if (next !== life) { save(next); closeAllPanels(); }
+      } : undefined}/>
+        </ProfileSection>
+        <ProfileSection title="Travail, santé et quotidien">
       <section className="card">
         <h3>Parcours professionnel</h3>
         {retired || adult.work.status === "looking"
@@ -699,20 +734,41 @@ function LifeGameSession({ player }: { player?: string }) {
       {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
       {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
-      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onLinkedProfiles={setLinkedFamily} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
-        const next = planSharedOuting(life, adult, id, guest, outing);
-        if (next !== life) { save(next); closeAllPanels(); }
-      } : undefined}/>
-      <SocialPanel country={life.countryCode} playerSeed={life.seed} week={adult.week} stored={adult.social}
-        onOuting={outingAvailable ? showOutings : undefined}
-        onGift={dailyActions ? giveGift : undefined}
-        onEnd={dailyActions ? seed => save(endContactRelationship(life, adult, seed)) : undefined}
-        onApproach={dailyActions ? (seed, kind) => {
-            const next = queueApproach(life, adult, seed, kind);
-            if (next === life) return;
-            save(next);
-            closeAllPanels();
-          } : undefined}/>
+      <div className="game-meter">
+        <label htmlFor="game-health">Santé<span>{needs.food} / 100</span></label>
+        <meter id="game-health" min={0} max={100} value={needs.food}>{needs.food} / 100</meter>
+      </div>
+      {meters.map(([label, key]) => <div className="game-meter" key={key}>
+        <label htmlFor={"game-" + key}>{label}<span>{life[key]} / 100</span></label>
+        <meter id={"game-" + key} min={0} max={100} value={life[key]}>{life[key]} / 100</meter>
+      </div>)}
+      {detained && <p>Les visites aux enfants sont suspendues pendant la détention.</p>}
+        </ProfileSection>
+        <ProfileSection title="Courriers et repères personnels">
+      <CorrespondenceArchive records={adult.correspondence ?? []}/>
+      {!!adult.mystery?.completed?.length && <section className="card">
+        <h3>Artefacts du contact mystère</h3>
+        <ul>{adult.mystery.completed.map(id => {
+          const mission = missionFor(id);
+          return mission && <li key={id}>{mission.artifact} · {missionArtifactEffect(mission)} à l’obtention</li>;
+        })}</ul>
+      </section>}
+      <dl className="game-budget">
+        <div><dt>Date de naissance</dt><dd>{birthdayLabel(birth)}</dd></div>
+        <div><dt>Chance</dt><dd>{hasLuck(life) ? "Chanceux" : "Malchanceux"}</dd></div>
+      </dl>
+      <button className="button outline" type="button" aria-haspopup="dialog" onClick={() => openPanel("birthdays")}>Calendrier des anniversaires</button>
+      {life.startsAtMotel && <details className="card">
+        <summary>Mon histoire avant 18 ans</summary>
+        {lifeBackstory(life).map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+      </details>}
+        </ProfileSection>
+        <ProfileSection title="Réglages et nouvelle partie">
+      <fieldset className="life-audio-settings" disabled={!audio.ready}>
+        <legend>Audio du jeu</legend>
+        <label><span>♫ <strong>Musique d’ambiance</strong></span><input type="checkbox" role="switch" checked={audio.music} onChange={event => audio.setMusic(event.target.checked)}/></label>
+        <label><span>♪ <strong>Effets sonores</strong></span><input type="checkbox" role="switch" checked={audio.effects} onChange={event => audio.setEffects(event.target.checked)}/></label>
+      </fieldset>
       <section className="profile-restart" aria-label="Recommencer ou rejouer">
         <h3>Recommencer ou rejouer</h3>
         <button type="button" className="button primary" disabled={pending} onClick={beginCreation}>
@@ -726,6 +782,13 @@ function LifeGameSession({ player }: { player?: string }) {
           : adult.week === 0 ? "Disponible après ta première décision."
           : "Repars avec le même personnage, le même logement et le même budget de départ. Ton parcours actuel sert de référence."}</p>
       </section>
+        </ProfileSection>
+        <footer className="character-save">
+          {player ? <button className="button primary" type="button" onClick={() => openPanel("saves")}>Sauvegarder ou reprendre</button>
+            : <Link className="button primary" href="/inscription">Créer un compte pour sauvegarder</Link>}
+          {!player && <Link className="button outline" href="/compte">Me connecter</Link>}
+        </footer>
+      </div>
     </GamePanel>}
     {panel === "karma" && <GamePanel title="Mes choix et leurs conséquences" onClose={closePanel}>
       {long.phone && <section className="card"><h3>Mon téléphone</h3><LifeArt sheet="telephones" index={long.phone.model} size="tile"/><p>{phoneCatalog[long.phone.model]?.[0]}{long.phone.broken ? " · en panne" : ""}</p>
@@ -733,7 +796,7 @@ function LifeGameSession({ player }: { player?: string }) {
       {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
       {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
-      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onSocialAction={player ? openSms : undefined} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
         const next = planSharedOuting(life, adult, id, guest, outing);
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>
@@ -964,19 +1027,19 @@ function LifeGameSession({ player }: { player?: string }) {
         setBudgetMessage("Séjour réservé. Tu peux confirmer le départ dans la fenêtre de la semaine.");
         closePanel();
       }}/>}
-    {(panel === "furniture" || panel === "inventory" || panel === "clothing") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
+    {(panel === "furniture" || panel === "inventory" || panel === "clothing" || panel === "wardrobe") && <FurnitureMarket key={panel} cash={life.cash} owned={long.furniture ?? []} loans={long.personalLoans}
       onVehicles={panel === "inventory" && ownsVehicle(long.transport) ? () => openPanel("vehicles") : undefined}
       onRepair={dailyActions ? () => {
         const next = payWardrobeRepair(life, adult);
         if (next !== life) { audio.play("confirm"); save(next); }
       } : undefined}
-      wardrobe={long} clothing={panel === "clothing"} received={panel === "inventory" ? adult.receivedGifts : undefined}
-      onSellGift={dailyActions && panel === "inventory" ? key => {
+      wardrobe={long} clothing={panel === "clothing"} received={panel === "inventory" || panel === "wardrobe" ? adult.receivedGifts : undefined}
+      onSellGift={dailyActions && (panel === "inventory" || panel === "wardrobe") ? key => {
         const next = sellReceivedGift(life, adult, key);
         if (next !== life) save(next);
       } : undefined}
-      inventory={panel === "inventory"} onShop={dailyActions && panel === "inventory" ? () => openPanel("furniture") : undefined}
-      onClothingShop={dailyActions && panel === "inventory" ? () => openPanel("clothing") : undefined}
+      inventory={panel === "inventory" || panel === "wardrobe"} initialWardrobe={panel === "wardrobe"} onShop={dailyActions && panel === "inventory" ? () => openPanel("furniture") : undefined}
+      onClothingShop={dailyActions && (panel === "inventory" || panel === "wardrobe") ? () => openPanel("clothing") : undefined}
       onClose={closePanel} onTrade={dailyActions ? (id, mode) => {
         const next = tradeFurniture(life, adult, id, mode);
         if (next !== life) {

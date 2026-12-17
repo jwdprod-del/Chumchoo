@@ -1,3 +1,4 @@
+import { characterConsequence, characterScene } from "./life-character-development";
 import { nightShift } from "./life-side-jobs";
 import { localOuting } from "./life-everyday-variants";
 import { workEvent } from "./life-work-performance";
@@ -232,6 +233,8 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   if (reply) return reply;
   const commute = commuteEvent(context);
   if (commute) return commute;
+  const behaviorConsequence = characterConsequence(context);
+  if (behaviorConsequence) return behaviorConsequence;
   const performanceReview = workEvent(context, true);
   if (performanceReview) return performanceReview;
   const mission = investigationEvent(context);
@@ -335,6 +338,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
   const reminder = outingReminder(context);
   if (reminder) return reminder;
   const rotation = [
+    characterScene(context),
     longEvent(context),
     echoOpening(context) ?? npcProjectOpening(context) ?? improvisedEvent(context),
     conversationEvent(context),

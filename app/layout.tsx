@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteAnalytics } from "../components/site-analytics";
 import { Cookies } from "../components/cookies";
 import { description, legalLinks, navigation, publicSearch, siteUrl } from "../lib/site";
+import "flag-icons/css/flag-icons.min.css";
 import "./style.css";
 
 export const metadata: Metadata = {

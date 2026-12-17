@@ -20,26 +20,18 @@ import { PropertyPhoto } from "./life-property";
 import { propertyName } from "../lib/life-property";
 import { schoolLevel, schoolResult, schoolScore } from "../lib/life-school";
 
-export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, startsAtMotel, onNameChild, onChildClub, onNamePet, onPlacePet, onProperty, onInventory, onGift, onChildOuting }: ContactActionProps & {
-  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; rent: number; startsAtMotel?: boolean; onNameChild?: (child: Child) => void; onChildClub?: (child: Child, id?: number) => void; onNamePet?: (pet: Pet) => void;
+export function LifeHousehold({ life, week, pet, memorial, seed, country, onNameChild, onChildClub, onNamePet, onPlacePet, onGift, onChildOuting }: ContactActionProps & {
+  life: LongLife; week: number; pet?: Pet; seed: number; country?: string; onNameChild?: (child: Child) => void; onChildClub?: (child: Child, id?: number) => void; onNamePet?: (pet: Pet) => void;
   memorial?: AdultLife["petMemorial"];
-  onProperty?: () => void;
   onChildOuting?: (id: string) => void;
-  onInventory: () => void;
   onPlacePet?: () => void;
 }) {
-  const { transport, home, children, arrival, care } = life;
-  const atMotel = !home && !life.rental && startsAtMotel;
-  const title = care === "residence" ? "Maison de retraite" : home ? propertyName(home)
-    : life.rental ?? (atMotel ? starterMotel.title : "Logement en location");
-  const housingCell = care === "residence" ? 17 : home ? home.listing ?? 4 : rentalPhotos[title] ?? 14;
-  const estate = [...(home ? [{ id: "primary", home, status: care === "residence" ? "Bien détenu" : "Résidence principale" }] : []),
-    ...(life.investments ?? []).map(item => ({ id: item.id, home: item.home, status: item.tenant ? "Loué · " + euros.format(item.tenant.rent) + "/mois" : "Disponible à la location" }))];
+  const { transport, children, arrival, care } = life;
   const petInfo = pet ? petCatalog[pet.kind] : undefined;
   const fantasy = pet && isFantasyPet(pet.kind) ? fantasyPets[pet.kind] : undefined;
   const petAge = pet && Math.floor((week - petTimeline(pet, seed, week).born) / weeksPerYear);
   return <section className="social-panel" aria-label="Famille et quotidien">
-    <h3>Famille et quotidien</h3>
+    <h3>Enfants et animaux</h3>
     <div className="social-slots">
       {children.map(child => {
         const age = childAge(child, week);
@@ -100,6 +92,35 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
         <p>En souvenir de <strong>{memorial.name}</strong>{memorial.oldAge ? " · Parti de vieillesse" : ""}</p>
       </div>}
     </div>
+    <details><summary>Forme et habitudes du quotidien</summary><dl className="social-facts">
+      <div><dt>Tenue</dt><dd>{life.clothes}/100{life.warnedAt !== undefined ? " · rappel au travail" : ""}</dd></div>
+      <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
+      <div><dt>Tabac</dt><dd>{habitLabel(life.tobacco)}</dd></div>
+      <div><dt>Alcool</dt><dd>{habitLabel(life.alcohol)}</dd></div>
+      <div><dt>Boissons énergisantes</dt><dd>{habitLabel(life.caffeine ?? 0)}</dd></div>
+      <div><dt>Stupéfiants</dt><dd>{habitLabel(life.substances ?? 0)}</dd></div>
+      <div><dt>Jeux d’argent</dt><dd>{habitLabel(life.gambling ?? 0)}{life.lotteryTicket && " · grille en attente"}</dd></div>
+      {transport && <div><dt>Transport</dt><dd>{transport.label ?? transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
+      {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
+      {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}
+      {life.yetiFriend && <div><dt>Ami de voyage</dt><dd>Le Yéti</dd></div>}
+    </dl></details>
+  </section>;
+}
+
+
+export function LifeHousingProfile({ life, rent, startsAtMotel, onInventory, onFurniture, onClothing, onProperty }: {
+  life: LongLife; rent: number; startsAtMotel?: boolean; onInventory: () => void;
+  onFurniture?: () => void; onClothing?: () => void; onProperty?: () => void;
+}) {
+  const { home, care } = life;
+  const atMotel = !home && !life.rental && startsAtMotel;
+  const title = care === "residence" ? "Maison de retraite" : home ? propertyName(home)
+    : life.rental ?? (atMotel ? starterMotel.title : "Logement en location");
+  const housingCell = care === "residence" ? 17 : home ? home.listing ?? 4 : rentalPhotos[title] ?? 14;
+  const estate = [...(home ? [{ id: "primary", home, status: care === "residence" ? "Bien détenu" : "Résidence principale" }] : []),
+    ...(life.investments ?? []).map(item => ({ id: item.id, home: item.home, status: item.tenant ? "Loué · " + euros.format(item.tenant.rent) + "/mois" : "Disponible à la location" }))];
+  return <>
     <section aria-label="Logement actuel">
       <h4>Logement actuel</h4>
       <div className="social-slot household-property">
@@ -126,18 +147,10 @@ export function LifeHousehold({ life, week, pet, memorial, seed, country, rent, 
         </li>;
       })}</ul> : <p className="hint">Aucun bien immobilier détenu pour le moment.</p>}
     </section>
-    <dl className="social-facts">
-      <div><dt>Tenue</dt><dd>{life.clothes}/100{life.warnedAt !== undefined ? " · rappel au travail" : ""}</dd></div>
-      <div><dt>Forme physique</dt><dd>{physique(life.fitness)} · {life.fitness}/100</dd></div>
-      <div><dt>Tabac</dt><dd>{habitLabel(life.tobacco)}</dd></div>
-      <div><dt>Alcool</dt><dd>{habitLabel(life.alcohol)}</dd></div>
-      <div><dt>Boissons énergisantes</dt><dd>{habitLabel(life.caffeine ?? 0)}</dd></div>
-      <div><dt>Stupéfiants</dt><dd>{habitLabel(life.substances ?? 0)}</dd></div>
-      <div><dt>Jeux d’argent</dt><dd>{habitLabel(life.gambling ?? 0)}{life.lotteryTicket && " · grille en attente"}</dd></div>
-      {transport && <div><dt>Transport</dt><dd>{transport.label ?? transportPlans[transport.kind].name}{transport.remaining ? " · " + transport.remaining + " mensualités" : transport.lease ? " · option d’achat" : ""}</dd></div>}
-      {life.condition && <div><dt>Soins</dt><dd>Suivi d’une maladie {life.condition}</dd></div>}
-      {care && <div><dt>Retraite</dt><dd>{care === "home" ? "Aide à domicile" : "Maison de retraite"}</dd></div>}
-      {life.yetiFriend && <div><dt>Ami de voyage</dt><dd>Le Yéti</dd></div>}
-    </dl>
-  </section>;
+    <div className="actions">
+      {onClothing && <button className="button outline" type="button" onClick={onClothing}>Penderie</button>}
+      {onFurniture && <button className="button outline" type="button" onClick={onFurniture}>Mobilier</button>}
+      <button className="button outline" type="button" onClick={onInventory}>Inventaire</button>
+    </div>
+  </>;
 }

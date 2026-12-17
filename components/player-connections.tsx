@@ -10,6 +10,7 @@ import { checkPlayerFirstName } from "../lib/life-custom-name";
 import { linkedPlayerAnchor, linkedPlayers, playerProfileName, relationshipGroups, relationshipLabel,
   type LinkKind, type LinkedPlayer, type PlayerLink, type SharedPlayerProfile } from "../lib/player-relationships";
 
+import type { SocialActionKind } from "../lib/player-social-actions";
 import { contactGiftChoices } from "../lib/life-gifts";
 import { LifePortrait } from "./life-portrait";
 import { plannedOutings } from "../lib/life-outings";
@@ -71,9 +72,9 @@ function sharedProfile(player: string, life: Life, displayName: string | null): 
   };
 }
 
-export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, onMessage, signupPage = false }: {
+export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, onMessage, onSocialAction, signupPage = false }: {
   life?: Life; played?: string[]; onPlay?: (id: string, guest: string, outing: string) => void;
-  onLinkedProfiles?: (links: LinkedPlayer[]) => void; onMessage?: (id: string) => void; signupPage?: boolean;
+  onLinkedProfiles?: (links: LinkedPlayer[]) => void; onMessage?: (id: string) => void; onSocialAction?: (id: string, kind: SocialActionKind) => void; signupPage?: boolean;
 }) {
   const [player, setPlayer] = useState<string>();
   const [ready, setReady] = useState(false);
@@ -340,8 +341,12 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, onMe
         </div>)}
         <div className="actions">
           {onMessage && <button type="button" className="button outline" aria-haspopup="dialog" onClick={() => onMessage(contact.id)}>Envoyer un SMS</button>}
-          <button type="button" className="button outline" disabled={busy} aria-expanded={giftContact === contact.id}
-            onClick={() => setGiftContact(current => current === contact.id ? undefined : contact.id)}>Offrir un cadeau</button>
+          {onSocialAction ? <>
+            <button type="button" className="button outline" onClick={() => onSocialAction(contact.id, "gift")}>Offrir un cadeau</button>
+            <button type="button" className="button outline" onClick={() => onSocialAction(contact.id, "flirt")}>Flirter</button>
+            <button type="button" className="button outline" onClick={() => onSocialAction(contact.id, "challenge")}>Lancer un défi</button>
+          </> : <button type="button" className="button outline" disabled={busy} aria-expanded={giftContact === contact.id}
+            onClick={() => setGiftContact(current => current === contact.id ? undefined : contact.id)}>Offrir un cadeau symbolique</button>}
           <button type="button" className="button outline" disabled={busy} onClick={() => {
             if (window.confirm("Mettre fin à ce lien sur les deux comptes ? Les SMS échangés seront supprimés.")) call("remove_player_link", { other_player: contact.id }, "Le lien a été retiré.", "Impossible de retirer le lien.");
           }}>Mettre fin au lien</button>

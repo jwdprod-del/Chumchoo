@@ -20,6 +20,7 @@ export const startingAge = 18;
 export { lastAge } from "./life-long";
 
 export type Life = {
+  accountGiftEvents?: string[];
   exploration?: Exploration;
   seed: number;
   luck?: Luck;

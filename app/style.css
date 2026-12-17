@@ -856,3 +856,31 @@ body:has(.game-shell) .game-extra { display: none; }
 .sms-received { justify-self: start; background: #eee5f8; color: #29213f; }
 .sms-compose { display: flex; align-items: end; gap: .45rem; }
 .sms-compose textarea { flex: 1; min-width: 0; width: 100%; resize: vertical; }
+
+.character-profile { display: grid; gap: .7rem; }
+.character-identity {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: 1rem;
+  background: #e9dcfa; border: 1px solid #d5c0ef; border-radius: .9rem;
+}
+.character-identity h2, .character-identity p { margin: 0; overflow-wrap: anywhere; }
+.character-identity .sms-button { margin-inline-start: auto; }
+.character-flag { margin-inline: .13rem; }
+.character-overview .social-self { display: grid; gap: .35rem; padding: .8rem; background: #f9f4ff; border-radius: .7rem; }
+.character-overview p { margin: 0; }
+.character-section { border: 1px solid #d9c9ed; border-radius: .75rem; background: #fcf9ff; }
+.character-section > summary { cursor: pointer; font-weight: 750; padding: .85rem .9rem; }
+.character-section > div { padding: .1rem .85rem .85rem; }
+.character-colors { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; padding: 0; }
+.character-colors li { display: grid; justify-items: center; text-align: center; gap: .35rem; }
+.character-colors li[data-color="red"] { --profile-color: #b83254; }
+.character-colors li[data-color="yellow"] { --profile-color: #b37a0c; }
+.character-colors li[data-color="green"] { --profile-color: #23845c; }
+.character-colors li[data-color="blue"] { --profile-color: #4164c8; }
+.character-color-ring { width: 4.65rem; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; }
+.character-color-ring strong { background: #fff; width: 3.75rem; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; }
+.character-habits { display: grid; gap: .5rem; }
+.character-habits div { display: grid; grid-template-columns: minmax(6rem, 1fr) 2fr; }
+.character-habits dd { margin: 0; display: flex; align-items: center; gap: .45rem; }
+.character-habits meter { width: 100%; }
+.character-habits dd span { min-width: 3rem; text-align: end; }
+.character-save { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: .6rem; }

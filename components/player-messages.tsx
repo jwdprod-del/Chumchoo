@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { playerProfileName, relationshipLabel, type LinkedPlayer } from "../lib/player-relationships";
+import { gifts } from "../lib/life-gifts";
+import { challenges, type SocialAction, type SocialActionKind } from "../lib/player-social-actions";
+import { euros } from "./use-local";
 import { GamePanel } from "./game-panel";
 import { LifePortrait } from "./life-portrait";
 import { playerDatabase } from "./player-session";
@@ -11,9 +14,10 @@ const pageSize = 40;
 const messageLimit = 500;
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
-type Message = {
-  id: string; sender: string; recipient: string; body: string; created_at: string; read_at: string | null;
-};
+type Message = SocialAction & { body: string; created_at: string; read_at: string | null };
+const messageFields = "id,sender,recipient,body,created_at,read_at,action_kind,action_code,action_status,action_price,source_seed,target_seed";
+const proposals = { gift: "Offrir un cadeau", challenge: "Lancer un défi", flirt: "Flirter" } as const;
+type ActionDraft = { kind: SocialActionKind; code: string; id: string };
 
 function contactName(contact: LinkedPlayer) {
   return contact.profile ? playerProfileName(contact.profile) : relationshipLabel(contact.kind) + " · " + contact.id.slice(0, 4).toUpperCase();
@@ -42,19 +46,20 @@ export function IncomingPlayerMessage({ inbox, onReply, onDismiss }: {
   </aside>;
 }
 
-export function PlayerMessages({ player, inbox, contactId, onContact, onClose }: {
+export function PlayerMessages({ player, inbox, contactId, onContact, onClose, action, character, onGiftSent }: {
   player: string; inbox: PlayerInbox; contactId?: string; onContact: (id?: string) => void; onClose: () => void;
+  action?: SocialActionKind; character?: { seed: number; cash: number };
+  onGiftSent: (gift: SocialAction) => void;
 }) {
   const contacts = [...inbox.contacts].sort((a, b) => {
     const date = (id: string) => inbox.rows.find(row => row.other_player === id)?.last_at ?? "";
     return date(b.id).localeCompare(date(a.id)) || contactName(a).localeCompare(contactName(b), "fr");
   });
   const selected = contacts.find(item => item.id === contactId);
-  const recent = inbox.rows.find(row => row.other_player === contactId);
   return <GamePanel title="Téléphone · SMS" onClose={onClose}>
     <div className="sms-phone">
-      {selected ? <MessageThread key={selected.id} contact={selected} player={player} latest={recent?.last_id}
-        refreshInbox={inbox.refresh} onBack={() => onContact(undefined)}/>
+      {selected ? <MessageThread key={selected.id} contact={selected} player={player} revision={inbox.revision} action={action} character={character}
+        refreshInbox={inbox.refresh} onGiftSent={onGiftSent} onBack={() => onContact(undefined)}/>
       : <>
         <h3>Conversations</h3>
         {inbox.error && <p role="status">La messagerie est momentanément indisponible.</p>}
@@ -72,8 +77,10 @@ export function PlayerMessages({ player, inbox, contactId, onContact, onClose }:
   </GamePanel>;
 }
 
-function MessageThread({ player, contact, latest, refreshInbox, onBack }: {
-  player: string; contact: LinkedPlayer; latest?: string | null; refreshInbox: () => Promise<void>; onBack: () => void;
+function MessageThread({ player, contact, revision, refreshInbox, onBack, action, character, onGiftSent }: {
+  player: string; contact: LinkedPlayer; revision: number; refreshInbox: () => Promise<void>; onBack: () => void;
+  action?: SocialActionKind; character?: { seed: number; cash: number };
+  onGiftSent: (gift: SocialAction) => void;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [more, setMore] = useState(false);
@@ -82,6 +89,8 @@ function MessageThread({ player, contact, latest, refreshInbox, onBack }: {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState("");
+  const [proposal, setProposal] = useState<SocialActionKind | undefined>(action);
+  const actionAttempt = useRef<ActionDraft>(undefined);
   const list = useRef<HTMLOListElement>(null);
   const attempt = useRef<{ body: string; id: string } | undefined>(undefined);
   const busy = useRef(false);
@@ -97,16 +106,18 @@ function MessageThread({ player, contact, latest, refreshInbox, onBack }: {
     let active = true;
     async function read() {
       const db = playerDatabase();
-      const { data, error } = await db.from("player_messages").select("id,sender,recipient,body,created_at,read_at")
+      const { data, error } = await db.from("player_messages").select(messageFields)
         .eq("first_player", first).eq("second_player", second)
         .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(pageSize);
       if (!active) return;
       setLoading(false);
       if (error) { setStatus("Impossible de charger la conversation."); return; }
       const rows = data as Message[];
+      const thread = list.current;
+      const atBottom = thread && thread.scrollHeight - thread.clientHeight - thread.scrollTop < 64;
       merge(rows);
       if (!pagedHistory.current) setMore(rows.length === pageSize);
-      requestAnimationFrame(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; });
+      if (atBottom) requestAnimationFrame(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; });
       const latestIncoming = rows.find(row => row.recipient === player && !row.read_at);
       if (latestIncoming && !document.hidden) {
         const { error } = await db.rpc("mark_player_messages_read", {
@@ -119,14 +130,14 @@ function MessageThread({ player, contact, latest, refreshInbox, onBack }: {
     const visible = () => { if (!document.hidden) void read(); };
     document.addEventListener("visibilitychange", visible);
     return () => { active = false; document.removeEventListener("visibilitychange", visible); };
-  }, [contact.id, first, second, latest, player, refreshInbox]);
+  }, [contact.id, first, second, revision, player, refreshInbox]);
 
   async function loadOlder() {
     const oldest = messages[0];
     if (!oldest || paging) return;
     setPaging(true);
     setStatus("");
-    const { data, error } = await playerDatabase().from("player_messages").select("id,sender,recipient,body,created_at,read_at")
+    const { data, error } = await playerDatabase().from("player_messages").select(messageFields)
       .eq("first_player", first).eq("second_player", second)
       .or("created_at.lt." + oldest.created_at + ",and(created_at.eq." + oldest.created_at + ",id.lt." + oldest.id + ")")
       .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(pageSize);
@@ -165,6 +176,59 @@ function MessageThread({ player, contact, latest, refreshInbox, onBack }: {
     }
   }
 
+  async function sendProposal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!proposal || busy.current) return;
+    const code = proposal === "flirt" ? "date" : String(new FormData(event.currentTarget).get("code") ?? "");
+    const gift = proposal === "gift" && gifts.find(item => String(item.id) === code);
+    if (proposal === "gift" && (!character || !gift || character.cash < gift.cost)) {
+      setStatus("Charge une partie et vérifie ton solde pour acheter ce cadeau.");
+      return;
+    }
+    busy.current = true;
+    setSending(true);
+    setStatus("");
+    if (actionAttempt.current?.kind !== proposal || actionAttempt.current.code !== code) {
+      actionAttempt.current = { kind: proposal, code, id: crypto.randomUUID() };
+    }
+    try {
+      const { error } = await playerDatabase().rpc("send_player_social_action", {
+        destination: contact.id, action_type: proposal, code, message_id: actionAttempt.current.id, character_seed: character?.seed ?? null,
+      });
+      if (error) throw error;
+      if (gift && character) onGiftSent({
+        id: actionAttempt.current.id, sender: player, recipient: contact.id, action_kind: "gift",
+        action_code: code, action_status: "pending", action_price: gift.cost, source_seed: character.seed, target_seed: null,
+      });
+      actionAttempt.current = undefined;
+      setProposal(undefined);
+      setStatus("Proposition envoyée.");
+      await refreshInbox();
+    } catch { setStatus("La proposition n’a pas pu être envoyée."); }
+    finally { busy.current = false; setSending(false); }
+  }
+
+  async function replyToProposal(row: Message, accept: boolean) {
+    if (busy.current) return;
+    if (accept && row.action_kind === "gift" && !character) {
+      setStatus("Charge la partie dans laquelle tu souhaites recevoir le cadeau.");
+      return;
+    }
+    busy.current = true;
+    setSending(true);
+    setStatus("");
+    try {
+      const { error } = await playerDatabase().rpc("reply_player_social_action", {
+        message_id: row.id, accepted: accept, character_seed: character?.seed ?? null,
+      });
+      if (error) throw error;
+      setMessages(previous => previous.map(item => item.id === row.id ? { ...item, action_status: accept ? "accepted" : "declined" } : item));
+      setStatus(accept ? "Proposition acceptée." : "Proposition refusée.");
+      await refreshInbox();
+    } catch { setStatus("Impossible de répondre. Vérifie que le compte est toujours associé."); }
+    finally { busy.current = false; setSending(false); }
+  }
+
   return <>
     <header className="sms-thread-header">
       <button type="button" className="text-button" onClick={onBack}>‹ Conversations</button>
@@ -174,12 +238,33 @@ function MessageThread({ player, contact, latest, refreshInbox, onBack }: {
     {loading && <p role="status">Chargement des messages…</p>}
     {!loading && !messages.length && <p className="hint">Écris le premier texto.</p>}
     <ol className="sms-thread" ref={list} aria-label="Messages de la conversation">
-      {messages.map(row => <li key={row.id} className={row.sender === player ? "sms-sent" : "sms-received"}>
+      {messages.map(row => {
+        const gift = row.action_kind === "gift" ? gifts.find(item => String(item.id) === row.action_code) : undefined;
+        const challenge = row.action_kind === "challenge" ? challenges[row.action_code as keyof typeof challenges] : undefined;
+        return <li key={row.id} className={row.sender === player ? "sms-sent" : "sms-received"}>
         <span className="sr-only">{row.sender === player ? "Toi" : contactName(contact)} : </span>
-        <p>{row.body}</p>
+        <p>{gift ? "Cadeau · " + gift.name + " · " + gift.section : challenge ? "Défi · " + challenge.label : row.body}</p>
+        {challenge && <p>{challenge.detail}</p>}
+        {row.action_status && <small>{row.action_status === "accepted" ? "Accepté" : row.action_status === "declined" ? "Refusé" : "En attente"}</small>}
+        {row.action_status === "pending" && row.recipient === player && <div className="actions sms-proposal-actions">
+          <button type="button" className="button outline" disabled={sending} onClick={() => void replyToProposal(row, true)}>Accepter</button>
+          <button type="button" className="button outline" disabled={sending} onClick={() => void replyToProposal(row, false)}>Refuser</button>
+        </div>}
         <time dateTime={row.created_at}>{dateTime.format(new Date(row.created_at))}</time>
-      </li>)}
+      </li>; })}
     </ol>
+    <div className="actions sms-proposal-actions">
+      {(Object.keys(proposals) as SocialActionKind[]).map(kind => <button key={kind} type="button" className="button outline"
+        aria-expanded={proposal === kind} disabled={sending} onClick={() => setProposal(current => current === kind ? undefined : kind)}>{proposals[kind]}</button>)}
+    </div>
+    {proposal && <form className="player-form" key={proposal} onSubmit={sendProposal}>
+      {proposal === "gift" ? <label>Cadeau de la boutique<select name="code">{gifts.map(item => <option key={item.id} value={item.id}>
+        {item.section} · {item.name} · {euros.format(item.cost)}
+      </option>)}</select></label> : proposal === "challenge" ? <label>Thème du défi<select name="code">
+        {Object.entries(challenges).map(([id, challenge]) => <option key={id} value={id}>{challenge.label}</option>)}
+      </select></label> : <p>Envoie une invitation à un rendez-vous dans le jeu. Ton contact peut accepter ou refuser.</p>}
+      <button type="submit" className="button primary" disabled={sending}>{proposal === "gift" ? "Acheter et envoyer" : "Envoyer la proposition"}</button>
+    </form>}
     <form className="sms-compose" onSubmit={send}>
       <label htmlFor="sms-draft" className="sr-only">Écrire un SMS</label>
       <textarea id="sms-draft" rows={2} placeholder="Écris ton texto…" value={draft} maxLength={messageLimit}

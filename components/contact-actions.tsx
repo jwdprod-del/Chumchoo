@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { contactGiftChoices } from "../lib/life-gifts";
+import { gifts } from "../lib/life-gifts";
 import type { OutingContact } from "../lib/life-planned-outing";
 import { euros } from "./use-local";
 
@@ -27,7 +27,7 @@ export function ContactActions({ contact, name, onGift, onOuting, onEnd, endLabe
       setChoosingGift(false);
     }}>
       <label>Cadeau pour {name}
-        <select name="gift">{contactGiftChoices.map(gift => <option key={gift.id} value={gift.id}>{gift.name} · {euros.format(gift.cost)}</option>)}</select>
+        <select name="gift">{gifts.map(gift => <option key={gift.id} value={gift.id}>{gift.name} · {euros.format(gift.cost)}</option>)}</select>
       </label>
       <button className="button primary">Confirmer le cadeau</button>
     </form>}

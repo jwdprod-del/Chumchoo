@@ -157,7 +157,7 @@ export function workEvent(context: AdultContext, reviewOnly = false) {
           income: amount, expense: "Prime d’ancienneté", resolve: () => ({ taxableIncome: amount, lastSeniorityAward: seniority }),
         }));
     }
-    if (record.merit >= promotionMerit && record.faults === 0 && record.warnedAt === undefined
+    if (record.merit >= promotionMerit && (state.development?.habits.anger ?? 0) < 60 && record.faults === 0 && record.warnedAt === undefined
       && week - started >= 12 && (record.lastReview === undefined || week - record.lastReview >= weeksPerYear)
       && (record.lastScene === undefined || week - record.lastScene >= 2)) {
       const raise = Math.round(Math.max(75, life.pay * .08) / 5) * 5;

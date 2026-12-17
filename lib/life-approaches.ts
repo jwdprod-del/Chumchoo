@@ -65,7 +65,7 @@ function withCasualEncounter(context: AdultContext, social: SocialState, person:
 }
 
 function casualChoice(context: AdultContext, social: SocialState, person: Person, protection: boolean) {
-  return { cost: protection ? 5 : 0, label: "Préservatif", social: withCasualEncounter(context, social, person, protection), well: 3,
+  return { behavior: { habit: "desire" as const, amount: 9, consensualEncounter: true, unprotected: !protection }, cost: protection ? 5 : 0, label: "Préservatif", social: withCasualEncounter(context, social, person, protection), well: 3,
     note: social.partner && social.partner.status !== "separated"
       ? "Cette rencontre devient une liaison. Ton couple garde son statut." : "Vous êtes tous les deux d’accord pour coucher ensemble." };
 }
@@ -80,17 +80,21 @@ function casualOptions(context: AdultContext, social: SocialState, person: Perso
 }
 
 export function casualMeeting(context: AdultContext) {
-  const { life, state } = context;
+  const { life, state, draw } = context;
   const social = socialState(state.social);
   const last = life.journal.find(entry => entry.eventId === "casual-meeting")?.week;
   if (state.week < 6 || social.affair || social.courtship || state.recent.includes("casual-meeting")
     || last !== undefined && state.week - last < 8) return;
-  const person = meetPerson(context, social, 84273, "casual");
+  const host = social.friends.find(friend => hash(friend.person.seed ^ 89147) % 8 === 0
+    && !social.boundaries?.[friend.person.seed] && compatibleAttraction(life, friend.person, life.countryCode, true));
+  const privateParty = Boolean(host && draw(89153) < .44);
+  const person = privateParty && host ? host.person : meetPerson(context, social, 84273, "casual");
   if (!compatibleAttraction(life, person, life.countryCode, true)) return;
   const place = meetingPlace(context, meetingSource(context));
   const decline = decide("Décliner la proposition", "Tu préfères en rester à la conversation.");
-  return { ...event("casual-meeting", "Une rencontre sans engagement",
-    "Vous avez fait connaissance " + place + ". " + person.name + " te propose de vous revoir pour une aventure sans engagement.",
+  return { ...event("casual-meeting", privateParty ? "Une invitation à une soirée privée" : "Une rencontre sans engagement",
+    privateParty ? person.name + " t’invite à une soirée de rencontres entre adultes. Chacun est libre de refuser ou de changer d’avis. Vous discutez d’abord de vos limites."
+      : "Vous avez fait connaissance " + place + ". " + person.name + " te propose de vous revoir pour une aventure sans engagement.",
     ...casualOptions(context, social, person, true, decline)), person };
 }
 
