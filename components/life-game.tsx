@@ -91,6 +91,7 @@ import { occupationById } from "../lib/life-career-catalog";
 import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
+import { GameLandscapeBanner } from "./game-landscape-banner";
 import { LifePortrait, LifeScene } from "./life-portrait";
 import { euros, keys, useLocal } from "./use-local";
 
@@ -446,9 +447,7 @@ function LifeGameSession({ player }: { player?: string }) {
     {coupleCelebration && <div className="game-couple-pop" role="status">
       <span aria-hidden="true">♥</span><strong>En couple avec {coupleCelebration}</strong>
     </div>}
-    <div className="game-top">
-      <LifeScene seed={life.seed} landscape={sceneLandscape} decorative/>
-      <div className="game-top-content">
+    <GameLandscapeBanner seed={life.seed} landscape={sceneLandscape}>
         <header className="game-hud">
           <button type="button" className="game-hud-identity game-profile-trigger" aria-haspopup="dialog"
             aria-label={"Ouvrir le profil de " + life.name} onClick={() => openTab("profile")}>
@@ -461,8 +460,7 @@ function LifeGameSession({ player }: { player?: string }) {
             onClick={() => { setQuitError(""); openPanel("quit"); }}>Quitter</button>
         </header>
         <LifeTimeline age={life.age} needs={needs} stress={adult.stress} onNeeds={action => { setFocusCare(action); openPanel("needs"); }}/>
-      </div>
-    </div>
+    </GameLandscapeBanner>
     <div ref={stage} className="game-stage" role="region" aria-label="Décision de la semaine">
       <dialog open className="card game-turn weekly-event-dialog" aria-labelledby="turn-heading" aria-busy={pending}>
         <p className="eyebrow">{onAdventure ? "Aventure" : adult.investigation || event?.id === "mission-offer" ? "Enquête" : detained ? "Prison" : trip?.returns !== undefined ? "Vacances" : retired ? "Retraite" : "Décision de la semaine"}</p>

@@ -2,6 +2,7 @@ import { nameStyles, type Gender } from "../lib/life-identity";
 import { newLandscape, type SceneLandscape } from "../lib/life-landscape";
 import { costumeSprite, everydayAvatarCount, validPlayerAvatar } from "../lib/life-avatar";
 import { portraitSprite } from "../lib/life-social";
+import type { ScenePeriod, SceneWeather } from "../lib/life-scene-conditions";
 import type { CSSProperties } from "react";
 
 const skins = ["#f1bb92", "#d89463", "#a76443", "#74422d", "#f7d1aa", "#bd7951"];
@@ -65,9 +66,14 @@ export function LifePortrait({ seed, gender, avatar }: { seed: number; gender?: 
   return <span aria-hidden="true" className="life-portrait" style={portraitStyle}><i/></span>;
 }
 
-export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile, decorative = false }: { seed: number; gender?: Gender; landscape?: SceneLandscape; onProfile?: () => void; decorative?: boolean }) {
-  return <div className="life-scene" data-landscape={landscape} aria-hidden={onProfile ? undefined : true}
-    style={{ backgroundImage: 'url("/images/pixel/landscapes/' + landscape + '.webp")' }}>
+export function LifeScene({ seed, gender, landscape = newLandscape(seed), onProfile, decorative = false, period, weather }: {
+  seed: number; gender?: Gender; landscape?: SceneLandscape; onProfile?: () => void; decorative?: boolean;
+  period?: ScenePeriod; weather?: SceneWeather;
+}) {
+  const backgroundImage = 'url("/images/pixel/landscapes/' + landscape + '.webp")';
+  return <div className="life-scene" data-landscape={landscape} data-period={period} data-weather={weather}
+    aria-hidden={onProfile ? undefined : true} style={period ? undefined : { backgroundImage }}>
+    {period && <span className="life-scene-art" style={{ backgroundImage }}/>}
     {!decorative && (onProfile ? <button type="button" className="scene-cast game-profile-trigger" aria-haspopup="dialog"
       aria-label="Ouvrir le profil depuis la bannière" onClick={onProfile}>
       <LifePortrait seed={seed} gender={gender}/>
