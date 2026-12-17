@@ -30,6 +30,7 @@ const originLandscapes = {
 } as const;
 
 export type SceneLandscape = Landscape | keyof typeof originLandscapes;
+export const sceneLandscapes = [...new Set<SceneLandscape>([...landscapes, ...Object.keys(originLandscapes) as (keyof typeof originLandscapes)[]])];
 
 const landscapesByCountry = new Map(Object.entries(originLandscapes).flatMap(([scene, countries]) =>
   countries.split(" ").map(country => [country, scene as SceneLandscape] as const),
