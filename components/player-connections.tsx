@@ -71,9 +71,9 @@ function sharedProfile(player: string, life: Life, displayName: string | null): 
   };
 }
 
-export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, signupPage = false }: {
+export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, onMessage, signupPage = false }: {
   life?: Life; played?: string[]; onPlay?: (id: string, guest: string, outing: string) => void;
-  onLinkedProfiles?: (links: LinkedPlayer[]) => void; signupPage?: boolean;
+  onLinkedProfiles?: (links: LinkedPlayer[]) => void; onMessage?: (id: string) => void; signupPage?: boolean;
 }) {
   const [player, setPlayer] = useState<string>();
   const [ready, setReady] = useState(false);
@@ -339,10 +339,11 @@ export function PlayerConnections({ life, played, onPlay, onLinkedProfiles, sign
           </div>}
         </div>)}
         <div className="actions">
+          {onMessage && <button type="button" className="button outline" aria-haspopup="dialog" onClick={() => onMessage(contact.id)}>Envoyer un SMS</button>}
           <button type="button" className="button outline" disabled={busy} aria-expanded={giftContact === contact.id}
             onClick={() => setGiftContact(current => current === contact.id ? undefined : contact.id)}>Offrir un cadeau</button>
           <button type="button" className="button outline" disabled={busy} onClick={() => {
-            if (window.confirm("Mettre fin à ce lien sur les deux comptes ?")) call("remove_player_link", { other_player: contact.id }, "Le lien a été retiré.", "Impossible de retirer le lien.");
+            if (window.confirm("Mettre fin à ce lien sur les deux comptes ? Les SMS échangés seront supprimés.")) call("remove_player_link", { other_player: contact.id }, "Le lien a été retiré.", "Impossible de retirer le lien.");
           }}>Mettre fin au lien</button>
         </div>
         {giftContact === contact.id && <form className="player-form" onSubmit={event => {

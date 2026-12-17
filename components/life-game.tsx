@@ -21,6 +21,8 @@ import { InsuranceAndSavings } from "./life-insurance";
 import { buyPhone, phoneCatalog, repairPhone, repairPrice } from "../lib/life-phones";
 import { travelRestricted } from "../lib/life-justice";
 import type { LinkedPlayer } from "../lib/player-relationships";
+import { IncomingPlayerMessage, MessageButton, PlayerMessages } from "./player-messages";
+import { usePlayerMessages } from "./use-player-messages";
 import { PlayerConnections } from "./player-connections";
 import { usePlayerSession } from "./player-session";
 import { PlayerSaveSlots, readPlayerLife } from "./player-save-slots";
@@ -111,7 +113,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -158,6 +160,14 @@ function LifeGameSession({ player }: { player?: string }) {
   const [outingTarget, setOutingTarget] = useState<OutingTarget>({ group: "solo" });
   const [panels, setPanels] = useState<GameWindow[]>([]);
   const panel = panels.at(-1);
+  const inbox = usePlayerMessages(player);
+  const [smsContact, setSmsContact] = useState<string>();
+  const [dismissedSms, setDismissedSms] = useState<string>();
+  function openSms(contact?: string) {
+    setSmsContact(contact);
+    if (inbox.newest?.unread_id) setDismissedSms(inbox.newest.unread_id);
+    openPanel("sms");
+  }
   const replayStatement = panels.includes("statement");
   function openPanel(next: GameWindow) {
     if (next === "mystery" && adult?.mystery?.active) audio.setMusicTheme("mystery");
@@ -265,6 +275,10 @@ function LifeGameSession({ player }: { player?: string }) {
   }}/> : creating && <CharacterCreator pending={pending} onClose={() => setCreating(false)} onStart={newGame}/>;
   if (!ready || !tourReady || loadingSlot) return <p role="status">Chargement de la partie…</p>;
 
+  const smsPanel = panel === "sms" && player && <PlayerMessages player={player} inbox={inbox} contactId={smsContact} onContact={setSmsContact} onClose={closePanel}/>;
+  const smsPopup = player && !creating && !showStartTutorial && !panel && inbox.newest?.unread_id && inbox.newest.unread_id !== dismissedSms &&
+    <IncomingPlayerMessage inbox={inbox} onReply={openSms} onDismiss={() => setDismissedSms(inbox.newest.unread_id ?? undefined)}/>;
+
   if (!life || !adult) return <>
     <section className="game-start card">
       <div><h2>Une vie à inventer</h2><p>Ton personnage a {startingAge} ans et commence sa vie active dès la première semaine.</p>
@@ -275,11 +289,14 @@ function LifeGameSession({ player }: { player?: string }) {
             if (guest.value) resumeLife(guest.value);
           }}>Reprendre ma partie locale</button>}
           {player && <Link className="button outline" href="/compte#sauvegardes">Mes sauvegardes</Link>}
+          {player && <MessageButton unread={inbox.unread} onClick={() => openSms()}/>}
         </div>
       </div>
       <LifeScene seed={1972} landscape="countryside"/>
     </section>
     {creator}
+    {smsPopup}
+    {smsPanel}
   </>;
 
   const arrival = Boolean(life.introPending && adult.week === 0);
@@ -578,8 +595,12 @@ function LifeGameSession({ player }: { player?: string }) {
       <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => openTab("training")}><span aria-hidden="true">✦</span>Compétences</button>
       <button id="game-tour-journal" type="button" aria-haspopup="dialog" onClick={() => openTab("journal")}><span aria-hidden="true">≡</span>Journal</button>
       <button id="game-tour-tools" type="button" aria-haspopup="dialog" onClick={() => openTab("tools")}><span aria-hidden="true">⊞</span>Outils</button>
+      {player && <MessageButton unread={inbox.unread} onClick={() => openSms()} dock/>}
     </nav>
     {creator}
+    {noticesReady && !bankingAlert && !openAccount && !showResult && !healthNotice
+      && !incomingMessage && !birthdayNotice && !contactBirthday && smsPopup}
+    {smsPanel}
     {saveMessage && <p className="game-feedback card" role="status">{saveMessage} <Link href="/compte">Ouvrir Mon espace</Link></p>}
     {panel === "quit" && <GamePanel title="Quitter la partie ?" onClose={closePanel}>
       <p>En quittant sans sauvegarder, tu retrouveras ta partie telle qu’elle était à son ouverture ou à ta dernière sauvegarde manuelle.</p>
@@ -614,6 +635,7 @@ function LifeGameSession({ player }: { player?: string }) {
         {player ? <button className="button primary" type="button" onClick={() => openPanel("saves")}>Sauvegarder ou reprendre</button>
           : <Link className="button outline" href="/compte">Me connecter pour sauvegarder sur mon compte</Link>}
       </div>
+      {player && <MessageButton unread={inbox.unread} onClick={() => openSms()}/>}
       <SelfProfile person={life} country={life.countryCode}/>
       {outingAvailable && <button type="button" className="button outline" aria-haspopup="dialog" onClick={() => showOutings({ group: "all" })}>Proposer une activité</button>}
       <CorrespondenceArchive records={adult.correspondence ?? []}/>
@@ -677,7 +699,7 @@ function LifeGameSession({ player }: { player?: string }) {
       {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
       {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
-      <PlayerConnections life={life} played={adult.playedOutings} onLinkedProfiles={setLinkedFamily} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onLinkedProfiles={setLinkedFamily} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
         const next = planSharedOuting(life, adult, id, guest, outing);
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>
@@ -711,7 +733,7 @@ function LifeGameSession({ player }: { player?: string }) {
       {adult.justice?.criminalPath && <p>Statut · Vie criminelle</p>}
       {travelRestricted(adult) && <p>Bracelet électronique · {adult.justice!.restrictedUntil! - adult.week} semaine(s) avant la fin de la restriction de voyages.</p>}
       <KarmaRecord adult={adult}/>
-      <PlayerConnections life={life} played={adult.playedOutings} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
+      <PlayerConnections life={life} played={adult.playedOutings} onMessage={player ? openSms : undefined} onPlay={dailyActions && !adult.outing ? (id, guest, outing) => {
         const next = planSharedOuting(life, adult, id, guest, outing);
         if (next !== life) { save(next); closeAllPanels(); }
       } : undefined}/>

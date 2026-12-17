@@ -65,6 +65,7 @@ const sections: Record<string, Section> = {
     <ClearLocalData/>
     <h2>Compte et partage entre joueurs</h2><p>Si tu utilises un compte, Supabase héberge son identifiant et son adresse e-mail ainsi que les liens, les propositions de sorties et les cadeaux virtuels entre comptes liés. Le compte utilise un stockage de session dans ton navigateur. Si tu sauvegardes une partie dans un emplacement du compte, Supabase stocke une copie privée de cette partie, accessible depuis tes appareils connectés.</p>
     <p>En activant le partage, tes joueurs reliés peuvent voir le prénom ou pseudo choisi, le portrait, l’âge, la ville et le pays du personnage ainsi que les titres de ses huit événements les plus récents. Tu peux masquer cette fiche ou retirer un lien depuis ton espace. Les invitations sont à usage unique et expirent au bout de 48 heures.</p>
+    <p>Les SMS dans le jeu sont stockés avec leur date et leur état de lecture. Les deux comptes associés peuvent lire leur conversation. Retirer un lien supprime les SMS échangés entre les deux comptes.</p>
   </div> },
   "conditions-utilisation": { title: "Conditions d’utilisation de Chumchoo", description: "Les conditions d’accès gratuit, les règles de sauvegarde et le rôle des simulations dans Chumchoo.", content: <div className="prose">
     <h2>Accès gratuit à vie</h2><p>Chumchoo propose le jeu de vie, la gestion complète du personnage, les mini-jeux et les outils de budget gratuitement à vie. Tu peux y accéder sans inscription, sans abonnement et sans paiement.</p>

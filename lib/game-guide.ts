@@ -54,6 +54,7 @@ export const gameGuide = [
       ["Couple", "Les affinités et les choix ouvrent des histoires différentes. Tu peux te mettre en ménage, organiser un budget commun, te pacser, te marier ou décider de te séparer depuis la fiche du partenaire. Une liaison avec quelqu’un d’autre peut commencer pendant le couple et fragiliser la confiance."],
       ["Enfants", "Ton foyer peut accueillir jusqu’à cinq enfants. Choisis leur prénom, suis leurs activités et retrouve les frais, aides, modalités de garde ou pensions selon la situation."],
       ["Animal", "Si l’occasion se présente, adopte un compagnon et donne-lui un nom. Prévois ses dépenses et ses soins. Le profil permet de gérer son placement si tu ne peux plus le garder."],
+      ["SMS", "Le bouton SMS affiche les textos non lus. Choisis un compte associé pour lui écrire ou réponds depuis le pop-up du jeu."],
       ["Joueurs connectés", "Un compte permet de relier un contact par code, de choisir de partager la fiche de ton personnage et de proposer une sortie ou d’offrir un cadeau virtuel. Le code est à usage unique et valable 48 heures."],
     ],
     tip: "Tu veux inviter quelqu’un ? Ouvre Profil, puis choisis « Proposer une activité » dans la rubrique de la personne concernée.",
