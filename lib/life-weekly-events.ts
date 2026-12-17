@@ -220,7 +220,7 @@ export function adultEvents(context: AdultContext): WeeklyEvent {
     };
   }
   if (state.adventure) return adventureEvent(context)!;
-  if (inCustody(state) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
+  if ((inCustody(state) || trip?.returns !== undefined) && state.long?.arrival !== undefined && state.long.arrival <= week) return childArrival(context);
   const judicial = justiceEvent(context);
   if (judicial) return judicial;
   const winningNumbers = lotteryResult(context);

@@ -55,8 +55,10 @@ import { adultState, advanceCustody, advanceQuietWeeks, advanceVacation, calenda
 import { annualLeave, leaveBalance } from "../lib/life-leave";
 import { eligibleEmergencyHoliday, emergencyHolidayCost, emergencyStressRelief, startEmergencyHoliday, tripTotal, tripWeeks } from "../lib/life-holidays";
 import { EncounterProfile, HouseholdBudgetPanel, SelfProfile, SocialPanel } from "./life-social";
-import { LifeComparison, LifeProject } from "./life-project";
-import { chooseProject, startYearAbroad } from "../lib/life-projects";
+import { LifeComparison } from "./life-project";
+import { LifePlanner } from "./life-planner";
+import { celebrateWedding, movePlanReserve, renewPlan, startPlannedTrip, updatePlan } from "../lib/life-planner";
+import { startYearAbroad, trackGoal } from "../lib/life-projects";
 import { replayLife } from "../lib/life-replay";
 import { LifeArrival, LifeStartTutorial, LifeTour } from "./life-onboarding";
 import { starterMotel } from "../lib/life-housing";
@@ -606,7 +608,8 @@ function LifeGameSession({ player }: { player?: string }) {
                 + " Bien-être " + (change > 0 ? "+" : "") + change + " · Solde " + money(next.cash) + "."
                 + (after.trip?.returns !== undefined ? " Le séjour est toujours en cours." : ""));
               save(next);
-            }}>{event.id === "holiday-start" ? "Partir et passer " + vacationWeeks + (vacationWeeks === 1 ? " semaine" : " semaines")
+            }}>{event.id === "holiday-start" ? "Partir et passer " + Math.min(vacationWeeks, 3) + (vacationWeeks === 1 ? " semaine" : " semaines")
+              : vacationWeeks > 3 ? "Avancer de 3 semaines de vacances"
               : vacationWeeks === 1 ? "Passer la dernière semaine de vacances" : "Passer le reste des vacances"}</button>
             <p className="hint">Ta récupération est appliquée au retour. Le calendrier et le budget continuent d’avancer.</p>
           </div>}
@@ -688,6 +691,56 @@ function LifeGameSession({ player }: { player?: string }) {
           <SelfProfile person={life} country={life.countryCode}/>
         </section>
         <CharacterDevelopmentProfile development={adult.development}/>
+        <ProfileSection title="Projets de vie">
+          <LifePlanner life={life} adult={adult} actions={dailyActions ? {
+            onEdit: (kind, patch) => {
+              const current = latestLife.current ?? life;
+              const next = updatePlan(current, kind, patch);
+              if (next !== current) save(next);
+            },
+            onReserve: (kind, amount) => {
+              const current = latestLife.current ?? life;
+              const next = movePlanReserve(current, adultState(current), kind, amount);
+              return next !== current && save(next);
+            },
+            onDepart: kind => {
+              const current = latestLife.current ?? life;
+              const next = startPlannedTrip(current, adultState(current), kind);
+              if (next !== current) {
+                save(next);
+                setBudgetMessage("Le départ a été enregistré. Les frais du séjour figurent au budget.");
+                closeAllPanels();
+              }
+            },
+            onWedding: () => {
+              const current = latestLife.current ?? life;
+              const state = adultState(current);
+              const next = celebrateWedding(current, state);
+              if (next !== current) {
+                save(next);
+                setBudgetMessage("Le mariage est célébré et ses dépenses figurent au budget.");
+                setCoupleCelebration(state.social?.partner?.person.name);
+                closeAllPanels();
+              }
+            },
+            onGoal: kind => save(trackGoal(latestLife.current ?? life, kind)),
+            onRenew: kind => {
+              const current = latestLife.current ?? life;
+              const next = renewPlan(current, adultState(current), kind);
+              if (next !== current) save(next);
+            },
+            onLegacyDepart: () => {
+              const current = latestLife.current ?? life;
+              if (adultState(current).trip || travelRestricted(adultState(current))) return;
+              const next = startYearAbroad(current);
+              if (next !== current) {
+                save(next);
+                setBudgetMessage("Ton séjour commence. Les frais d’installation sont inscrits au budget.");
+              }
+            },
+            onTool: openPanel,
+          } : undefined}/>
+        </ProfileSection>
         <ProfileSection title="Famille">
       <LifeFamily life={life} week={adult.week} linked={linkedFamily} onGift={dailyActions ? giveGift : undefined} onOuting={outingAvailable ? contact => showOutings({ group: "family", contact }) : undefined}/>
         </ProfileSection>
@@ -918,7 +971,7 @@ function LifeGameSession({ player }: { player?: string }) {
       <SkillGuide/>
       <button type="button" className="button primary" onClick={() => saveSkillGuide(true)}>Compris</button>
     </WeekNotice>}
-    {panel === "tools" && <GamePanel title="Outils et projets" onClose={closePanel}>
+    {panel === "tools" && <GamePanel title="Outils" onClose={closePanel}>
       <div className="life-tools-grid">
         {dailyActions && <button type="button" className="button outline" onClick={() => openPanel("exploration")}>
           <MysteryPortrait/><span>{life.exploration ? "Reprendre les enquêtes" : "Explorer les enquêtes"}</span>
@@ -943,15 +996,6 @@ function LifeGameSession({ player }: { player?: string }) {
         <Link className="button outline" href="/scenarios"><LifeArt sheet="outils" index={14} size="tile"/><span>Scénarios courts</span></Link>
         <Link className="button outline" href="/guide-du-jeu"><LifeArt sheet="outils" index={15} size="tile"/><span>Guide du jeu et des mini-jeux</span></Link>
       </div>
-      {(event || life.project) && <LifeProject life={life}
-        onChoose={dailyActions && (life.project?.abroadStarted === undefined || life.project.reached.includes(2)) ? kind => save(chooseProject(life, kind)) : undefined}
-        onDepart={dailyActions ? () => {
-          const departed = startYearAbroad(life);
-          if (departed !== life) {
-            save(departed);
-            setBudgetMessage("Ton séjour commence. Les frais d’installation sont inscrits au budget.");
-          }
-        } : undefined}/>}
       <button type="button" className="text-button" onClick={() => { closeAllPanels(); setTourStep(0); }}>Revoir le tutoriel du jeu</button>
     </GamePanel>}
     {panel === "loans" && <GamePanel title="Emprunter à un proche" onClose={closePanel}>

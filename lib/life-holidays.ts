@@ -12,7 +12,7 @@ export type TripRecovery = { health: number; sleep: number; energy: number; food
 
 export type Trip = {
   name: string; due: number; transport: number; stay: number; other: number;
-  weeks?: 2 | 3; reviewed?: boolean; returns?: number; departWeek?: number; recovery?: TripRecovery; unpaidOnly?: boolean; resume?: Trip;
+  weeks?: number; reviewed?: boolean; returns?: number; departWeek?: number; recovery?: TripRecovery; unpaidOnly?: boolean; resume?: Trip;
 };
 
 const emergencyBreak: Trip = {

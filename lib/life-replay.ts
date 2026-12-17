@@ -1,5 +1,5 @@
 import type { Life } from "./life-game";
-import { chooseProject } from "./life-projects";
+import { chooseProject, trackGoal } from "./life-projects";
 
 export type Opening = Pick<Life, "seed" | "name" | "avatar" | "gender" | "companion" | "friend" | "areaNames" | "landscape" | "city" | "countryCode"
   | "job" | "jobId" | "workplace" | "age" | "birthDate" | "family" | "cash" | "pay" | "rent" | "startsAtMotel" | "bills" | "well" | "skills" | "startingSkills" | "ties">;
@@ -25,7 +25,9 @@ export function replayLife(life: Life): Life | undefined {
   if (!life.opening) return;
   const replay: Life = { ...life.opening, opening: life.opening, introPending: life.opening.startsAtMotel, journal: [],
     replay: { before: life.at25 ?? checkpoint(life) } };
-  return life.project ? chooseProject(replay, life.project.kind) : replay;
+  const started = life.project ? chooseProject(replay, life.project.kind) : replay;
+  const withBudget = life.goals?.budget ? trackGoal(started, "budget") : started;
+  return life.goals?.career ? trackGoal(withBudget, "career") : withBudget;
 }
 
 export function advanceReplay(life: Life): Life {

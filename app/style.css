@@ -303,11 +303,7 @@ body:has(.game-shell) .footer > .brand, body:has(.game-shell) .footer nav > a, b
 
 .life-fast-forward { margin: .85rem 0; }
 .life-fast-forward .hint { margin-top: .25rem; }
-.life-project h3, .life-comparison h3 { margin-top: 0; }
-.life-project-steps { padding-left: 0; list-style: none; }
-.life-project-steps li { display: flex; gap: .5rem; }
-.life-project summary { cursor: pointer; font-weight: 730; }
-.life-project details .actions { margin-top: .6rem; }
+.life-comparison h3 { margin-top: 0; }
 .life-comparison-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .6rem; }
 .life-comparison-columns article { background: #f5efff; border-radius: .6rem; padding: .65rem; }
 .life-comparison-columns h4 { margin: 0 0 .4rem; }
@@ -888,3 +884,46 @@ body:has(.game-shell) .game-extra { display: none; }
 .character-habits meter { width: 100%; }
 .character-habits dd span { min-width: 3rem; text-align: end; }
 .character-save { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: .6rem; }
+
+.life-planner { display: grid; gap: .95rem; padding-block: .2rem .4rem; }
+.planner-group { min-width: 0; display: grid; gap: .4rem; }
+.planner-group > h4 { margin: .35rem 0 .1rem; color: #594474; font-size: .92rem; }
+.planner-row { border-radius: .85rem; background: #f0e9fa; color: #2b2042; overflow: clip; }
+.planner-row > summary { cursor: pointer; display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; min-height: 3.25rem; padding: .55rem .7rem; list-style: none; }
+.planner-row > summary::-webkit-details-marker { display: none; }
+.planner-row > summary:hover, .planner-row[open] > summary { background: #e8def6; }
+.planner-row > summary .life-art { width: 2rem; height: 2rem; border-radius: .45rem; }
+.planner-row > summary strong, .planner-row > summary small { display: block; overflow-wrap: anywhere; }
+.planner-row > summary small, .planner-field small { color: #604d76; font-size: .78rem; }
+.planner-chevron { color: #604382; font-size: 1.3rem; line-height: 1; }
+.planner-row[open] > summary .planner-chevron { transform: rotate(180deg); }
+.planner-content { display: grid; gap: .8rem; background: #fffcff; padding: .85rem; }
+.planner-content h5 { margin: 0 0 .55rem; font-size: .97rem; }
+.planner-content p { margin: .45rem 0; }
+.planner-costs, .planner-itinerary { min-width: 0; }
+.planner-field { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-width: 0; padding-block: .3rem; }
+.planner-field > span { min-width: 0; overflow-wrap: anywhere; }
+.planner-field small { display: block; }
+.planner-content input[type="number"], .planner-content select { width: 100%; max-width: 100%; padding: .4rem .5rem; border: 1px solid #d5c7e4; border-radius: .5rem; min-height: 2.4rem; background: #fff; color: #2b2042; font: inherit; }
+.planner-field input[type="number"] { flex: 0 0 6rem; width: 6rem; text-align: right; }
+.planner-field select { min-width: 0; max-width: 57%; }
+.planner-totals, .planner-checklist { padding: 0; list-style: none; }
+.planner-totals > div { display: flex; justify-content: space-between; gap: .5rem; padding-block: .2rem; }
+.planner-totals dd { margin: 0; font-weight: 720; text-align: right; }
+.planner-budget-summary { background: #f2edf9; border-radius: .6rem; padding: .55rem .7rem; }
+.planner-reserve, .planner-add-stop { display: grid; gap: .45rem; align-items: end; margin-top: .55rem; }
+.planner-reserve label, .planner-add-stop label { display: grid; gap: .25rem; }
+.planner-reserve input[type="number"] { max-width: 12rem; }
+.planner-controls { display: flex; gap: .45rem; flex-wrap: wrap; }
+.planner-action { width: fit-content; max-width: 100%; min-height: 2.5rem; padding: .45rem .7rem; border: 0; border-radius: .65rem; background: #5c4291; color: #fff; font: inherit; font-weight: 700; }
+.planner-action.secondary { background: #ede5f8; color: #453063; }
+.planner-action:disabled { opacity: .58; cursor: default; }
+.planner-link { border: 0; background: none; color: #65438a; text-align: left; text-decoration: underline; font: inherit; font-size: .84rem; padding: .2rem 0; }
+.planner-checklist { display: grid; gap: .42rem; margin-block: .45rem; }
+.planner-checklist li, .planner-checklist label { display: flex; align-items: flex-start; gap: .5rem; }
+.planner-checklist input { accent-color: #5c4291; margin-top: .2rem; }
+.planner-itinerary ol { display: grid; gap: .6rem; padding-left: 1.35rem; }
+.planner-itinerary li::marker { font-weight: 750; color: #604382; }
+.planner-stop-title { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.planner-stop-title small { color: #604d76; }
+.planner-success { color: #27604a; font-weight: 750; }

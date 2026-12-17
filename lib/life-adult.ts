@@ -459,7 +459,11 @@ export function takeWeek(savedLife: Life, option: number, enteredValue = ""): Li
     ties: enteringPrison ? Math.min(12, life.ties) : score(life.ties + (effect?.ties ?? choice.ties ?? 0) - 5 * social.notices.length - (aloneWeeks > 0 && aloneWeeks % 4 === 0 ? 3 : 0)),
     journal: [{ age: life.age, week: state.week, eventId: event.id, event: event.title, note: note + behavior.warning, choice: event.id === "debt" && effect?.needsCap !== undefined ? "Travailler de nuit" : choice.label, pivotal, change: cash - life.cash }, ...life.journal],
   };
-  return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next) });
+  const goals = life.goals && !inAdventure ? {
+    budget: life.goals.budget && advanceProject(life, next, life.goals.budget),
+    career: life.goals.career && advanceProject(life, next, life.goals.career),
+  } : life.goals;
+  return advanceReplay({ ...next, project: inAdventure ? life.project : advanceProject(life, next), goals });
 }
 
 
@@ -514,7 +518,9 @@ export function advanceQuietWeeks(life: Life) {
     const after = adultState(advanced);
     if (after.week === before.week) break;
     const closed = after.lastStatement && after.lastStatement.month !== before.lastStatement?.month;
-    const changedProject = advanced.project?.reached.length !== next.project?.reached.length;
+    const changedProject = advanced.project?.reached.length !== next.project?.reached.length
+      || advanced.goals?.budget?.reached.length !== next.goals?.budget?.reached.length
+      || advanced.goals?.career?.reached.length !== next.goals?.career?.reached.length;
     const important = after.ended || closed && Boolean(after.lastStatement?.notices?.length) || after.social?.history[0] !== previousSocialEvent || after.social?.partner?.status !== before.social?.partner?.status
       || after.career?.qualifications.length !== before.career?.qualifications.length && Boolean(before.career?.training)
       || changedProject || after.petMemorial !== before.petMemorial || advanced.at25 !== next.at25 || advanced.replay?.after !== next.replay?.after

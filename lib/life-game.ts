@@ -5,6 +5,7 @@ import { startingSkills, type SkillLevels } from "./life-training";
 import { starterMotel } from "./life-housing";
 import { openingOf, type Checkpoint, type Opening, type Replay } from "./life-replay";
 import type { Project } from "./life-projects";
+import type { Plan, PlanKind } from "./life-planner";
 import { firstOccupation } from "./life-career";
 import { birthDateFor, type BirthDate } from "./life-calendar";
 import { familyAtBirth, type Family } from "./life-family";
@@ -53,6 +54,8 @@ export type Life = {
   ties: number;
   adult?: AdultLife;
   project?: Project;
+  goals?: Partial<Record<"budget" | "career", Project>>;
+  plans?: Partial<Record<PlanKind, Plan>>;
   opening?: Opening;
   at25?: Checkpoint;
   replay?: Replay;

@@ -24,6 +24,11 @@ export function chooseProject(life: Life, kind: ProjectKind): Life {
   return { ...life, project: { kind, originalJob: life.jobId ?? life.job, originalPay: life.pay, reached: [] } };
 }
 
+export function trackGoal(life: Life, kind: "budget" | "career"): Life {
+  if (life.goals?.[kind] || life.project?.kind === kind) return life;
+  return { ...life, goals: { ...life.goals, [kind]: { kind, originalJob: life.jobId ?? life.job, originalPay: life.pay, reached: [] } } };
+}
+
 export function startYearAbroad(life: Life): Life {
   const { project, adult } = life;
   if (!project || project.kind !== "abroad" || project.abroadStarted !== undefined || !adult || adult.ended || life.cash < 4000) return life;
@@ -31,8 +36,7 @@ export function startYearAbroad(life: Life): Life {
     adult: { ...adult, spend: [...adult.spend, { label: "Installation à l’étranger", amount: -2000 }] } };
 }
 
-export function advanceProject(previous: Life, next: Life): Project | undefined {
-  const project = previous.project;
+export function advanceProject(previous: Life, next: Life, project = previous.project): Project | undefined {
   if (!project) return;
   const adult = next.adult;
   const statement = adult?.lastStatement;
