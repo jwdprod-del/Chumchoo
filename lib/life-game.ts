@@ -1,3 +1,4 @@
+import type { Exploration } from "./life-exploration";
 import { playerAvatarCount, validPlayerAvatar } from "./life-avatar";
 import { checkPlayerFirstName } from "./life-custom-name";
 import { startingSkills, type SkillLevels } from "./life-training";
@@ -19,6 +20,7 @@ export const startingAge = 18;
 export { lastAge } from "./life-long";
 
 export type Life = {
+  exploration?: Exploration;
   seed: number;
   luck?: Luck;
   name: string;

@@ -92,6 +92,8 @@ import { ExpenseReview } from "./expense-review";
 import { MonthStatement } from "./month-statement";
 import { originLabel, type LifeOrigin } from "../lib/life-origin";
 import { GameLandscapeBanner } from "./game-landscape-banner";
+import { LifeExploration } from "./life-exploration";
+import { explorations, type Exploration } from "../lib/life-exploration";
 import { LifePortrait, LifeScene } from "./life-portrait";
 import { euros, keys, useLocal } from "./use-local";
 
@@ -109,7 +111,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -816,6 +818,9 @@ function LifeGameSession({ player }: { player?: string }) {
     </WeekNotice>}
     {panel === "tools" && <GamePanel title="Outils et projets" onClose={closePanel}>
       <div className="life-tools-grid">
+        {dailyActions && <button type="button" className="button outline" onClick={() => openPanel("exploration")}>
+          <MysteryPortrait/><span>{life.exploration ? "Reprendre les enquêtes" : "Explorer les enquêtes"}</span>
+        </button>}
         {dailyActions && !retired && adult.work.status === "working" && <button className="button outline" onClick={() => openPanel("commute")}><LifeArt sheet="outils" index={0} size="tile"/><span>Trajet domicile-travail</span></button>}
         {dailyActions && !retired && <button className="button outline" disabled={pending} onClick={() => openPanel("career")}><LifeArt sheet="outils" index={1} size="tile"/><span>Métiers et formations</span></button>}
         {dailyActions && <button className="button outline" disabled={pending} onClick={() => openPanel("property")}><LifeArt sheet="outils" index={2} size="tile"/><span>Annonces immobilières</span></button>}
@@ -1046,6 +1051,14 @@ function LifeGameSession({ player }: { player?: string }) {
       }}
       onNight={() => { closeAllPanels(); commitChoice(2); }}
       onMystery={() => openPanel("mystery")}/>}
+    {panel === "exploration" && <LifeExploration progress={life.exploration} onClose={closePanel} onSave={(exploration: Exploration) => {
+      const eventId = "exploration-" + explorations[exploration.chapter].id;
+      const journal = exploration.completed && !life.journal.some(entry => entry.eventId === eventId)
+        ? [{ age: life.age, week: adult.week, eventId, event: explorations[exploration.chapter].title,
+          note: explorations[exploration.chapter].discovery, change: 0 }, ...life.journal]
+        : life.journal;
+      save({ ...life, exploration, journal });
+    }}/>}
     {panel === "mystery" && <MysteryBoard life={life} state={adult} onSave={updated => {
       if (!adult.mystery?.active && updated.adult?.mystery?.active) audio.setMusicTheme("mystery");
       save(updated);
