@@ -782,9 +782,7 @@ body:has(.game-shell) .game-extra { display: none; }
 .exploration-scene-picture, .exploration-document-art {
   position: absolute; inset: 0; background-size: 200% 500%; background-repeat: no-repeat;
 }
-.exploration-scene[data-facing="1"] .exploration-scene-picture { transform: scale(1.19); transform-origin: 100% 50%; }
-.exploration-scene[data-facing="2"] .exploration-scene-picture { transform: scale(1.13); transform-origin: 50% 100%; }
-.exploration-scene[data-facing="3"] .exploration-scene-picture { transform: scale(1.19); transform-origin: 0 50%; }
+.exploration-scene[data-view="wall"][data-facing="3"] .exploration-scene-picture { transform: scaleX(-1); }
 .exploration-scene figcaption {
   position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; gap: .5rem;
   padding: .45rem .65rem; background: #141221e8; color: #fff3d4;
@@ -796,7 +794,7 @@ body:has(.game-shell) .game-extra { display: none; }
 }
 .exploration-description { margin: .55rem 0 .1rem; }
 .exploration-passage { margin: .15rem 0 .55rem; color: #ddc7ef; font-weight: 650; }
-.exploration-controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .32rem; margin-bottom: .7rem; }
+.exploration-controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .32rem; margin-bottom: .7rem; }
 .exploration-controls button {
   min-height: 55px; border: 1px solid #9379a6; border-radius: .45rem; padding: .24rem .12rem;
   background: #292039; color: #fff6ea; cursor: pointer; font: inherit; font-size: .71rem; line-height: 1.17;
@@ -816,3 +814,11 @@ body:has(.game-shell) .game-extra { display: none; }
 .exploration-detail blockquote { margin: .55rem 0; border-inline-start: 3px solid #856390; padding-inline-start: .65rem; }
 .exploration-items { list-style: none; padding: 0; margin: .5rem 0; }
 .exploration-items li + li { border-top: 1px solid #ddcce4; padding-top: .45rem; }
+
+.exploration-evidence-art {
+  aspect-ratio: 2 / 1; background: #192735 url("/images/pixel/exploration/evidence.webp") no-repeat;
+  background-size: 300% 500%; border-radius: .45rem;
+}
+@media (max-width: 520px) {
+  .exploration-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

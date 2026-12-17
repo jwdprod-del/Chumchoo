@@ -1,3 +1,6 @@
+import { ahead, corridorContactRoom, corridorEvidenceRoom, discoveryRoom, doorBetween, gateRoom, mainViews, opposite, type Facing, type Movement } from "./life-exploration-map";
+import { corridorEvidence, explorationInterviews } from "./life-exploration-dialogues";
+
 type Pair = readonly [string, string];
 type Chapter = {
   id: string;
@@ -154,37 +157,72 @@ export const explorations: readonly Chapter[] = [
   },
 ];
 
-const coordinates = [[1,3],[1,2],[0,2],[2,2],[0,1],[1,1],[2,1],[0,0],[1,0],[1,-1]] as const;
-const directions = [[0,-1],[1,0],[0,1],[-1,0]] as const;
-export const compass = ["Nord", "Est", "Sud", "Ouest"] as const;
 export type ObjectKey = "object" | "tool";
 export const objectKeys = ["object", "tool"] as const;
-export type PointKey = ObjectKey | "record" | "clue" | "witness" | "lock" | "discover" | "fixture-object" | "fixture-tool";
-type Facing = 0 | 1 | 2 | 3;
+export type PointKey = ObjectKey | "record" | "clue" | "witness" | "lock" | "discover" | "fixture-object" | "fixture-tool" | "door" | "interview-0" | "interview-1" | "corridor-clue";
 type ItemLocation = number | "bag" | "used";
 export type Exploration = {
   chapter: number; room: number; facing: Facing; items: Record<ObjectKey, ItemLocation>;
   selected?: ObjectKey; notes: { key: string; title: string; text: string }[];
   symbols: number[]; unlocked: boolean; completed: boolean;
+  doors?: Record<string, boolean>;
+  interviews?: Partial<Record<0 | 1, number>>;
+  failure?: string;
 };
 
 export function startExploration(chapter = 0, notes: Exploration["notes"] = []): Exploration {
   return { chapter, room: 0, facing: 0, items: { object: 3, tool: 4 }, notes, symbols: [], unlocked: false, completed: false };
 }
 
-export function ahead(room: number, facing: Facing) {
-  const [x,y] = coordinates[room];
-  const [dx,dy] = directions[facing];
-  return coordinates.findIndex(([cx, cy]) => cx === x + dx && cy === y + dy);
+export function inspectPassage(state: Exploration, facing = state.facing) {
+  const room = ahead(state.room, facing);
+  const door = doorBetween(state.room, room);
+  const locked = Boolean(door?.gate && !state.unlocked);
+  const open = !door || !locked && (state.doors?.[door.id] ?? door.gate);
+  return { room, door, open, locked };
 }
 
-export function go(state: Exploration, movement: "advance" | "right" | "left" | "back"): Exploration {
-  if (movement !== "advance") {
-    const turn = movement === "right" ? 1 : movement === "left" ? 3 : 2;
-    return { ...state, facing: ((state.facing + turn) % 4) as Facing };
+export function toggleDoor(state: Exploration): Exploration {
+  const { door, open, locked } = inspectPassage(state);
+  if (!door || locked || state.failure) return state;
+  return { ...state, doors: { ...state.doors, [door.id]: !open } };
+}
+
+export function go(state: Exploration, movement: Movement): Exploration {
+  if (state.failure) return state;
+  if (movement === "advance" || movement === "reverse") {
+    const { room, open } = inspectPassage(state, movement === "reverse" ? opposite(state.facing) : state.facing);
+    return room < 0 || !open ? state : { ...state, room };
   }
-  const room = ahead(state.room, state.facing);
-  return room === -1 || room === 9 && !state.unlocked ? state : { ...state, room };
+  const turn = movement === "right" ? 1 : movement === "left" ? 3 : 2;
+  return { ...state, facing: ((state.facing + turn) % 4) as Facing };
+}
+
+export function authorizedToOpen(state: Exploration) {
+  return state.unlocked || explorationInterviews[state.chapter].some((interview, index) => {
+    const response = state.interviews?.[index as 0 | 1];
+    return response !== undefined && interview.choices[response]?.outcome === "lead";
+  });
+}
+
+export function interviewChoice(state: Exploration, contact: 0 | 1, response: number): Exploration {
+  if (state.failure || state.interviews?.[contact] !== undefined || !pointsFor(state).some(point => point.key === `interview-${contact}`)) return state;
+  const person = explorationInterviews[state.chapter][contact];
+  const choice = person.choices[response];
+  if (!choice) return state;
+  const next = rememberExplorationNote(state, "interview-" + contact, person.name + " · " + choice.label, choice.answer);
+  const interviews = { ...state.interviews, [contact]: response };
+  const lostLeads = explorationInterviews[state.chapter].every((interview, i) => {
+    const selected = interviews[i as 0 | 1];
+    return selected !== undefined && interview.choices[selected].outcome === "refused";
+  });
+  const failure = choice.outcome === "failed" ? choice.answer
+    : lostLeads && !state.unlocked ? "Les deux contacts se retirent. Le passage reste sous contrôle et l’enquête s’arrête." : undefined;
+  return { ...next, interviews, failure };
+}
+
+export function retryExploration(state: Exploration) {
+  return startExploration(state.chapter, state.notes.filter(note => !note.key.startsWith(state.chapter + "-")));
 }
 
 export function chooseItem(state: Exploration, item: ObjectKey): Exploration {
@@ -198,9 +236,16 @@ export function putDown(state: Exploration, item: ObjectKey): Exploration {
 }
 
 export function pointsFor(state: Exploration): { key: PointKey; label: string }[] {
+  if (state.failure) return [];
   const chapter = explorations[state.chapter];
   const points: { key: PointKey; label: string }[] = objectKeys.filter(key => state.items[key] === state.room)
     .map(key => ({ key, label: "Ramasser · " + chapter[key].name }));
+  const passage = inspectPassage(state);
+  if (passage.door && !passage.locked) points.push({ key: "door", label: passage.open ? "Fermer la porte" : "Ouvrir la porte" });
+  if (state.room === 1 && state.facing === 1) points.push({ key: "interview-0", label: "Parler avec " + explorationInterviews[state.chapter][0].name });
+  if (state.room === corridorContactRoom && state.facing === 3) points.push({ key: "interview-1", label: "Parler avec " + explorationInterviews[state.chapter][1].name });
+  if (state.room === corridorEvidenceRoom && state.facing === 3) points.push({ key: "corridor-clue", label: "Lire · " + corridorEvidence[state.chapter][0] });
+  if (state.facing !== mainViews[state.room]) return points;
   if (state.room === 2) points.push({ key: "clue", label: "Lire · " + chapter.clue[0] });
   if (state.room === 7) points.push({ key: "record", label: "Lire · " + chapter.record[0] });
   for (const [index, key] of objectKeys.entries()) {
@@ -209,8 +254,8 @@ export function pointsFor(state: Exploration): { key: PointKey; label: string }[
     }
   }
   if (state.room === 6) points.push({ key: "witness", label: "Parler avec " + chapter.witness.name });
-  if (state.room === 8 && !state.unlocked) points.push({ key: "lock", label: chapter.lock });
-  if (state.room === 9 && !state.completed) points.push({ key: "discover", label: "Faire la découverte" });
+  if (state.room === gateRoom && !state.unlocked) points.push({ key: "lock", label: chapter.lock });
+  if (state.room === discoveryRoom && !state.completed) points.push({ key: "discover", label: "Faire la découverte" });
   return points;
 }
 
@@ -231,7 +276,7 @@ export function placeItem(state: Exploration, item: ObjectKey): Exploration {
 }
 
 export function canUseLock(state: Exploration) {
-  return state.room === 8 && !state.unlocked && objectKeys.every(key => state.items[key] === "used");
+  return state.room === gateRoom && state.facing === 0 && !state.failure && !state.unlocked && authorizedToOpen(state) && objectKeys.every(key => state.items[key] === "used");
 }
 
 export function tapSymbol(state: Exploration, symbol: number): Exploration {
@@ -243,5 +288,5 @@ export function tapSymbol(state: Exploration, symbol: number): Exploration {
 }
 
 export function discover(state: Exploration): Exploration {
-  return state.room === 9 && state.unlocked && !state.completed ? { ...state, completed: true } : state;
+  return state.room === discoveryRoom && state.unlocked && !state.completed ? { ...state, completed: true } : state;
 }

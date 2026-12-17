@@ -74,7 +74,7 @@ export const gameGuide = [
     description: "Certaines décisions ouvrent une enquête, une aventure ou un projet sur plusieurs semaines.",
     features: [
       ["Aventures", "L’Espace aventures propose des quêtes quand ta situation le permet. Tu peux partir avec des provisions ou tenter une expédition. Le budget courant est mis en pause pendant la quête et tes jauges évoluent à chaque étape."],
-      ["Enquêtes en vue subjective", "Dans Outils, lance Explorer les enquêtes. Avance de case en case et tourne sur place. La main sert à lire les documents, poser des questions et ramasser des objets. Prends un objet en main dans l’inventaire pour l’utiliser sur le décor. Tu peux reprendre les cinq enquêtes depuis la même partie."],
+      ["Enquêtes en vue subjective", "Dans Outils, lance Explorer les enquêtes. Avance ou recule de case en case. Tourne sur place pour regarder les murs et les passages. La main sert à ouvrir ou fermer les portes, lire les documents, poser des questions et ramasser des objets. Prends un objet en main dans l’inventaire pour l’utiliser sur le décor. Chaque enquête a plusieurs témoins. Certaines réponses ferment une piste ou interrompent l’enquête. Tu peux reprendre les cinq enquêtes depuis la même partie."],
       ["Contact mystère", "Lis les lettres et choisis comment avancer dans les missions proposées. Les artefacts gagnés restent visibles dans ton profil."],
       ["Projets et conséquences", "Suis les étapes de ton projet dans Outils. Tes choix peuvent faire évoluer ton karma, tes relations et les événements qui se présentent ensuite."],
     ],
