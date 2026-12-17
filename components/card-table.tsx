@@ -15,7 +15,7 @@ type Guest = { id: OutingContact; name: string; age?: number };
 import type { SavedCardRound } from "../lib/life-card-round";
 const housePlayers: CardIdentity[] = [{ name: "Camille", seed: 32811 }, { name: "Noé", seed: 61827 }, { name: "Samira", seed: 7228 }];
 const rules = {
-  war: ["52 cartes, sans joker. Appuie sur Retourner pour jouer la première carte de ton paquet. La carte la plus forte remporte le pli, l’as étant le plus fort. En cas d’égalité, la bataille se poursuit après avoir posé jusqu’à trois cartes cachées. Si la partie atteint la limite de la table, le plus gros paquet gagne.", "https://www.pagat.com/war/war.html"],
+  war: ["52 cartes, sans joker. Pose la première carte de ta pioche face cachée. Le jeu révèle les deux cartes et attribue le pli automatiquement. L’as est la carte la plus forte. À égalité, jusqu’à trois cartes sont posées face cachée avant de départager le pli. Quand ta pioche s’épuise, tes plis gagnés deviennent ta nouvelle pioche. À la limite de la table, le plus gros paquet gagne.", "https://www.pagat.com/war/war.html"],
   rummy: ["54 cartes, dont deux jokers. Pioche puis pose, si tu veux, une suite de même couleur ou un groupe de même rang. Tu peux aussi compléter une combinaison sur le tapis. Un joker remplace une carte, avec au moins deux cartes ordinaires par combinaison. Termine en défaussant une carte. La première personne à vider sa main gagne.", "https://www.pagat.com/rummy/rummy.html"],
   belote: ["32 cartes, quatre places et deux équipes. Au premier tour, tu peux prendre à la couleur de la retourne. Au second, choisis une autre couleur. Suis la couleur demandée, coupe si les règles du pli l’exigent et monte à l’atout quand c’est possible. Cette table se joue en une donne, avec le dix de der et la belote-rebelote.", "https://www.ffbelote.org/regles-officielle-belote/"],
   poker: ["52 cartes, sans joker. Tu reçois cinq cartes et peux en échanger jusqu’à trois en un seul tour. La meilleure main gagne selon le classement classique, de la carte haute à la quinte flush. Une stricte égalité partage la donne. Ici, une seule donne avec mise fixe facultative.", "https://www.pagat.com/poker/variants/5draw.html"],
@@ -44,6 +44,7 @@ export function CardTables({ life, guests, preferred, contacts, player, onClose,
   const [showRules, setShowRules] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [revealedWar, setRevealedWar] = useState("");
   const lock = useRef(false);
   const hero = { name: life.name, seed: life.seed, avatar: life.avatar };
   const id = remote?.id;
@@ -74,11 +75,19 @@ export function CardTables({ life, guests, preferred, contacts, player, onClose,
   const view = remote?.view ?? (local && playerView(local.state, 0));
   const seat = remote?.seat ?? 0;
   const chosenGame = remote?.game ?? local?.state.game ?? game;
+  const warReveal = view?.game === "war" && view.played.length === 2 ? (id ?? "local") + ":" + view.steps + ":" + view.played.map(play => play.card).join(",") : "";
+  const turningWar = Boolean(warReveal && warReveal !== revealedWar);
+  useEffect(() => {
+    if (!warReveal) { setRevealedWar(""); return; }
+    const timer = window.setTimeout(() => setRevealedWar(warReveal), 650);
+    return () => window.clearTimeout(timer);
+  }, [warReveal]);
   const knownGuest = guests.find(guest => String(guest.id) === foe);
   const currentGameWon = view?.winner?.includes(seat);
   const identities = remote ? [remote.identities[0], remote.identities[1], housePlayers[1], housePlayers[2]]
     : [hero, local?.foe, housePlayers[1], housePlayers[2]];
   const opponents = view?.counts.map((count, index) => ({ count, index })).filter(item => item.index !== seat) ?? [];
+  const playerName = (index: number) => index === seat ? life.name : identities[index]?.name ?? "L’adversaire";
 
   async function send(action: string, table: RemoteTable | undefined, extra: object = {}) {
     if (lock.current) return;
@@ -104,6 +113,7 @@ export function CardTables({ life, guests, preferred, contacts, player, onClose,
   }
 
   function move(action: Move) {
+    if (turningWar) return;
     if (remote) { void send("move", remote, { move: action }); return; }
     if (!local || lock.current) return;
     const played = act(local.state, 0, action);
@@ -158,32 +168,53 @@ export function CardTables({ life, guests, preferred, contacts, player, onClose,
           const identity = identities[index] ?? housePlayers[index % housePlayers.length];
           return <div key={index} className="table-person" data-turn={view.turn === index}>
             <LifePortrait seed={identity.seed} avatar={identity.avatar}/><strong>{identity.name}</strong>
-            <small>{view.game === "belote" ? (index % 2 === seat % 2 ? "Coéquipier · " : "Adversaire · ") : ""}{count} carte(s)</small>
+            <small>{view.game === "war" ? "Pioche · " + count + " · Défausse · " + (view.warDiscards?.[index] ?? 0)
+              : (view.game === "belote" ? (index % 2 === seat % 2 ? "Coéquipier · " : "Adversaire · ") : "") + count + " carte(s)"}</small>
             <div className="table-hidden">{view.revealed?.[index] ? view.revealed[index].map(card => <PixelCard key={card} id={card}/>)
               : Array.from({ length: Math.min(count, 5) }, (_, index) => <PixelCard key={index} back={chosenGame === "echoes" ? "echoes" : "classic"}/>)}</div>
           </div>;
         })}</div>
-        <div className="table-center">
+        {view.game === "war" ? <section className="war-board" aria-label="Pli de bataille">
+          <div className="table-center war-center">{[seat, 1 - seat].map(index => {
+            const played = view.played.find(pick => pick.seat === index);
+            const down = turningWar || view.warDown?.includes(index);
+            return <div className="war-slot" key={index}>
+              <small>{playerName(index)}</small>
+              {down ? <PixelCard/> : played ? <PixelCard id={played.card}/> : <span className="war-empty-card" aria-hidden="true"/>}
+            </div>;
+          })}</div>
+          <p role="status" className="war-result">
+            {turningWar ? "Cartes posées face cachée…"
+              : view.warRound?.winner != null ? (view.warRound.winner === seat ? "Tu remportes le pli." : playerName(view.warRound.winner) + " remporte le pli.")
+              : view.warRound?.faceDown ? "Bataille ! " + view.warRound.faceDown + " carte(s) cachée(s) de chaque côté."
+              : view.phase === "war" ? "Bataille ! Pose une nouvelle carte pour départager le pli."
+              : view.warRound && view.winner ? "Dernier pli à égalité."
+              : view.warDown?.length ? "Une carte est posée face cachée." : "Pose ta première carte."}
+          </p>
+          {!turningWar && Boolean(view.warRound?.recycled.length) &&
+            <p className="war-turnover">{view.warRound?.recycled.map(index => index === seat ? "Tu reprends ta défausse" : playerName(index) + " reprend sa défausse").join(" · ")}.</p>}
+        </section> : <div className="table-center">
           {view.turned !== undefined && <div><small>Retourne</small><PixelCard id={view.turned}/></div>}
           {view.top !== undefined && <div><small>Défausse</small><PixelCard id={view.top}/></div>}
           {(view.table.length ? view.table : view.played).map(({ card, seat: owner }) => <div key={card}><small>{identities[owner]?.name ?? "Table"}</small><PixelCard id={card}/></div>)}
           {(chosenGame === "rummy" || chosenGame === "echoes") && <div><small>Pioche · {view.stockCount}</small><PixelCard back={chosenGame === "echoes" ? "echoes" : "classic"}/></div>}
           {view.trump !== undefined && <p>Atout · {suits[view.trump].label} · {view.scores[0] + view.scores[2]} à {view.scores[1] + view.scores[3]}</p>}
-        </div>
+        </div>}
         {view.melds.length > 0 && <div className="table-melds">{view.melds.map((group, index) =>
           <button type="button" key={group[0]} disabled={busy || view.turn !== seat || view.phase !== "play" || selected.length !== 1}
             onClick={() => move({ kind: "add", value: index, cards: selected })}>Compléter la combinaison {group.map(cardName).join(", ")}</button>)}</div>}
-        <div className="table-person table-hero"><LifePortrait seed={hero.seed} avatar={hero.avatar}/><strong>{hero.name}</strong><small>Ta main</small></div>
+        <div className="table-person table-hero"><LifePortrait seed={hero.seed} avatar={hero.avatar}/><strong>{hero.name}</strong>
+          <small>{view.game === "war" ? "Ta pioche · " + view.counts[seat] + " · Ta défausse · " + (view.warDiscards?.[seat] ?? 0) : "Ta main"}</small></div>
         <div className="table-hand">{view.hand.map(card => <PixelCard key={card} id={card} selected={selected.includes(card)}
           onPick={view.winner || view.turn !== seat || busy ? undefined : () => {
             if (chosenGame === "belote" && view.phase === "play" || chosenGame === "echoes") move({ kind: "play", cards: [card] });
             else setSelected(current => current.includes(card) ? current.filter(item => item !== card) : [...current, card]);
           }}/>)}</div>
-        {view.winner ? <div className="table-controls">
-          <strong role="status">{view.winner.includes(0) && view.winner.includes(1) ? "Égalité ou donne sans preneur." : currentGameWon ? "Tu as gagné !" : "Table perdue."}</strong>
+        {turningWar ? null : view.winner ? <div className="table-controls">
+          <strong role="status">{view.winner.includes(0) && view.winner.includes(1) ? (view.game === "belote" ? "Égalité ou donne sans preneur." : "Partie nulle.") : currentGameWon ? "Tu as gagné !" : "Table perdue."}</strong>
           <button type="button" onClick={() => { setRemote(undefined); setLocal(undefined); onRound(undefined); setSelected([]); }}>Retour aux tables</button>
         </div> : view.turn === seat ? <div className="table-controls">
-          {chosenGame === "war" && <button type="button" disabled={busy} onClick={() => move({ kind: "flip" })}>{view.phase === "war" ? "Départager la bataille" : "Retourner une carte"}</button>}
+          {chosenGame === "war" && <button type="button" disabled={busy} onClick={() => move({ kind: "flip" })}>{view.phase === "war" ? "Poser la carte de départage" : "Poser une carte face cachée"}</button>}
           {chosenGame === "poker" && <button type="button" disabled={busy || selected.length > 3} onClick={() => move({ kind: "exchange", cards: selected })}>
             {selected.length ? "Échanger les cartes sélectionnées" : "Garder ma main"}</button>}
           {chosenGame === "echoes" && <button type="button" disabled={busy} onClick={() => move({ kind: "draw" })}>Piocher et passer</button>}

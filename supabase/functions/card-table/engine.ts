@@ -5,10 +5,11 @@ export type Game = keyof typeof games;
 export type Level = "easy" | "normal" | "hard";
 export type Move = { kind: "flip" | "draw" | "discard" | "play" | "exchange" | "meld" | "add" | "pass" | "bid"; cards?: number[]; value?: number };
 type Played = { seat: number; card: number };
+type WarRound = { winner: number | null; faceDown: number; recycled: number[] };
 export type Match = {
   game: Game; stock: number[]; hands: number[][]; turn: number; winner: number[] | null; steps: number;
   pile: number[]; table: Played[]; collections: number[][]; melds: number[][]; phase: string;
-  played: Played[]; scores: number[]; dealer: number; trump?: number; taker?: number; turned?: number; warPot: number[];
+  played: Played[]; scores: number[]; dealer: number; trump?: number; taker?: number; turned?: number; warPot: number[]; warRound?: WarRound;
 };
 export const suit = (id: number) => Math.floor(id / 13);
 export const rank = (id: number) => id % 13 + 2;
@@ -112,6 +113,53 @@ const recycled = (state: Match) => state.stock.length === 0 && state.pile.length
 const result = (score: number) => score === 0 ? [0, 1] : score > 0 ? [0] : [1];
 const rummyCost = (card: number) => joker(card) ? 20 : rank(card) === 14 ? 1 : Math.min(rank(card), 10);
 
+function playWar(state: Match, seat: number) {
+  const { hands, collections, table, warPot } = state;
+  const restock = (player: number, refilled?: number[]) => {
+    if (hands[player].length || !collections[player].length) return;
+    hands[player].push(...collections[player].splice(0));
+    if (refilled && !refilled.includes(player)) refilled.push(player);
+  };
+  if (!table.length) {
+    state.played = [];
+    state.warRound = undefined;
+  }
+  restock(seat);
+  const card = hands[seat].shift();
+  if (card === undefined) return false;
+  table.push({ seat, card });
+  state.turn = ring(seat, hands.length);
+  if (table.length !== 2) return true;
+
+  state.played = table.splice(0);
+  warPot.push(...state.played.map(play => play.card));
+  const [first, second] = state.played;
+  const gap = rank(first.card) - rank(second.card);
+  const inDeck = (player: number) => hands[player].length + collections[player].length;
+  const lastPlayer = !inDeck(first.seat) && inDeck(second.seat) ? second.seat
+    : !inDeck(second.seat) && inDeck(first.seat) ? first.seat : null;
+  const winner = gap ? (gap > 0 ? first.seat : second.seat) : lastPlayer;
+  const round: WarRound = { winner, faceDown: 0, recycled: [] };
+  state.warRound = round;
+  state.phase = "play";
+  if (winner !== null) {
+    collections[winner].push(...warPot.splice(0));
+  } else if (inDeck(0) && inDeck(1)) {
+    const hidden = Math.min(3, inDeck(0) - 1, inDeck(1) - 1);
+    for (let i = 0; i < hidden; i++) {
+      for (const player of [first.seat, second.seat]) {
+        restock(player, round.recycled);
+        warPot.push(hands[player].shift()!);
+      }
+    }
+    round.faceDown = hidden;
+    state.phase = "war";
+  }
+  hands.forEach((_, player) => restock(player, round.recycled));
+  if (!inDeck(0) || !inDeck(1) || state.steps >= 1999) state.winner = result(inDeck(0) - inDeck(1));
+  return true;
+}
+
 export function act(before: Match, seat: number, move: Move): Match | undefined {
   if (before.winner || seat !== before.turn) return;
   const cards = move.cards ?? [];
@@ -123,28 +171,7 @@ export function act(before: Match, seat: number, move: Move): Match | undefined 
   const remove = (card: number) => hand.splice(hand.indexOf(card), 1)[0];
   const card = cards[0];
   if (game === "war") {
-    if (move.kind !== "flip" || cards.length) return;
-    if (!table.length) { state.played = []; state.phase = "play"; }
-    table.push({ seat, card: hand.shift()! });
-    state.turn = next;
-    if (table.length === 2) {
-      state.played = table.splice(0);
-      state.warPot.push(...state.played.map(play => play.card));
-      const [a, b] = state.played;
-      const gap = rank(a.card) - rank(b.card);
-      if (gap) {
-        hands[gap > 0 ? a.seat : b.seat].push(...state.warPot.splice(0));
-      } else {
-        const hidden = Math.min(3, ...hands.map(other => other.length - 1));
-        if (hidden >= 0) {
-          hands.forEach(other => state.warPot.push(...other.splice(0, hidden)));
-          state.phase = "war";
-        }
-      }
-      if (!hands[0].length || !hands[1].length || state.steps >= 1999) {
-        state.winner = result(hands[0].length - hands[1].length);
-      }
-    }
+    if (move.kind !== "flip" || cards.length || !playWar(state, seat)) return;
   } else if (game === "poker") {
     if (move.kind !== "exchange" || cards.length > 3) return;
     for (const value of cards) remove(value);
@@ -289,10 +316,13 @@ export function advanceBots(match: Match, humans: number[], level: Level) {
 
 export type MatchView = Omit<Match, "stock" | "hands" | "pile" | "collections" | "warPot"> & {
   counts: number[]; hand: number[]; top?: number; stockCount: number; revealed?: number[][];
+  warDown?: number[]; warDiscards?: number[];
 };
 export function playerView(match: Match, seat: number): MatchView {
-  const { stock, hands, pile, collections, warPot, ...view } = match;
-  return { ...view, hand: match.game === "war" ? [] : [...hands[seat]].sort((a, b) => a - b),
+  const { stock, hands, pile, collections, warPot, table, ...view } = match;
+  const war = match.game === "war";
+  return { ...view, table: war ? [] : table, hand: war ? [] : [...hands[seat]].sort((a, b) => a - b),
     counts: hands.map(hand => hand.length), top: pile.at(-1), stockCount: stock.length,
+    warDown: war ? table.map(play => play.seat) : undefined, warDiscards: war ? collections.map(cards => cards.length) : undefined,
     revealed: match.game === "poker" && match.winner ? hands : undefined };
 }

@@ -950,22 +950,39 @@ dialog.card-table-window { margin: 0; inset: 0; width: 100dvw; height: 100dvh; m
 .table-person { display: grid; justify-items: center; gap: .2rem; min-width: 4.5rem; text-align: center; overflow-wrap: anywhere; }
 .table-person[data-turn="true"] > strong { color: #ffe599; }
 .table-hidden, .table-hand { display: flex; align-items: end; justify-content: center; flex-wrap: wrap; gap: .28rem; }
-.table-hidden .table-card { width: clamp(1.35rem, 4vw, 2.5rem); height: clamp(1.85rem, 5vw, 3.4rem); padding: .12rem; }
-.table-hidden .table-card small { display: none; }
-.table-hidden .table-card .card-art { font-size: .55em; }
+.table-hidden .table-card { width: clamp(1.7rem, 5.2vw, 2.85rem); height: clamp(2.25rem, 7.3vw, 3.9rem); }
 .table-center { min-height: 7rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .8rem; padding: .65rem; border: 1px dashed #e2edb766; border-radius: 1rem; }
 .table-center > div { display: grid; justify-items: center; gap: .3rem; }
 .table-center > p { align-self: center; font-weight: 700; }
 .table-hero { justify-self: center; }
-.table-card { width: clamp(2.85rem, 9.5vw, 4.85rem); height: clamp(4.05rem, 13vw, 6.7rem); overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; padding: .25rem; border: 2px solid #382f28; border-radius: .4rem; background: #fff9e8; color: #212a33; box-shadow: 2px 3px #152b1f80; font: .9rem/1.05 ui-monospace, monospace; }
-.table-card.red { color: #a7193e; }
-.table-card strong { justify-self: start; }
-.table-card small { font-size: clamp(.47rem, 1.45vw, .65rem); }
-.table-card[aria-pressed="true"] { outline: 3px solid #f6d05d; outline-offset: -2px; transform: translateY(-.22rem); }
-.card-art { width: 1.65rem; height: 1.65rem; display: grid; place-items: start; padding: .12rem; }
-.card-pixels { display: block; width: 1em; height: 1em; font-size: clamp(2.2px, .6vw, 4px); image-rendering: pixelated; }
-.table-card-back { display: grid; place-items: center; color: #f9ce79; border-color: #fae3ba; background: repeating-conic-gradient(#4e2d71 0 25%, #673d91 0 50%) 0 0 / 8px 8px; }
-.table-card-back.echoes { color: #e7f8a5; background: repeating-conic-gradient(#14545a 0 25%, #1d7071 0 50%) 0 0 / 8px 8px; }
+.table-card { --card-width: clamp(3rem, 10vw, 5.8rem); --card-corner: clamp(.65rem, 1.8vw, 1rem); position: relative; display: block; flex: none; isolation: isolate; overflow: hidden;
+  width: var(--card-width); height: auto; aspect-ratio: 5 / 7; padding: 0; border: 1px solid #625344; border-radius: .4rem; background: #fcf4dd; color: #17273e;
+  box-shadow: inset 0 0 0 2px #fdf8e8, 1px 3px #14271f90, 0 6px 12px #11251740; font: 800 .95rem/1 ui-monospace, monospace; }
+.table-card.red { color: #a71f3e; }
+.table-card-face::after { position: absolute; inset: .13rem; border: 1px solid #ad8b5366; border-radius: .24rem; content: ""; pointer-events: none; }
+.table-card[aria-pressed="true"] { outline: 3px solid #fae18b; outline-offset: -2px; transform: translateY(-.22rem); }
+.table-card[aria-pressed]:hover { filter: brightness(1.06); }
+.table-card-contents { display: block; position: absolute; inset: 0; }
+.table-card-corner { position: absolute; z-index: 1; inset: 5% auto auto 7%; display: grid; gap: .06em; justify-items: center; font-size: var(--card-corner); line-height: .96; }
+.table-card-corner small { font-size: .82em; }
+.table-card-corner.corner-bottom { inset: auto 7% 5% auto; transform: rotate(180deg); }
+.card-pip-field { position: absolute; inset: 12% 21%; display: grid; grid-template: repeat(5, 1fr) / repeat(3, 1fr); align-items: center; justify-items: center; background: radial-gradient(ellipse, #dfc78935, transparent 70%); }
+.card-pip { display: grid; place-items: start; font-size: clamp(1.1px, .19vw, 2px); width: 7em; height: 7em; }
+.card-pixels { display: block; width: 1em; height: 1em; }
+.royal-card-art { position: absolute; display: block; background-image: url("/images/pixel/cartes-royales.webp"); background-size: 400% 200%; background-repeat: no-repeat; image-rendering: pixelated; }
+.royal-card-face-art { inset: 12% 20%; border: 1px solid #ad8b53; border-radius: .2rem; }
+.table-card-back { border-color: #e8cf9e; background: #181a38; box-shadow: inset 0 0 0 2px #3a324b, 1px 3px #13251990, 0 6px 12px #11251740; }
+.royal-card-back-art { inset: 3%; border-radius: .23rem; }
+.table-hidden .table-card { --card-corner: .55rem; }
+.table-center .table-card { --card-width: clamp(3.35rem, 13vw, 6.1rem); }
+.table-center .card-pip { font-size: clamp(1.25px, .22vw, 2.1px); }
+.war-board { text-align: center; }
+.table-center.war-center { min-height: 0; gap: clamp(.9rem, 6vw, 2.6rem); }
+.war-slot { width: clamp(4rem, 18vw, 8rem); min-width: 0; align-self: stretch; grid-template-rows: auto auto; align-content: end; }
+.war-slot small { overflow-wrap: anywhere; }
+.war-empty-card { width: clamp(3.35rem, 13vw, 6.1rem); aspect-ratio: 5 / 7; border-radius: .4rem; border: 1px dashed #e2edb788; background: #10292145; }
+.war-result { min-height: 1.4rem; margin: .4rem 0 0; color: #fff1bd; font-weight: 750; }
+.war-turnover { margin: .3rem 0 0; font-size: .85rem; color: #e5f3d9; }
 .table-controls, .table-melds { justify-content: center; }
 .table-wait { text-align: center; }
 .table-leave { justify-self: center; }
