@@ -10,8 +10,8 @@ import { euros } from "./use-local";
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
 const pageSize = 12;
 
-export function OutingCatalog({ life, state, target, onPlan, onClose }: {
-  life: Life; state: AdultLife; target: OutingTarget; onPlan: (contact: OutingContact | undefined, outing: string) => void; onClose: () => void;
+export function OutingCatalog({ life, state, target, onPlan, onCards, onClose }: {
+  life: Life; state: AdultLife; target: OutingTarget; onPlan: (contact: OutingContact | undefined, outing: string) => void; onClose: () => void; onCards: (contact?: OutingContact) => void;
 }) {
   const guests = outingGuests(life, state).filter(guest => target.group === "all" || guest.group === target.group);
   const preferred = guests.find(guest => guest.id === target.contact) ?? (target.group !== "all" ? guests[0] : undefined);
@@ -23,6 +23,7 @@ export function OutingCatalog({ life, state, target, onPlan, onClose }: {
   const pages = Math.ceil(filtered.length / pageSize);
   const available = canPlanOuting(state);
   return <GamePanel title="Catalogue d’activités" onClose={onClose}>
+    <button className="button primary club-activity" type="button" onClick={() => onCards(guest?.id)}>♠ Club de cartes</button>
     <p>{guest ? "Activité proposée à " + guest.name + "." : "Sortie en solo."} Tu paies le prix affiché si tu fais la sortie.</p>
     {!available && <p role="status" className="hint">{state.outing ? "Une activité est déjà prévue. Termine-la ou annule-la avant d’en proposer une autre."
       : "Tu pourras proposer une nouvelle activité après les deux semaines qui suivent la dernière sortie."}</p>}

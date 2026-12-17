@@ -56,6 +56,7 @@ export const gameGuide = [
       ["Animal", "Si l’occasion se présente, adopte un compagnon et donne-lui un nom. Prévois ses dépenses et ses soins. Le profil permet de gérer son placement si tu ne peux plus le garder."],
       ["Profil couleur et habitudes", "Les décisions de ton personnage font évoluer quatre tendances de jeu et sept habitudes. Quand une habitude s’installe, des rappels et conséquences peuvent apparaître."],
       ["Retrouver un nouvel objet", "Ouvre le profil, puis Logement. Les pastilles te mènent au mobilier, à la penderie ou aux autres objets. Ouvre la fiche de chaque nouveauté pour retirer sa pastille."],
+      ["Club de cartes", "Dans Activités, ouvre une table de Bataille, Rami, Belote, Poker fermé ou Échos. Choisis un personnage du jeu ou invite un compte associé. Les mises facultatives sont en monnaie du jeu et réservées aux tables contre les personnages adultes."],
       ["Projets de vie", "Dans le profil, prépare plusieurs projets à la fois. Ajuste leur budget, coche les préparatifs et mets des économies de côté pour chacun. Pour un voyage, ajoute les pays de ton itinéraire et choisis leurs hébergements."],
       ["Cadeaux et défis entre comptes associés", "Dans un fil SMS, choisis un cadeau payé avec le budget du personnage, une invitation en jeu ou un défi créatif. Le destinataire peut accepter ou refuser."],
       ["SMS", "Le bouton SMS affiche les textos non lus. Choisis un compte associé pour lui écrire ou réponds depuis le pop-up du jeu."],

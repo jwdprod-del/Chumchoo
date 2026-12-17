@@ -12,7 +12,7 @@ import { BankMessage, BankPortrait, ChooseBank } from "./life-bank-account";
 import { LifeLetterDialog } from "./life-letter-dialog";
 import { useLifeAudio } from "./life-audio";
 import { RecapPanel } from "./life-recap";
-import { canPlanOuting, planOuting, planSharedOuting, type OutingTarget } from "../lib/life-planned-outing";
+import { outingGuests, canPlanOuting, planOuting, planSharedOuting, type OutingTarget } from "../lib/life-planned-outing";
 import { offerContactGift, endContactRelationship } from "../lib/life-contact-actions";
 import type { ContactActionProps } from "./contact-actions";
 import { GiftChoices, GiftRecipientCard } from "./life-gifts";
@@ -76,6 +76,7 @@ import { CloseOneLoans, FamilyBudget, VehicleMarket } from "./life-money-tools";
 import { borrowFromCloseOne, requestFamilyAllowance } from "../lib/life-support";
 import { changeVehicle, ownsVehicle, selectTransit, sellVehicle, startLicense } from "../lib/life-vehicles";
 import { queueApproach } from "../lib/life-approaches";
+import { CardTables } from "./card-table";
 import { OutingCatalog } from "./life-outing-catalog";
 import { approachBond, isFamilyContact, rememberContact } from "../lib/life-social-contacts";
 import { personGender, socialState, type Person } from "../lib/life-social";
@@ -119,7 +120,7 @@ type NameDialog = {
   title: string; label: string; initial?: string; onSave: (name: string) => void;
 };
 
-type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe" | "owned-furniture";
+type GameWindow = "quit" | "save-and-quit" | "saves" | "profile" | "birthdays" | "budget" | "tools" | "journal" | "pet" | "loans" | "vehicles" | "needs" | "training" | "karma" | "travel" | "furniture" | "clothing" | "inventory" | "commute" | "meals" | "banks" | "account" | "hobbies" | "gifts" | "outings" | "sports" | "adventures" | "recap" | "phones" | "insurance" | "savings" | "career" | "property" | "review" | "statement" | "side-jobs" | "mystery" | "exploration" | "sms" | "wardrobe" | "owned-furniture" | "cards";
 
 export function LifeGame() {
   const session = usePlayerSession();
@@ -163,6 +164,7 @@ function LifeGameSession({ player }: { player?: string }) {
   const [contactBirthdayWeek, setContactBirthdayWeek] = useState<number>();
   const [birthdayNoticeWeek, setBirthdayNoticeWeek] = useState<number>();
   const [focusCare, setFocusCare] = useState<RecoveryAction>();
+  const [cardGuest, setCardGuest] = useState<OutingTarget["contact"]>();
   const [outingTarget, setOutingTarget] = useState<OutingTarget>({ group: "solo" });
   const [panels, setPanels] = useState<GameWindow[]>([]);
   const panel = panels.at(-1);
@@ -647,6 +649,7 @@ function LifeGameSession({ player }: { player?: string }) {
       </dialog>
     </div>
     <nav className="game-dock" aria-label="Commandes de jeu">
+      {dailyActions && <button type="button" aria-haspopup="dialog" onClick={() => showOutings({ group: "all" })}><span aria-hidden="true">♠</span>Activités</button>}
       <button id="game-tour-profile" type="button" aria-haspopup="dialog" onClick={() => openTab("profile")}><span aria-hidden="true">◉</span>Profil <NewItemsBadge count={unreadInventory.size}/></button>
       <button id="game-tour-budget" type="button" aria-haspopup="dialog" onClick={() => openTab("budget")}><span aria-hidden="true">€</span>Budget</button>
       <button id="game-tour-training" type="button" aria-haspopup="dialog" onClick={() => openTab("training")}><span aria-hidden="true">✦</span>Compétences</button>
@@ -875,7 +878,17 @@ function LifeGameSession({ player }: { player?: string }) {
       closePanel();
       choose(index);
     }} onClose={closePanel} disabled={pending}/>}
-    {panel === "outings" && <OutingCatalog life={life} state={adult} target={outingTarget} onClose={closePanel} onPlan={(guest, outing) => {
+    {panel === "cards" && <CardTables life={life} guests={outingGuests(life, adult)} preferred={cardGuest}
+      player={player} contacts={inbox.contacts} onClose={closePanel} saved={life.cardRound}
+      onRound={(cardRound, amount = 0) => {
+        const current = latestLife.current ?? life;
+        if (amount < 0 && current.cash < -amount) return false;
+        const state = adultState(current);
+        save({ ...current, cardRound, cash: Math.round((current.cash + amount) * 100) / 100,
+          adult: amount ? { ...state, spend: [...state.spend, { label: amount < 0 ? "Mise · Club de cartes" : "Gain ou restitution · Club de cartes", amount }] } : state });
+        return true;
+      }}/>}
+    {panel === "outings" && <OutingCatalog life={life} state={adult} target={outingTarget} onClose={closePanel} onCards={guest => { setCardGuest(guest); openPanel("cards"); }} onPlan={(guest, outing) => {
       const next = planOuting(life, adult, guest, outing);
       if (next !== life) { save(next); closeAllPanels(); setBudgetMessage("Activité proposée. Ta décision de sortie apparaîtra au fil des semaines."); }
     }}/>}

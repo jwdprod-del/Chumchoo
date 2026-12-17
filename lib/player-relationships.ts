@@ -1,6 +1,6 @@
 export const relationshipGroups = [
   ["Entourage", [["friend", "Ami ou amie"], ["roommate", "Colocataire"]]],
-  ["Famille", [["father", "Père"], ["mother", "Mère"], ["child", "Enfant"], ["brother", "Frère"], ["sister", "Sœur"],
+  ["Famille", [["father", "Père"], ["mother", "Mère"], ["child", "Enfant"], ["daughter", "Enfant — fille"], ["son", "Enfant — garçon"], ["brother", "Frère"], ["sister", "Sœur"],
     ["cousin", "Cousin"], ["female_cousin", "Cousine"], ["uncle", "Tonton"], ["aunt", "Tata"], ["nephew", "Neveu"], ["niece", "Nièce"]]],
   ["Couple", [["partner", "Partenaire"], ["marriage", "Mariage"], ["husband", "Mari"], ["wife", "Épouse"], ["pacs", "PACS"], ["cohabitant", "Concubinage"]]],
 ] as const;
@@ -19,7 +19,7 @@ const labels = new Map<Relationship, string>([
   ["parent", "Parent"], ["sibling", "Frère ou sœur"], ["cousin_neutral", "Cousin ou cousine"], ["nibling", "Neveu ou nièce"], ["aunt_uncle", "Oncle ou tante"],
 ]);
 const reciprocals: Partial<Record<LinkKind, Relationship>> = {
-  father: "child", mother: "child", child: "parent", brother: "sibling", sister: "sibling",
+  father: "child", mother: "child", child: "parent", daughter: "parent", son: "parent", brother: "sibling", sister: "sibling",
   cousin: "cousin_neutral", female_cousin: "cousin_neutral", uncle: "nibling", aunt: "nibling",
   nephew: "aunt_uncle", niece: "aunt_uncle", husband: "marriage", wife: "marriage",
 };

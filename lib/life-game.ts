@@ -1,3 +1,4 @@
+import type { SavedCardRound } from "./life-card-round";
 import type { Exploration } from "./life-exploration";
 import { playerAvatarCount, validPlayerAvatar } from "./life-avatar";
 import { checkPlayerFirstName } from "./life-custom-name";
@@ -23,6 +24,7 @@ export { lastAge } from "./life-long";
 
 export type Life = {
   accountGiftEvents?: string[];
+  cardRound?: SavedCardRound;
   unreadInventory?: InventoryKey[];
   exploration?: Exploration;
   seed: number;
